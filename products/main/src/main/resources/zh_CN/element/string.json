@@ -10,7 +10,7 @@
     },
     {
       "name": "ability_label",
-      "value": "label"
+      "value": "Flymby"
     },
     {
       "name": "grid_title_label",
@@ -35,6 +35,14 @@
     {
       "name": "location_cap_valid",
       "value": "本设备具备位置服务基础能力"
+    },
+    {
+      "name": "welcome_use",
+      "value": "欢迎使用flymby"
+    },
+    {
+      "name": "http_error_message",
+      "value": "请求失败，请重试！"
     }
   ]
 }

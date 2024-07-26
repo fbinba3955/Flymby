@@ -1,4 +1,5 @@
 import Collection from '../fragment/Collection'
+import Home from '../fragment/Home'
 import Setting from '../fragment/Setting'
 
 @Component
@@ -29,7 +30,7 @@ struct HomeTabsComponent {
   build() {
     Tabs({ barPosition: BarPosition.Start, index: this.currentIndex, controller: this.controller }) {
       TabContent() {
-        Column().width('100%').height('100%').backgroundColor('#00CB87')
+        Home()
       }.tabBar(this.tabBuilder(0, '首页', $r('sys.symbol.house_fill')))
 
       TabContent() {

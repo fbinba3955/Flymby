@@ -3,6 +3,18 @@
     {
       "name": "start_window_background",
       "value": "#F1F3F5"
+    },
+    {
+      "name": "background_light",
+      "value": "#FFFFFFFF"
+    },
+    {
+      "name": "text_main",
+      "value": "#333"
+    },
+    {
+      "name": "text_tip",
+      "value": "#999"
     }
   ]
 }

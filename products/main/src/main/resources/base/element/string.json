@@ -10,7 +10,7 @@
     },
     {
       "name": "ability_label",
-      "value": "label"
+      "value": "Flymby"
     },
     {
       "name": "grid_title_label",
@@ -35,6 +35,14 @@
     {
       "name": "location_cap_valid",
       "value": "This device has the system capability of location service"
+    },
+    {
+      "name": "welcome_use",
+      "value": "welcome use flymby"
+    },
+    {
+      "name": "http_error_message",
+      "value": "Network request failed, please try later!"
     }
   ]
 }
