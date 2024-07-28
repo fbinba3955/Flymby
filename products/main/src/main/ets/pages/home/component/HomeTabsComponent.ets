@@ -1,5 +1,6 @@
 import Collection from '../fragment/Collection'
 import Home from '../fragment/Home'
+import Servers from '../fragment/Servers'
 import Setting from '../fragment/Setting'
 
 @Component
@@ -8,6 +9,11 @@ struct HomeTabsComponent {
   @State fontColor: string = '#182431'
   @State selectedFontColor: string = '#007DFF'
   private controller: TabsController = new TabsController()
+
+  changeTabIndex: (tabIndex: number) => void =
+    (tabIndex) => {
+      this.currentIndex = tabIndex
+    }
 
   @Builder
   tabBuilder(index: number, name: string, icon: Resource) {
@@ -30,11 +36,13 @@ struct HomeTabsComponent {
   build() {
     Tabs({ barPosition: BarPosition.Start, index: this.currentIndex, controller: this.controller }) {
       TabContent() {
-        Home()
+        Home({gotoSelectMediaServer: () => {
+          this.currentIndex = 1;
+        }})
       }.tabBar(this.tabBuilder(0, '首页', $r('sys.symbol.house_fill')))
 
       TabContent() {
-        Column().width('100%').height('100%').backgroundColor('#007DFF')
+        Servers()
       }.tabBar(this.tabBuilder(1, '服务器', $r('sys.symbol.discover_fill')))
 
       TabContent() {
@@ -60,6 +68,7 @@ struct HomeTabsComponent {
     .height('100%')
     .margin({ top: 0 })
     .backgroundColor('#F1F3F5')
+    .animationMode(AnimationMode.NO_ANIMATION)
   }
 }
 

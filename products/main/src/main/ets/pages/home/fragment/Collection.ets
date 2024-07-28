@@ -1,11 +1,18 @@
+import NoContentView from '../../../view/NoContentView';
 
+/**
+ * 收藏页面
+ */
 @Component
 struct Collection {
 
   build() {
     Column(){
-      Image($r('app.media.demo1'))
-        .autoResize(true)
+      NoContentView({
+        content: $r('app.string.no_collection'),
+        showButton: false,
+        buttonText: $r('app.string.goto_select'),
+      })
     }
     .width('100%')
     .height('100%')

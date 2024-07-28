@@ -1,7 +1,16 @@
+import NoContentView from '../../../view/NoContentView';
+
+/**
+ * 首页
+ */
 @Component
 struct Home {
   @State hasData: boolean = false
   @State title: Resource | string = $r('app.string.welcome_use')
+  @State isVip: boolean = true
+  // 去选择媒体服务器
+  gotoSelectMediaServer: () => void = () => {
+  };
 
   @Builder
   noContentView() {
@@ -10,6 +19,11 @@ struct Home {
         Text(this.title)
           .fontWeight(600)
           .fontSize(18)
+          .flexGrow(1)
+        Image($r('app.media.ic_vip'))
+          .autoResize(true)
+          .width("20vp")
+          .height("20vp")
       }
       .width("100%")
       .height("60vp")
@@ -19,24 +33,16 @@ struct Home {
 
       Divider()
         .height(1)
-      Column() {
-        Image($r('app.media.empty'))
-          .autoResize(true)
-          .height(60)
-          .width(60)
-          .margin({ bottom: 10 })
-        Text('没有选择Emby服务器')
-          .fontSize(12)
-          .fontColor($r('app.color.text_tip'))
-          .margin({ bottom: 10 })
-        Button('去选择')
-          .controlSize(ControlSize.SMALL)
-          .buttonStyle(ButtonStyleMode.NORMAL)
+      if (this.hasData === false) {
+        NoContentView({
+          content: $r('app.string.no_media_sever_selected'),
+          showButton: true,
+          buttonText: $r('app.string.goto_select'),
+          onButtonEvent: () => {
+            this.gotoSelectMediaServer();
+          }
+        })
       }
-      .width("100%")
-      .flexGrow(1)
-      .alignItems(HorizontalAlign.Center)
-      .justifyContent(FlexAlign.Center)
     }
     .width("100%")
     .height("100%")

@@ -1,6 +1,10 @@
 {
   "color": [
     {
+      "name": "main",
+      "value": "#0A59F7"
+    },
+    {
       "name": "start_window_background",
       "value": "#F1F3F5"
     },

@@ -43,6 +43,82 @@
     {
       "name": "http_error_message",
       "value": "Network request failed, please try later!"
+    },
+    {
+      "name": "no_media_sever_selected",
+      "value": "没有选择影音服务器"
+    },
+    {
+      "name": "no_collection",
+      "value": "没有收藏"
+    },
+    {
+      "name": "goto_select",
+      "value": "去选择"
+    },
+    {
+      "name": "media_server_name",
+      "value": "服务器名称"
+    },
+    {
+      "name": "media_server",
+      "value": "影音服务器"
+    },
+    {
+      "name": "add_server",
+      "value": "添加服务器"
+    },
+    {
+      "name": "modify_server",
+      "value": "修改服务器"
+    },
+    {
+      "name": "can_empty",
+      "value": "非必填"
+    },
+    {
+      "name": "not_can_empty",
+      "value": "必填"
+    },
+    {
+      "name": "server_addr",
+      "value": "服务器地址"
+    },
+    {
+      "name": "port",
+      "value": "端口号"
+    },
+    {
+      "name": "port8096",
+      "value": "8096"
+    },
+    {
+      "name": "placeholder_server_name",
+      "value": "服务器名称，用于区分不同的服务器"
+    },
+    {
+      "name": "username",
+      "value": "用户名"
+    },
+    {
+      "name": "password",
+      "value": "密码"
+    },
+    {
+      "name": "use_https",
+      "value": "使用https"
+    },
+    {
+      "name": "whole_addr",
+      "value": "完整地址"
+    },
+    {
+      "name": "cancel",
+      "value": "取消"
+    },
+    {
+      "name": "confirm",
+      "value": "确定"
     }
   ]
 }
