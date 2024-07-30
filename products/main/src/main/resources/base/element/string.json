@@ -49,12 +49,21 @@
       "value": "没有选择影音服务器"
     },
     {
+      "name": "no_media_sever",
+      "value": "没有影音服务器"
+    },
+
+    {
       "name": "no_collection",
       "value": "没有收藏"
     },
     {
       "name": "goto_select",
       "value": "去选择"
+    },
+    {
+      "name": "goto_add",
+      "value": "去添加"
     },
     {
       "name": "media_server_name",
@@ -119,6 +128,14 @@
     {
       "name": "confirm",
       "value": "确定"
+    },
+    {
+      "name": "saved",
+      "value": "已保存"
+    },
+    {
+      "name": "loading",
+      "value": "加载中……"
     }
   ]
 }

@@ -2,25 +2,104 @@
  * 服务器列表页面
  */
 import InputGroup from '../../../view/InputGroup';
+import NoContentView from '../../../view/NoContentView';
+import { ServerInfoData } from '../../../viewmodel/ServerInfoData';
+import StringUtil from '../../../utils/StringUtil';
+import { Login } from '../../../api/emby/Login';
+import ResponseResult from '../../../api/ResponseResult';
+import UiUtils from '../../../utils/UiUtil';
 
 @Component
 export default struct Servers {
   @State title: string | Resource = $r('app.string.media_server');
   @State showAdd: boolean = false;
   serverNameController: TextInputController = new TextInputController()
-  @State serverName: string | Resource = '';
-  @State serverAddr: string | Resource = '';
-  @State serverPort: string | Resource = '';
-  @State serverUserName: string | Resource = '';
-  @State serverPassword: string | Resource = '';
+  @State serverName: string | Resource = 'sjt';
+  @State serverAddr: string | Resource = 'home.881023.top';
+  @State serverPort: string | Resource = '8096';
+  @State serverUserName: string | Resource = 'ssss';
+  @State serverPassword: string | Resource = '0000';
   @State isHttps: boolean = false;
+  @State serverList: ServerInfoData[] = [];
+
+  @State isConfirmLoading: boolean = false
+
+  sheetOption: SheetOptions = {
+    height: SheetSize.MEDIUM,
+    width: "100%",
+    blurStyle: BlurStyle.Thick,
+    showClose: true,
+    title: { title: $r('app.string.add_server') },
+    preferType: SheetType.CENTER,
+    shouldDismiss: ((sheetDismiss: SheetDismiss) => { // 关闭按钮
+      console.log("bind sheet shouldDismiss")
+      sheetDismiss.dismiss()
+    }),
+    onWillDismiss: ((DismissSheetAction: DismissSheetAction) => {
+      if (DismissSheetAction.reason == DismissReason.SLIDE_DOWN) {
+        DismissSheetAction.dismiss() //注册dismiss行为
+      }
+    }),
+    onWillSpringBackWhenDismiss: ((SpringBackAction: SpringBackAction) => {
+      //没有注册springBack, 下拉半模态页面无回弹行为
+      // SpringBackAction.springBack()
+    }),
+  }
 
   wholeAddr(): string {
     return (this.isHttps ? "https" : "http") + "://" + this.serverAddr + ":" + this.serverPort
   }
 
-  onConfirm = () => {
-
+  onConfirm = async () => {
+    if (this.isConfirmLoading) {
+      UiUtils.toast("加载中，请稍后")
+      return
+    }
+    if (!StringUtil.isNullStr(this.serverName) || !StringUtil.isNullStr(this.serverAddr) ||
+      !StringUtil.isNullStr(this.serverPort) || !StringUtil.isNullStr(this.serverUserName)
+    ) {
+      let serverInfo = new ServerInfoData(
+        'emby',
+        this.serverName,
+        this.serverAddr,
+        this.serverPort,
+        this.serverUserName,
+        this.serverPassword,
+        this.isHttps
+      );
+      this.isConfirmLoading = true
+      const response: ResponseResult = await Login.login({
+        baseUrl: this.wholeAddr(),
+        userName: this.serverUserName as string,
+        password: this.serverPassword as string,
+      })
+      this.isConfirmLoading = false
+      if (!response.errorCode) {
+        const loginData = response.data as Record<string, Object>
+        const accessToken = loginData['AccessToken'] as string
+        if (!StringUtil.isNullStr(accessToken)) {
+          // 把登录结果相关数据也存进去
+          serverInfo.loginInfo = response
+          this.serverList.push(serverInfo)
+          this.showAdd = false
+          this.clearCurrentServerInfo()
+        } else {
+          UiUtils.toast('登录服务器失败')
+        }
+      } else {
+        UiUtils.toast('登录服务器失败:' + response.errorMsg)
+      }
+    } else {
+      UiUtils.toast('请填写完整数据')
+    }
+  }
+  clearCurrentServerInfo = () => {
+    this.serverName = '';
+    this.serverAddr = '';
+    this.serverPort = '';
+    this.serverUserName = '';
+    this.serverPassword = '';
+    this.isHttps = false;
   }
 
   // 添加/修改服务器模态
@@ -125,14 +204,75 @@ export default struct Servers {
     .width("100%")
 
     Flex({ alignItems: ItemAlign.Center, direction: FlexDirection.Column, justifyContent: FlexAlign.Center }) {
-      Button($r('app.string.confirm'))
-        .buttonStyle(ButtonStyleMode.EMPHASIZED)
-        .onClick(this.onConfirm)
-        .width("50%")
+      Button() {
+        if (this.isConfirmLoading) {
+          Row(){
+            LoadingProgress().width(20).height(20).margin({ left: 12 }).color(0xFFFFFF)
+            Text($r('app.string.loading')).fontSize(14).fontColor(0xffffff).margin({ left: 5, right: 12 })
+          }.alignItems(VerticalAlign.Center).width(90).height(40).justifyContent(FlexAlign.Center)
+        } else {
+          Text($r('app.string.confirm')).fontSize(14).fontColor(0xffffff).margin({ left: 5, right: 12 })
+            .width(90).height(40)
+            .alignSelf(ItemAlign.Center)
+            .textAlign(TextAlign.Center)
+        }
+      }
+      .buttonStyle(ButtonStyleMode.EMPHASIZED)
+      .onClick(this.onConfirm)
+      .width("50%")
     }
     .padding({ right: "10vp", left: "10vp" })
     .margin({ top: "20vp" })
 
+  }
+
+  @Builder
+  ServerListItem(serverInfo: ServerInfoData, icon: Resource = $r('app.media.ic_emby'), onClick: Function = () => {
+  }) {
+    ListItem({ style: ListItemStyle.CARD }) {
+      Row() {
+        Image(icon)
+          .width('30vp')
+          .height('30vp')
+          .margin({ right: '10vp' })
+        Column() {
+          Text('emby - ' + serverInfo.remark)
+            .width("100%")
+            .textAlign(TextAlign.Start)
+            .margin({ bottom: "8vp" })
+            .fontColor($r('app.color.text_main'))
+            .fontSize("15fp")
+          Text(serverInfo.username + ' - ' + serverInfo.wholeUrl())
+            .width("100%")
+            .textAlign(TextAlign.Start)
+            .fontColor($r('app.color.text_tip'))
+            .fontSize("12fp")
+        }
+      }
+      .alignItems(VerticalAlign.Center)
+      .justifyContent(FlexAlign.Center)
+      .padding({ right: "5vp", left: "5vp" })
+    }
+    .swipeAction({})
+    .height('65vp')
+    .onClick(event => onClick())
+  }
+
+  @Builder
+  serverListView() {
+    Column() {
+      List({ space: "10vp", initialIndex: 0 }) {
+        ListItemGroup({ style: ListItemGroupStyle.CARD }) {
+          ForEach(this.serverList, (item: ServerInfoData, index: number) => {
+            this.ServerListItem(item, $r('app.media.ic_emby'), () => {
+
+            })
+          })
+        }
+      }
+      .width('100%')
+      .multiSelectable(true)
+    }
   }
 
   build() {
@@ -147,27 +287,7 @@ export default struct Servers {
           .fontColor([$r('app.color.text_main')])
           .margin({ left: "10vp" })
           .onClick(() => this.showAdd = true)
-          .bindSheet($$this.showAdd, this.sheetView(), {
-            height: SheetSize.MEDIUM,
-            width: "100%",
-            blurStyle: BlurStyle.Thick,
-            showClose: true,
-            title: { title: $r('app.string.add_server') },
-            preferType: SheetType.CENTER,
-            shouldDismiss: ((sheetDismiss: SheetDismiss) => { // 关闭按钮
-              console.log("bind sheet shouldDismiss")
-              sheetDismiss.dismiss()
-            }),
-            onWillDismiss: ((DismissSheetAction: DismissSheetAction) => {
-              if (DismissSheetAction.reason == DismissReason.SLIDE_DOWN) {
-                DismissSheetAction.dismiss() //注册dismiss行为
-              }
-            }),
-            onWillSpringBackWhenDismiss: ((SpringBackAction: SpringBackAction) => {
-              //没有注册springBack, 下拉半模态页面无回弹行为
-              // SpringBackAction.springBack()
-            }),
-          })
+          .bindSheet($$this.showAdd, this.sheetView(), this.sheetOption)
         SymbolGlyph($r('sys.symbol.dot_grid_2x2'))
           .fontSize(16)
           .fontColor([$r('app.color.text_main')])
@@ -180,7 +300,18 @@ export default struct Servers {
       .backgroundColor($r('app.color.background_light'))
 
       Column() {
+        if (this.serverList.length > 0) {
+          Text($r('app.string.saved'))
+            .fontSize('14fp')
+            .margin("10vp")
+          this.serverListView()
+        } else {
+          NoContentView({
+            content: $r('app.string.no_media_sever'),
+          })
+        }
       }
+      .alignItems(HorizontalAlign.Start)
       .width("100%")
       .flexGrow(1)
     }

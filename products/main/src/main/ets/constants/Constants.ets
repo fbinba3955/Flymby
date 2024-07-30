@@ -114,4 +114,8 @@ export default class Constants {
    * Preference-key
    */
   static readonly Cookie: string = 'cookie';
+
+  static readonly EMBY: string = 'emby';
+
+  static readonly slash: string = "/"
 }
