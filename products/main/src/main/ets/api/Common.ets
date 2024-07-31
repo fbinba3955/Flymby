@@ -1,3 +1,5 @@
+import { Global } from '../constants/Global'
+
 interface EmbyLoginHeader {
   "accept": string,
   "content-type": string,
@@ -8,7 +10,7 @@ interface EmbyLoginHeader {
 
 export class Common {
   // emby的token
-  static embyAccessToken: string = ''
+  static embyAccessToken: string = '' // 全局唯一，定义为当前正在使用的emby服务器
   static embyClient: string = 'huawei'
   static embyDeviceName: string = 'phone'
   static embyDeviceId: string = '395395'
@@ -27,5 +29,17 @@ export class Common {
     }
 
     return embyLoginHeader;
+  }
+
+  // 通用的emby请求header，内部需要包含accessToken
+  static createEmbyCommonHeader:() => Record<string, Object> = () => {
+    const header: Record<string, Object> = {}
+    header['X-Emby-Client'] = this.embyClient
+    header['X-Emby-Device-Name'] = this.embyDeviceName
+    header['X-Emby-Device-Id'] = this.embyDeviceId
+    header['X-Emby-Client-Version'] = this.embyClientVersion
+    header['X-Emby-Token'] = this.embyAccessToken
+    header['accept'] = "application/json"
+    return header
   }
 }

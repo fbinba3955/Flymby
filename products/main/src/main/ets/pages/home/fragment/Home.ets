@@ -1,4 +1,6 @@
+import { PullToRefresh } from '@ohos/pulltorefresh';
 import NoContentView from '../../../view/NoContentView';
+import HomeController from '../controller/HomeController';
 
 /**
  * 首页
@@ -8,9 +10,21 @@ struct Home {
   @State hasData: boolean = false
   @State title: Resource | string = $r('app.string.welcome_use')
   @State isVip: boolean = true
+
+  homeController: HomeController = new HomeController()
+
   // 去选择媒体服务器
   gotoSelectMediaServer: () => void = () => {
   };
+
+  aboutToAppear(): void {
+    this.homeController.refreshAll = this.refreshAll
+  }
+
+  // 刷新页面内容
+  refreshAll: () => void = () => {
+    console.log('=============== refreshAll')
+  }
 
   @Builder
   noContentView() {

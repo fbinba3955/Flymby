@@ -5,6 +5,10 @@
       "value": "#0A59F7"
     },
     {
+      "name": "red",
+      "value": "#FF0000"
+    },
+    {
       "name": "start_window_background",
       "value": "#F1F3F5"
     },

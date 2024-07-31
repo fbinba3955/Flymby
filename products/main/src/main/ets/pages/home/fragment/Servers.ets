@@ -8,6 +8,9 @@ import StringUtil from '../../../utils/StringUtil';
 import { Login } from '../../../api/emby/Login';
 import ResponseResult from '../../../api/ResponseResult';
 import UiUtils from '../../../utils/UiUtil';
+import { Global } from '../../../constants/Global';
+import { Common } from '../../../api/Common';
+import HomeController from '../controller/HomeController';
 
 @Component
 export default struct Servers {
@@ -23,6 +26,9 @@ export default struct Servers {
   @State serverList: ServerInfoData[] = [];
 
   @State isConfirmLoading: boolean = false
+
+  // 去首页
+  gotoHome: () => void = () => {}
 
   sheetOption: SheetOptions = {
     height: SheetSize.MEDIUM,
@@ -80,6 +86,7 @@ export default struct Servers {
         if (!StringUtil.isNullStr(accessToken)) {
           // 把登录结果相关数据也存进去
           serverInfo.loginInfo = response
+          Common.embyAccessToken = accessToken
           this.serverList.push(serverInfo)
           this.showAdd = false
           this.clearCurrentServerInfo()
@@ -93,6 +100,7 @@ export default struct Servers {
       UiUtils.toast('请填写完整数据')
     }
   }
+  // 清除当前已填写的信息
   clearCurrentServerInfo = () => {
     this.serverName = '';
     this.serverAddr = '';
@@ -226,6 +234,24 @@ export default struct Servers {
 
   }
 
+  @Builder itemEnd() {
+    Row() {
+      SymbolGlyph($r('sys.symbol.square_and_pencil_fill'))
+        .fontSize("28fp")
+        .fontColor([$r('app.color.main')])
+        .margin({right: "20vp"})
+        .onClick(() => {
+          UiUtils.toast("编辑操作")
+        })
+      SymbolGlyph($r('sys.symbol.trash_fill'))
+        .fontSize("28fp")
+        .fontColor([Color.Red])
+        .onClick(() => {
+          UiUtils.toast("删除操作")
+        })
+    }.padding("4vp").justifyContent(FlexAlign.SpaceEvenly)
+  }
+
   @Builder
   ServerListItem(serverInfo: ServerInfoData, icon: Resource = $r('app.media.ic_emby'), onClick: Function = () => {
   }) {
@@ -253,26 +279,43 @@ export default struct Servers {
       .justifyContent(FlexAlign.Center)
       .padding({ right: "5vp", left: "5vp" })
     }
-    .swipeAction({})
+    .transition({ type: TransitionType.Delete, opacity: 0 })
+    .swipeAction({
+      end: {
+        builder: () => { this.itemEnd() },
+        onAction: () => {
+          animateTo({ duration: 1000 }, () => {
+            // let index = this.serverList.indexOf(serverInfo)
+            // this.serverList.splice(index, 1)
+          })
+        },
+        actionAreaDistance: 56,
+        onEnterActionArea: () => {
+
+        },
+        onExitActionArea: () => {
+
+        }
+      }
+    })
     .height('65vp')
-    .onClick(event => onClick())
+    .onClick(event => this.gotoHome())
   }
 
   @Builder
   serverListView() {
     Column() {
       List({ space: "10vp", initialIndex: 0 }) {
-        ListItemGroup({ style: ListItemGroupStyle.CARD }) {
-          ForEach(this.serverList, (item: ServerInfoData, index: number) => {
-            this.ServerListItem(item, $r('app.media.ic_emby'), () => {
-
-            })
+        ForEach(this.serverList, (item: ServerInfoData, index: number) => {
+          this.ServerListItem(item, $r('app.media.ic_emby'), () => {
+            Global.currentServerInfo = item
           })
-        }
+        })
       }
       .width('100%')
       .multiSelectable(true)
     }
+    .padding({right: '10vp', left: '10vp', top: '5vp', bottom: '5vp'})
   }
 
   build() {
