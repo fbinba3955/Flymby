@@ -1,7 +1,10 @@
 import { Common } from '../../../api/Common';
+import { MediaRequest } from '../../../api/emby/MediaRequest';
+import ResponseResult from '../../../api/ResponseResult';
 import { Global } from '../../../constants/Global';
 import StringUtil from '../../../utils/StringUtil';
 import NoContentView from '../../../view/NoContentView';
+import { ServerInfoData } from '../../../viewmodel/ServerInfoData';
 import HomeController from '../controller/HomeController';
 
 /**
@@ -12,7 +15,7 @@ struct Home {
   @State title: Resource | string = $r('app.string.welcome_use')
   @State isVip: boolean = false
   @State accessToken: string = ""
-  @State serverInfo: Object = Global.currentServerInfo
+  @State serverInfo: ServerInfoData = Global.currentServerInfo
 
   homeController: HomeController = new HomeController()
 
@@ -25,12 +28,21 @@ struct Home {
   }
 
   // 刷新页面内容
-  refreshAll: () => void = () => {
+  refreshAll: () => void = async () => {
     this.serverInfo = Global.currentServerInfo
     if (Common.embyAccessToken) {
       this.accessToken = Common.embyAccessToken
+    } else {
+      return
     }
-    console.log('=============== refreshAll')
+    const loginInfo = this.serverInfo.loginInfo as Record<string, Object>
+    const userInfo = loginInfo["User"] as Record<string, Object>
+    const userId = userInfo["Id"] as string
+    // 获取媒体分类
+    const response: ResponseResult = await MediaRequest.getMediaSort({
+      "userId": userId
+    })
+    console.log('=============== refreshAll', JSON.stringify(response))
   }
 
   @Builder

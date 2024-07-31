@@ -1,4 +1,6 @@
+import { ServerInfoData } from '../viewmodel/ServerInfoData'
+
 export class Global {
 
-  static currentServerInfo: Object // 当前使用的服务器信息
+  static currentServerInfo: ServerInfoData // 当前使用的服务器信息
 }

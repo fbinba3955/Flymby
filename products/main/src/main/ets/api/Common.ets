@@ -1,11 +1,5 @@
 import { Global } from '../constants/Global'
-
-interface EmbyLoginHeader {
-  "accept": string,
-  "content-type": string,
-  "accept-language": string,
-  "authorization": string,
-}
+import { ServerInfoData } from '../viewmodel/ServerInfoData'
 
 
 export class Common {
@@ -16,12 +10,12 @@ export class Common {
   static embyDeviceId: string = '395395'
   static embyClientVersion: string = '1.0.0'
   // 获取Emby登录用的token
-  static createEmbyLoginHeader: () => Object = () => {
+  static createEmbyLoginHeader: () => Record<string, Object> = () => {
 
     const authorization: string =
       `Emby Client=${Common.embyClient}, Device=${Common.embyDeviceName}, DeviceId=${Common.embyDeviceId}, Version=${Common.embyClientVersion}`
 
-    const embyLoginHeader: EmbyLoginHeader = {
+    const embyLoginHeader: Record<string, Object> = {
       "accept": 'application/json',
       "content-type": 'application/x-www-form-urlencoded',
       "accept-language": 'zh-CN,zh;q=0.9,en;q=0.8,en-GB;q=0.7,en-US;q=0.6',
@@ -30,9 +24,8 @@ export class Common {
 
     return embyLoginHeader;
   }
-
   // 通用的emby请求header，内部需要包含accessToken
-  static createEmbyCommonHeader:() => Record<string, Object> = () => {
+  static createEmbyCommonHeader: () => Record<string, Object> = () => {
     const header: Record<string, Object> = {}
     header['X-Emby-Client'] = this.embyClient
     header['X-Emby-Device-Name'] = this.embyDeviceName
@@ -41,5 +34,9 @@ export class Common {
     header['X-Emby-Token'] = this.embyAccessToken
     header['accept'] = "application/json"
     return header
+  }
+  static getBaseUrl: () => string = () => {
+    const currentServerInfo: ServerInfoData = Global.currentServerInfo as ServerInfoData
+    return currentServerInfo.wholeUrl()
   }
 }

@@ -5,7 +5,7 @@ import InputGroup from '../../../view/InputGroup';
 import NoContentView from '../../../view/NoContentView';
 import { ServerInfoData } from '../../../viewmodel/ServerInfoData';
 import StringUtil from '../../../utils/StringUtil';
-import { Login } from '../../../api/emby/Login';
+import { LoginRequest } from '../../../api/emby/LoginRequest';
 import ResponseResult from '../../../api/ResponseResult';
 import UiUtils from '../../../utils/UiUtil';
 import { Global } from '../../../constants/Global';
@@ -74,7 +74,7 @@ export default struct Servers {
         this.isHttps
       );
       this.isConfirmLoading = true
-      const response: ResponseResult = await Login.login({
+      const response: ResponseResult = await LoginRequest.login({
         baseUrl: this.wholeAddr(),
         userName: this.serverUserName as string,
         password: this.serverPassword as string,
@@ -87,6 +87,7 @@ export default struct Servers {
           // 把登录结果相关数据也存进去
           serverInfo.loginInfo = response
           Common.embyAccessToken = accessToken
+          Global.currentServerInfo = serverInfo
           this.serverList.push(serverInfo)
           this.showAdd = false
           this.clearCurrentServerInfo()

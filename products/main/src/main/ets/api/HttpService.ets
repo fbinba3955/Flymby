@@ -8,6 +8,7 @@ import HttpConfig, { ContentType } from './HttpConfig';
 import Constants from '../constants/Constants';
 import * as Utils from "../utils/Utils";
 import PreferencesUtils from '../utils/PreferencesUtils';
+import { Common } from './Common';
 
 PersistentStorage.PersistProp(Constants.Cookie, '');
 
@@ -16,37 +17,59 @@ PersistentStorage.PersistProp(Constants.Cookie, '');
  *
  * @param url URL for initiating an HTTP request.
  */
-export function httpRequestGet(url: string) {
-  return httpRequest(url, http.RequestMethod.GET);
+export function httpRequestGet(url: string, params: Record<string, Object>) {
+  return httpRequestGetWithHeaders(url, params, Common.createEmbyCommonHeader());
 }
 
-/**
- * Initiate an HTTP POST request to the specified URL.
- *
- * @param url URL for initiating an HTTP request
- * @param newsData Additional data of the request
- * @returns
- */
-export function httpRequestPost(url: string, params: Object) {
-  return httpRequest(url, http.RequestMethod.POST, params);
-}
-
-
-export function httpRequestPostWithHeaders(url: string, params: Record<string, Object>, headers: Object) {
+export function httpRequestGetWithHeaders(url: string, params: Record<string, Object>,
+  headers: Record<string, Object>): Promise<ResponseResult> {
   let httpRequest = http.createHttp();
   httpRequest.on('headersReceive', (header) => {
 
   });
-  const urlEncodedData = Object.keys(params)
-    .map(key => encodeURIComponent(key) + '=' + encodeURIComponent(params[key].toString()))
-    .join('&');
+  let paramData: Object = params
   let responseResult = httpRequest.request(url, {
-    method: http.RequestMethod.POST,
-    extraData: urlEncodedData,
+    method: http.RequestMethod.GET,
+    extraData: paramData,
     header: headers,
     readTimeout: HttpConfig.HTTP_READ_TIMEOUT,
     connectTimeout: HttpConfig.HTTP_READ_TIMEOUT,
   });
+  return doHttpRequest(responseResult)
+}
+
+// post请求 使用通用header
+export function httpRequestPost(url: string, params: Record<string, Object>): Promise<ResponseResult> {
+  return httpRequestPostWithHeaders(url, params, Common.createEmbyCommonHeader());
+}
+
+// post请求 带header
+export function httpRequestPostWithHeaders(url: string, params: Record<string, Object>,
+  headers: Record<string, Object>): Promise<ResponseResult> {
+  let httpRequest = http.createHttp();
+  httpRequest.on('headersReceive', (header) => {
+
+  });
+  let paramData: Object | null = null
+  if ((headers as Record<string, Object>)['content-type'] === ContentType.FORM_URLENCODED) {
+    paramData = Object.keys(params)
+      .map(key => encodeURIComponent(key) + '=' + encodeURIComponent(params[key].toString()))
+      .join('&');
+  } else {
+    paramData = params
+  }
+  let responseResult = httpRequest.request(url, {
+    method: http.RequestMethod.POST,
+    extraData: paramData,
+    header: headers,
+    readTimeout: HttpConfig.HTTP_READ_TIMEOUT,
+    connectTimeout: HttpConfig.HTTP_READ_TIMEOUT,
+  });
+  return doHttpRequest(responseResult)
+}
+
+// 执行请求
+function doHttpRequest(responseResult: Promise<http.HttpResponse>) {
   let serverData = new ResponseResult();
   return responseResult.then((value: http.HttpResponse) => {
     if (value.responseCode === HttpConfig.HTTP_CODE_200) {

@@ -5,13 +5,13 @@
         "name": "default",
         "type": "HarmonyOS",
         "material": {
-          "certpath": "/Users/shijianting/.ohos/config/default_flymby_o0epYAEoIgv4r0vYcLv8byp8EfIqLFwxu8UuNe6TLx8=.cer",
+          "certpath": "./keys/default_flymby_o0epYAEoIgv4r0vYcLv8byp8EfIqLFwxu8UuNe6TLx8=.cer",
           "storePassword": "00000019202C2E2539563F1152606AC5EA364F43F9B956ED4CAABC494E9B521E31260B7F6E0BCD6CA8",
           "keyAlias": "debugKey",
           "keyPassword": "00000019A76187339E89568D116FEA619274D48F46BC2FEF29538B2AFC92B735E9D6A5D88DA4AE05BB",
-          "profile": "/Users/shijianting/.ohos/config/default_flymby_o0epYAEoIgv4r0vYcLv8byp8EfIqLFwxu8UuNe6TLx8=.p7b",
+          "profile": "./keys/default_flymby_o0epYAEoIgv4r0vYcLv8byp8EfIqLFwxu8UuNe6TLx8=.p7b",
           "signAlg": "SHA256withECDSA",
-          "storeFile": "/Users/shijianting/.ohos/config/default_flymby_o0epYAEoIgv4r0vYcLv8byp8EfIqLFwxu8UuNe6TLx8=.p12"
+          "storeFile": "./keys/default_flymby_o0epYAEoIgv4r0vYcLv8byp8EfIqLFwxu8UuNe6TLx8=.p12"
         }
       }
     ],
