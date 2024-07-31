@@ -1,4 +1,6 @@
-import { PullToRefresh } from '@ohos/pulltorefresh';
+import { Common } from '../../../api/Common';
+import { Global } from '../../../constants/Global';
+import StringUtil from '../../../utils/StringUtil';
 import NoContentView from '../../../view/NoContentView';
 import HomeController from '../controller/HomeController';
 
@@ -7,9 +9,10 @@ import HomeController from '../controller/HomeController';
  */
 @Component
 struct Home {
-  @State hasData: boolean = false
   @State title: Resource | string = $r('app.string.welcome_use')
-  @State isVip: boolean = true
+  @State isVip: boolean = false
+  @State accessToken: string = ""
+  @State serverInfo: Object = Global.currentServerInfo
 
   homeController: HomeController = new HomeController()
 
@@ -23,11 +26,38 @@ struct Home {
 
   // 刷新页面内容
   refreshAll: () => void = () => {
+    this.serverInfo = Global.currentServerInfo
+    if (Common.embyAccessToken) {
+      this.accessToken = Common.embyAccessToken
+    }
     console.log('=============== refreshAll')
   }
 
   @Builder
   noContentView() {
+    Column() {
+      NoContentView({
+        content: $r('app.string.no_media_sever_selected'),
+        showButton: true,
+        buttonText: $r('app.string.goto_select'),
+        onButtonEvent: () => {
+          this.gotoSelectMediaServer();
+        }
+      })
+    }
+    .width("100%")
+    .height("100%")
+  }
+
+  @Builder
+  mainView() {
+    Column() {
+    }
+    .width("100%")
+    .height("100%")
+  }
+
+  build() {
     Column() {
       Row() {
         Text(this.title)
@@ -44,35 +74,13 @@ struct Home {
       .padding("10vp")
       .justifyContent(FlexAlign.Start)
       .backgroundColor($r('app.color.background_light'))
-
       Divider()
         .height(1)
-      if (this.hasData === false) {
-        NoContentView({
-          content: $r('app.string.no_media_sever_selected'),
-          showButton: true,
-          buttonText: $r('app.string.goto_select'),
-          onButtonEvent: () => {
-            this.gotoSelectMediaServer();
-          }
-        })
+      if (!StringUtil.isNullStr(this.accessToken)) {
+        this.mainView()
+      } else {
+        this.noContentView()
       }
-    }
-    .width("100%")
-    .height("100%")
-  }
-
-  @Builder
-  mainView() {
-    Column() {
-    }
-    .width("100%")
-    .height("100%")
-  }
-
-  build() {
-    Column() {
-      this.noContentView()
     }
     .width("100%")
   }

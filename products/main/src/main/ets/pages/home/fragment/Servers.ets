@@ -341,7 +341,8 @@ export default struct Servers {
       .padding("10vp")
       .justifyContent(FlexAlign.Start)
       .backgroundColor($r('app.color.background_light'))
-
+      Divider()
+        .height(1)
       Column() {
         if (this.serverList.length > 0) {
           Text($r('app.string.saved'))
