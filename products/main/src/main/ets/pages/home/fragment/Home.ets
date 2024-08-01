@@ -4,7 +4,9 @@ import ResponseResult from '../../../api/ResponseResult';
 import { Global } from '../../../constants/Global';
 import StringUtil from '../../../utils/StringUtil';
 import NoContentView from '../../../view/NoContentView';
+import { MediaSortResponse } from '../../../viewmodel/home/MediaSortResponse';
 import { ServerInfoData } from '../../../viewmodel/ServerInfoData';
+import MediaSortComponent from '../component/MediaSortComponent';
 import HomeController from '../controller/HomeController';
 
 /**
@@ -16,6 +18,8 @@ struct Home {
   @State isVip: boolean = false
   @State accessToken: string = ""
   @State serverInfo: ServerInfoData = Global.currentServerInfo
+
+  @State mediaSortResult: MediaSortResponse | null = null
 
   homeController: HomeController = new HomeController()
 
@@ -42,7 +46,8 @@ struct Home {
     const response: ResponseResult = await MediaRequest.getMediaSort({
       "userId": userId
     })
-    console.log('=============== refreshAll', JSON.stringify(response))
+    this.mediaSortResult = response.data as MediaSortResponse
+    console.log('=============== refreshAll', JSON.stringify(this.mediaSortResult))
   }
 
   @Builder
@@ -64,6 +69,9 @@ struct Home {
   @Builder
   mainView() {
     Column() {
+      if (this.mediaSortResult) {
+        MediaSortComponent({mediaSortResult: this.mediaSortResult})
+      }
     }
     .width("100%")
     .height("100%")

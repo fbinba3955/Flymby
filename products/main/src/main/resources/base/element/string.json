@@ -136,6 +136,10 @@
     {
       "name": "loading",
       "value": "加载中……"
+    },
+    {
+      "name": "my_media_sort",
+      "value": "我的媒体"
     }
   ]
 }

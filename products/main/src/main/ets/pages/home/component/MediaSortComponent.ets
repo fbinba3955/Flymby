@@ -1,0 +1,51 @@
+import { CommonRequest } from '../../../api/emby/CommonRequest'
+import { GetImageUrlByIdRequestData } from '../../../viewmodel/common/GetImageUrlByIdRequestData'
+import { Item, MediaSortResponse } from '../../../viewmodel/home/MediaSortResponse'
+
+/**
+ * 媒体分类组件
+ */
+@Component
+struct MediaSortComponent {
+
+  @Prop mediaSortResult: MediaSortResponse
+
+  createImageUrlParams = (itemId: string) => {
+    const getImageParams: GetImageUrlByIdRequestData = {
+      itemId: itemId,
+      params: {
+        "MaxWidth": 800,
+      }
+    };
+    return getImageParams;
+  }
+
+  build() {
+    Column(){
+      Text($r('app.string.my_media_sort'))
+        .margin({bottom: "5vp"})
+        .fontSize("12fp")
+        .fontColor($r('app.color.text_tip'))
+      Scroll(){
+        Flex({direction: FlexDirection.Row, wrap: FlexWrap.NoWrap}) {
+          ForEach(this.mediaSortResult?.Items, (item: Item, index) => {
+            Column(){
+              Image(CommonRequest.getImageUrlById(this.createImageUrlParams(item.Id)))// 直接加载网络地址，请填写一个具体的网络图片地址
+                .alt($r('app.media.startIcon'))// 使用alt，在网络图片加载成功前使用占位图
+                .width("200vp")
+                .height("60vp")
+              Text(item.Name)
+            }
+            .margin({bottom: "5vp"})
+          })
+        }
+      }
+      .direction(Direction.Ltr)
+
+    }
+    .alignItems(HorizontalAlign.Start)
+    .padding("10vp")
+  }
+}
+
+export default MediaSortComponent
