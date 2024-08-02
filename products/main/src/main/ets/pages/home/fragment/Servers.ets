@@ -341,7 +341,7 @@ export default struct Servers {
       .height("60vp")
       .padding("10vp")
       .justifyContent(FlexAlign.Start)
-      .backgroundColor($r('app.color.background_light'))
+      .backgroundColor($r('app.color.background_main'))
       Divider()
         .height(1)
       Column() {

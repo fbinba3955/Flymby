@@ -6,6 +6,7 @@ import StringUtil from '../../../utils/StringUtil';
 import NoContentView from '../../../view/NoContentView';
 import { MediaSortResponse } from '../../../viewmodel/home/MediaSortResponse';
 import { ServerInfoData } from '../../../viewmodel/ServerInfoData';
+import ContinuePlayComponent from '../component/ContinuePlayComponent';
 import MediaSortComponent from '../component/MediaSortComponent';
 import HomeController from '../controller/HomeController';
 
@@ -39,6 +40,7 @@ struct Home {
     } else {
       return
     }
+    this.title = this.serverInfo.remark as string || $r('app.string.welcome_use')
     const loginInfo = this.serverInfo.loginInfo as Record<string, Object>
     const userInfo = loginInfo["User"] as Record<string, Object>
     const userId = userInfo["Id"] as string
@@ -72,6 +74,7 @@ struct Home {
       if (this.mediaSortResult) {
         MediaSortComponent({mediaSortResult: this.mediaSortResult})
       }
+      ContinuePlayComponent()
     }
     .width("100%")
     .height("100%")
@@ -84,16 +87,18 @@ struct Home {
           .fontWeight(600)
           .fontSize(18)
           .flexGrow(1)
-        Image($r('app.media.ic_vip'))
-          .autoResize(true)
-          .width("20vp")
-          .height("20vp")
+        if (this.isVip) {
+          Image($r('app.media.ic_vip'))
+            .autoResize(true)
+            .width("20vp")
+            .height("20vp")
+        }
       }
       .width("100%")
       .height("60vp")
       .padding("10vp")
       .justifyContent(FlexAlign.Start)
-      .backgroundColor($r('app.color.background_light'))
+      .backgroundColor($r('app.color.background_main'))
       Divider()
         .height(1)
       if (!StringUtil.isNullStr(this.accessToken)) {
