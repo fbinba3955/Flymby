@@ -1,7 +1,4 @@
-/**
- * 最近观看记录
- */
-export interface LatestRecord {
+export interface LatestRecordsResponse {
   Name:              string;
   ServerId:          ServerID;
   Id:                string;
@@ -10,10 +7,11 @@ export interface LatestRecord {
   Type:              Type;
   UserData:          UserData;
   Status?:           Status;
-  AirDays:           Object[];
+  AirDays?:          Object[];
   ImageTags:         ImageTags;
   BackdropImageTags: string[];
   EndDate?:          Date;
+  MediaType?:        string;
 }
 
 export interface ImageTags {
@@ -32,11 +30,12 @@ export enum Status {
 }
 
 export enum Type {
+  Movie = "Movie",
   Series = "Series",
 }
 
 export interface UserData {
-  UnplayedItemCount:     number;
+  UnplayedItemCount?:    number;
   PlaybackPositionTicks: number;
   PlayCount:             number;
   IsFavorite:            boolean;

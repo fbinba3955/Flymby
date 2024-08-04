@@ -10,4 +10,18 @@ export class MediaRequest {
     const requestUrl = `${Global.currentServerInfo.wholeUrl()}${Constants.slash}${Constants.EMBY}/Users/${userId}/Views`
     return httpRequestGet(requestUrl, {})
   }
+
+
+  static getLatestRecords = (requestParams: Record<string, Object> = {}): Promise<ResponseResult> => {
+    const userId = requestParams['userId']
+    const requestUrl = `${Global.currentServerInfo.wholeUrl()}${Constants.slash}${Constants.EMBY}/Users/${userId}/Items/Latest`
+    return httpRequestGet(requestUrl, requestParams)
+  }
+
+  // 获取最近的播放记录
+  static getResumes = (requestParams: Record<string, Object> = {}): Promise<ResponseResult> => {
+    const userId = requestParams['userId']
+    const requestUrl = `${Global.currentServerInfo.wholeUrl()}${Constants.slash}${Constants.EMBY}/Users/${userId}/Items/Resume`
+    return httpRequestGet(requestUrl, requestParams)
+  }
 }

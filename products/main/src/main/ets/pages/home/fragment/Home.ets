@@ -4,11 +4,13 @@ import ResponseResult from '../../../api/ResponseResult';
 import { Global } from '../../../constants/Global';
 import StringUtil from '../../../utils/StringUtil';
 import NoContentView from '../../../view/NoContentView';
+import { LatestRecordsResponse } from '../../../viewmodel/home/LatestRecordResponse';
 import { MediaSortResponse } from '../../../viewmodel/home/MediaSortResponse';
 import { ServerInfoData } from '../../../viewmodel/ServerInfoData';
-import ContinuePlayComponent from '../component/ContinuePlayComponent';
+import ResumesRecordComponent from '../component/ResumesComponent';
 import MediaSortComponent from '../component/MediaSortComponent';
 import HomeController from '../controller/HomeController';
+import { ResumesResponse } from '../../../viewmodel/home/ResumesResponse';
 
 /**
  * 首页
@@ -19,11 +21,9 @@ struct Home {
   @State isVip: boolean = false
   @State accessToken: string = ""
   @State serverInfo: ServerInfoData = Global.currentServerInfo
-
   @State mediaSortResult: MediaSortResponse | null = null
-
+  @State resumes: ResumesResponse | undefined = undefined
   homeController: HomeController = new HomeController()
-
   // 去选择媒体服务器
   gotoSelectMediaServer: () => void = () => {
   };
@@ -44,12 +44,27 @@ struct Home {
     const loginInfo = this.serverInfo.loginInfo as Record<string, Object>
     const userInfo = loginInfo["User"] as Record<string, Object>
     const userId = userInfo["Id"] as string
-    // 获取媒体分类
+    this.getMediaSorts(userId)
+    this.getResumes(userId)
+    console.log('=============== refreshAll', JSON.stringify(this.mediaSortResult))
+  }
+
+  // 获取媒体分类
+  async getMediaSorts(userId: string) {
     const response: ResponseResult = await MediaRequest.getMediaSort({
       "userId": userId
     })
     this.mediaSortResult = response.data as MediaSortResponse
-    console.log('=============== refreshAll', JSON.stringify(this.mediaSortResult))
+  }
+
+  // 获取最近播放记录
+  async getResumes(userId: string) {
+    const response: ResponseResult = await MediaRequest.getResumes({
+      "userId": userId,
+      "MediaTypes": "Video",
+      "Limit": 20,
+    })
+    this.resumes = response.data as ResumesResponse
   }
 
   @Builder
@@ -72,9 +87,11 @@ struct Home {
   mainView() {
     Column() {
       if (this.mediaSortResult) {
-        MediaSortComponent({mediaSortResult: this.mediaSortResult})
+        MediaSortComponent({ mediaSortResult: this.mediaSortResult })
       }
-      ContinuePlayComponent()
+      if (this.resumes) {
+        ResumesRecordComponent({ resumes: this.resumes })
+      }
     }
     .width("100%")
     .height("100%")
@@ -99,6 +116,7 @@ struct Home {
       .padding("10vp")
       .justifyContent(FlexAlign.Start)
       .backgroundColor($r('app.color.background_main'))
+
       Divider()
         .height(1)
       if (!StringUtil.isNullStr(this.accessToken)) {
