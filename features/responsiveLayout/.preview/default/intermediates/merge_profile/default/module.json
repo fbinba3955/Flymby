@@ -6,8 +6,8 @@
 		"versionName": "1.0.0",
 		"minAPIVersion": 50000012,
 		"targetAPIVersion": 50000012,
-		"apiReleaseType": "Beta1",
-		"compileSdkVersion": "5.0.0.25",
+		"apiReleaseType": "Beta2",
+		"compileSdkVersion": "5.0.0.31",
 		"compileSdkType": "HarmonyOS",
 		"appEnvironments": [],
 		"bundleType": "app"

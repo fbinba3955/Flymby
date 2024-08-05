@@ -12,6 +12,10 @@ const toast: (message: string) => void = (message: string) => {
   });
 }
 
+const showLoading = () => {
+
+}
+
 const UiUtils: UiUtilsInterface = {
   toast: toast,
 }

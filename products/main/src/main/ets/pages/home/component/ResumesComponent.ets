@@ -58,8 +58,16 @@ struct ResumesRecordComponent {
           ForEach(this.resumes?.Items, (item: Item, index) => {
             Column() {
               Flex({ alignItems: ItemAlign.Center, justifyContent: FlexAlign.Center }) {
-                Image16_9({ imageUrl: CommonRequest.getImageUrlById(this.createImageUrlParams(item.Id)) })
-                  .alignSelf(ItemAlign.Center)
+                Stack({alignContent: Alignment.Bottom}) {
+                  Image16_9({ imageUrl: CommonRequest.getImageUrlById(this.createImageUrlParams(item.Id)) })
+                    .alignSelf(ItemAlign.Center)
+                  Flex({alignItems: ItemAlign.End, justifyContent: FlexAlign.End}){
+                    Progress({ value: item?.UserData.PlayedPercentage, total: 100, type: ProgressType.Linear })
+                      .width("100%").height(2).backgroundColor($r('app.color.background_main'))
+                      .style({ strokeWidth: 2})
+                  }
+                  .width("100%").height(2)
+                }.flexGrow(1)
               }
               .flexGrow(1)
               .margin({ bottom: "5vp" })
@@ -102,7 +110,6 @@ struct ResumesRecordComponent {
     .alignItems(HorizontalAlign.Start)
     .padding("10vp")
   }
-
 }
 
 export default ResumesRecordComponent
