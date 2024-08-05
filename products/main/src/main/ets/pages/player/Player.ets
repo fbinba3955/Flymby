@@ -1,6 +1,6 @@
 import { media } from '@kit.MediaKit';
 import { BusinessError } from '@kit.BasicServicesKit';
-import { router } from '@kit.ArkUI';
+import { router, window } from '@kit.ArkUI';
 import { ScreenUtil } from '../../utils/ScreenUtil';
 import { ScreenWidthHeightData } from '../../viewmodel/common/ScreenWidthHeightData';
 import UiUtils from '../../utils/UiUtil';
@@ -10,15 +10,59 @@ import UiUtils from '../../utils/UiUtil';
 struct Player {
   xComController: XComponentController = new XComponentController()
   private surfaceID: string = ''; // surfaceID用于播放画面显示，具体的值需要通过Xcomponent接口获取，相关文档链接见上面Xcomponent创建方法
-
   @State isPlaying: boolean = false;
-
+  @State windowMode: number = 0 // 0竖屏普通模式 1竖屏沉浸式全屏 2横屏沉浸式全屏
   avPlayer: media.AVPlayer | undefined = undefined
-
   routerParams: Record<string, Object> = router.getParams() as Record<string, Object>; // 获取传递过来的参数对象
-
   @Prop mediaUrl: string = 'http://101.43.3.128:18888/files/thedouble05.mp4';
+
   // @Prop mediaUrl: string = 'http://home.881023.top:5244/d/quark_0265/%E6%9D%A5%E8%87%AA%EF%BC%9A%E5%88%86%E4%BA%AB/%E6%98%AF%E5%81%B6%E7%84%B6%E5%90%97/E01.mkv?sign=MRpQy-BkPBUGd4UpzXy5v_CeYGIQv7MXrk4ivCxA4wo=:0';
+  aboutToAppear(): void {
+    this.windowMode = 2
+    this.changeOrientation()
+  }
+
+  aboutToDisappear(): void {
+    // 销毁播放器
+    if (this.avPlayer) {
+      this.avPlayer.release()
+    }
+    this.windowMode = 0
+    this.changeOrientation()
+  }
+
+  changeOrientation() {
+    // 获取UIAbility实例的上下文信息
+    let context = getContext(this);
+    // 调用该接口手动改变设备横竖屏状态（设置全屏模式，先强制横屏，再加上传感器模式）
+    window.getLastWindow(context).then((lastWindow) => {
+      if (this.windowMode === 2) {
+        // 设置窗口的布局是否为沉浸式布局
+        lastWindow.setWindowLayoutFullScreen(true, () => {
+          // 设置窗口全屏模式时导航栏、状态栏的可见模式
+          lastWindow.setWindowSystemBarEnable([]);
+          // 设置窗口的显示方向属性，AUTO_ROTATION_LANDSCAPE表示传感器自动横向旋转模式
+          lastWindow.setPreferredOrientation(window.Orientation.AUTO_ROTATION_LANDSCAPE);
+        });
+      } else if(this.windowMode === 1) {
+        // 设置窗口的布局是否为沉浸式布局
+        lastWindow.setWindowLayoutFullScreen(true, () => {
+          // 设置窗口全屏模式时导航栏、状态栏的可见模式
+          lastWindow.setWindowSystemBarEnable([]);
+          // 设置窗口的显示方向属性，AUTO_ROTATION_LANDSCAPE表示传感器自动横向旋转模式
+          lastWindow.setPreferredOrientation(window.Orientation.AUTO_ROTATION_PORTRAIT);
+        });
+      } else {
+        // 设置窗口的布局是否为沉浸式布局
+        lastWindow.setWindowLayoutFullScreen(false, () => {
+          // 设置窗口全屏模式时导航栏、状态栏的可见模式
+          lastWindow.setWindowSystemBarEnable(["status", "navigation"]);
+          // 设置窗口的显示方向属性，AUTO_ROTATION_LANDSCAPE表示传感器自动横向旋转模式
+          lastWindow.setPreferredOrientation(window.Orientation.AUTO_ROTATION_PORTRAIT);
+        });
+      }
+    });
+  }
 
   // 注册avplayer回调函数
   setAVPlayerCallback(avPlayer: media.AVPlayer) {
@@ -61,7 +105,8 @@ struct Player {
           displayWidth = screenWidth;
           displayHeight = screenWidth / videoAspectRatio;
         }
-        console.log(screenWidth + '', screenHeight + '', videoWidth + '', videoHeight + '', displayWidth + '', displayHeight + '')
+        console.log(screenWidth + '', screenHeight + '', videoWidth + '', videoHeight + '', displayWidth + '',
+          displayHeight + '')
         this.xComController.setXComponentSurfaceRect({ surfaceWidth: displayWidth, surfaceHeight: displayHeight });
       }
     });
@@ -114,16 +159,9 @@ struct Player {
   }
 
   play() {
-    if (this.avPlayer && !this.isPlaying ) {
+    if (this.avPlayer && !this.isPlaying) {
       this.avPlayer.play()
       this.isPlaying = true;
-    }
-  }
-
-  aboutToDisappear(): void {
-    // 销毁播放器
-    if (this.avPlayer) {
-      this.avPlayer.release()
     }
   }
 
@@ -170,6 +208,7 @@ struct Player {
         })
     }
     .width("100%")
+    .backgroundColor($r('app.color.background_dark'))
   }
 }
 

@@ -17,6 +17,10 @@
       "value": "#FFFFFFFF"
     },
     {
+      "name": "background_dark",
+      "value": "#000"
+    },
+    {
       "name": "text_main",
       "value": "#333"
     },

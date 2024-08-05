@@ -33,6 +33,7 @@ export default struct Servers {
     if (this.preferencesManager?.has("serverList")) {
       this.serverList = JSON.parse(this.preferencesManager?.get("serverList", "") as string) as ServerInfoData[]
     }
+
   }
 
   aboutToDisappear(): void {
