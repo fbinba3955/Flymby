@@ -1,4 +1,4 @@
-import { promptAction } from '@kit.ArkUI';
+import { promptAction, router } from '@kit.ArkUI';
 
 /**
  * 收藏页面
@@ -27,9 +27,17 @@ struct Collection {
         level: ClickEffectLevel.LIGHT
       })
       .onClick(() => {
-        promptAction.showToast({
-          message: "已经点击了",
-          duration: 3000,
+        router.pushUrl({
+          url: 'pages/player/Player', // 目标url
+          params: {
+            "mediaItem": {}
+          }
+        }, router.RouterMode.Single, (err) => {
+          if (err) {
+            console.error(`Invoke pushUrl failed, code is ${err.code}, message is ${err.message}`);
+            return;
+          }
+          console.info('Invoke pushUrl succeeded.');
         });
       })
     }

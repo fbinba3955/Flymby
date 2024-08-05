@@ -9,10 +9,7 @@ import UiUtils from '../../utils/UiUtil';
 @Component
 struct Player {
   xComController: XComponentController = new XComponentController()
-  private count: number = 0;
   private surfaceID: string = ''; // surfaceID用于播放画面显示，具体的值需要通过Xcomponent接口获取，相关文档链接见上面Xcomponent创建方法
-  private isSeek: boolean = true; // 用于区分模式是否支持seek操作
-  private fileSize: number = -1;
 
   @State isPlaying: boolean = false;
 
@@ -20,8 +17,8 @@ struct Player {
 
   routerParams: Record<string, Object> = router.getParams() as Record<string, Object>; // 获取传递过来的参数对象
 
-  // @Prop mediaUrl: string = 'http://101.43.3.128:18888/files/thedouble05.mp4';
-  @Prop mediaUrl: string = 'http://home.881023.top:5244/d/quark_0265/%E6%9D%A5%E8%87%AA%EF%BC%9A%E5%88%86%E4%BA%AB/%E6%98%AF%E5%81%B6%E7%84%B6%E5%90%97/E01.mkv?sign=MRpQy-BkPBUGd4UpzXy5v_CeYGIQv7MXrk4ivCxA4wo=:0';
+  @Prop mediaUrl: string = 'http://101.43.3.128:18888/files/thedouble05.mp4';
+  // @Prop mediaUrl: string = 'http://home.881023.top:5244/d/quark_0265/%E6%9D%A5%E8%87%AA%EF%BC%9A%E5%88%86%E4%BA%AB/%E6%98%AF%E5%81%B6%E7%84%B6%E5%90%97/E01.mkv?sign=MRpQy-BkPBUGd4UpzXy5v_CeYGIQv7MXrk4ivCxA4wo=:0';
 
   // 注册avplayer回调函数
   setAVPlayerCallback(avPlayer: media.AVPlayer) {

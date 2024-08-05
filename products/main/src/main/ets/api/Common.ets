@@ -37,6 +37,10 @@ export class Common {
   }
   static getBaseUrl: () => string = () => {
     const currentServerInfo: ServerInfoData = Global.currentServerInfo as ServerInfoData
-    return currentServerInfo.wholeUrl()
+    return Common.getWholeUrl(currentServerInfo)
+  }
+
+  static getWholeUrl(serverInfo: ServerInfoData): string {
+    return (serverInfo.isHttps ? "https" : "http") + "://" + serverInfo.addr + ":" + serverInfo.port
   }
 }

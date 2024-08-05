@@ -22,8 +22,4 @@ export class ServerInfoData {
     this.isHttps = isHttps
   }
 
-  // 获取完整地址
-  wholeUrl(): string {
-    return (this.isHttps ? "https" : "http") + "://" + this.addr + ":" + this.port
-  }
 }

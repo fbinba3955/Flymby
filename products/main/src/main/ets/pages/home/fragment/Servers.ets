@@ -10,7 +10,8 @@ import ResponseResult from '../../../api/ResponseResult';
 import UiUtils from '../../../utils/UiUtil';
 import { Global } from '../../../constants/Global';
 import { Common } from '../../../api/Common';
-import HomeController from '../controller/HomeController';
+import { PreferencesManager } from '../../../utils/PreferencesManager';
+import { JSON } from '@kit.ArkTS';
 
 @Component
 export default struct Servers {
@@ -24,12 +25,23 @@ export default struct Servers {
   @State serverPassword: string | Resource = '0000';
   @State isHttps: boolean = false;
   @State serverList: ServerInfoData[] = [];
-
   @State isConfirmLoading: boolean = false
+  private preferencesManager?: PreferencesManager
+
+  aboutToAppear(): void {
+    this.preferencesManager = new PreferencesManager(getContext())
+    if (this.preferencesManager?.has("serverList")) {
+      this.serverList = JSON.parse(this.preferencesManager?.get("serverList", "") as string) as ServerInfoData[]
+    }
+  }
+
+  aboutToDisappear(): void {
+    this.preferencesManager?.flush()
+  }
 
   // 去首页
-  gotoHome: () => void = () => {}
-
+  gotoHome: () => void = () => {
+  }
   sheetOption: SheetOptions = {
     height: SheetSize.MEDIUM,
     width: "100%",
@@ -85,10 +97,15 @@ export default struct Servers {
         const accessToken = loginData['AccessToken'] as string
         if (!StringUtil.isNullStr(accessToken)) {
           // 把登录结果相关数据也存进去
-          serverInfo.loginInfo = response
+          serverInfo.loginInfo = response.data
+          // 存储当前登录的服务器信息
           Common.embyAccessToken = accessToken
           Global.currentServerInfo = serverInfo
           this.serverList.push(serverInfo)
+          // 把服务器列表存入Preference中
+          this.preferencesManager?.put("serverList", JSON.stringify(this.serverList))
+          // 把当前使用的ServerInfo存入Preference
+          this.preferencesManager?.put("currentServer", JSON.stringify(serverInfo))
           this.showAdd = false
           this.clearCurrentServerInfo()
         } else {
@@ -215,13 +232,17 @@ export default struct Servers {
     Flex({ alignItems: ItemAlign.Center, direction: FlexDirection.Column, justifyContent: FlexAlign.Center }) {
       Button() {
         if (this.isConfirmLoading) {
-          Row(){
+          Row() {
             LoadingProgress().width(20).height(20).margin({ left: 12 }).color(0xFFFFFF)
             Text($r('app.string.loading')).fontSize(14).fontColor(0xffffff).margin({ left: 5, right: 12 })
           }.alignItems(VerticalAlign.Center).width(90).height(40).justifyContent(FlexAlign.Center)
         } else {
-          Text($r('app.string.confirm')).fontSize(14).fontColor(0xffffff).margin({ left: 5, right: 12 })
-            .width(90).height(40)
+          Text($r('app.string.confirm'))
+            .fontSize(14)
+            .fontColor(0xffffff)
+            .margin({ left: 5, right: 12 })
+            .width(90)
+            .height(40)
             .alignSelf(ItemAlign.Center)
             .textAlign(TextAlign.Center)
         }
@@ -235,12 +256,13 @@ export default struct Servers {
 
   }
 
-  @Builder itemEnd() {
+  @Builder
+  itemEnd() {
     Row() {
       SymbolGlyph($r('sys.symbol.square_and_pencil_fill'))
         .fontSize("28fp")
         .fontColor([$r('app.color.main')])
-        .margin({right: "20vp"})
+        .margin({ right: "20vp" })
         .onClick(() => {
           UiUtils.toast("编辑操作")
         })
@@ -269,7 +291,7 @@ export default struct Servers {
             .margin({ bottom: "8vp" })
             .fontColor($r('app.color.text_main'))
             .fontSize("15fp")
-          Text(serverInfo.username + ' - ' + serverInfo.wholeUrl())
+          Text(serverInfo.username + ' - ' + Common.getWholeUrl(serverInfo))
             .width("100%")
             .textAlign(TextAlign.Start)
             .fontColor($r('app.color.text_tip'))
@@ -283,7 +305,9 @@ export default struct Servers {
     .transition({ type: TransitionType.Delete, opacity: 0 })
     .swipeAction({
       end: {
-        builder: () => { this.itemEnd() },
+        builder: () => {
+          this.itemEnd()
+        },
         onAction: () => {
           animateTo({ duration: 1000 }, () => {
             // let index = this.serverList.indexOf(serverInfo)
@@ -300,7 +324,7 @@ export default struct Servers {
       }
     })
     .height('65vp')
-    .onClick(event => this.gotoHome())
+    .onClick(event => onClick())
   }
 
   @Builder
@@ -310,13 +334,21 @@ export default struct Servers {
         ForEach(this.serverList, (item: ServerInfoData, index: number) => {
           this.ServerListItem(item, $r('app.media.ic_emby'), () => {
             Global.currentServerInfo = item
+            const loginInfo = item.loginInfo as Record<string, Object>
+            Common.embyAccessToken = loginInfo['AccessToken'] as string
+            this.gotoHome()
           })
         })
       }
       .width('100%')
       .multiSelectable(true)
     }
-    .padding({right: '10vp', left: '10vp', top: '5vp', bottom: '5vp'})
+    .padding({
+      right: '10vp',
+      left: '10vp',
+      top: '5vp',
+      bottom: '5vp'
+    })
   }
 
   build() {
@@ -342,6 +374,7 @@ export default struct Servers {
       .padding("10vp")
       .justifyContent(FlexAlign.Start)
       .backgroundColor($r('app.color.background_main'))
+
       Divider()
         .height(1)
       Column() {
