@@ -4,6 +4,10 @@ import { router, window } from '@kit.ArkUI';
 import { ScreenUtil } from '../../utils/ScreenUtil';
 import { ScreenWidthHeightData } from '../../viewmodel/common/ScreenWidthHeightData';
 import UiUtils from '../../utils/UiUtil';
+import { PlaybackResponse } from '../../viewmodel/media/PlaybackResponse';
+import ResponseResult from '../../api/ResponseResult';
+import { MediaRequest } from '../../api/emby/MediaRequest';
+import { Common } from '../../api/Common';
 
 @Entry
 @Component
@@ -13,11 +17,20 @@ struct Player {
   @State isPlaying: boolean = false;
   avPlayer: media.AVPlayer | undefined = undefined
   routerParams: Record<string, Object> = router.getParams() as Record<string, Object>; // 获取传递过来的参数对象
-  @Prop mediaUrl: string = 'http://101.43.3.128:18888/files/thedouble05.mp4';
+  // @Prop mediaUrl: string = 'http://101.43.3.128:18888/files/thedouble05.mp4';
+  @State mediaUrl: string | undefined = undefined;
+  @State itemId: string = this.routerParams['itemId'] as string
+  // 播放信息
+  @State playbackInfo: PlaybackResponse | undefined = undefined
 
   // @Prop mediaUrl: string = 'http://home.881023.top:5244/d/quark_0265/%E6%9D%A5%E8%87%AA%EF%BC%9A%E5%88%86%E4%BA%AB/%E6%98%AF%E5%81%B6%E7%84%B6%E5%90%97/E01.mkv?sign=MRpQy-BkPBUGd4UpzXy5v_CeYGIQv7MXrk4ivCxA4wo=:0';
   aboutToAppear(): void {
     UiUtils.changeOrientation(getContext(this), 2)
+    if (this.itemId) {
+      this.getPlaybackInfo()
+    } else {
+      UiUtils.toast("缺失itemId")
+    }
   }
 
   aboutToDisappear(): void {
@@ -26,6 +39,18 @@ struct Player {
       this.avPlayer.release()
     }
     UiUtils.changeOrientation(getContext(this), 0)
+  }
+
+  async getPlaybackInfo() {
+    const response: ResponseResult = await MediaRequest.getPlaybackInfo(this.itemId)
+    if (response.errorCode !== 0) {
+      UiUtils.toast("获取播放信息失败")
+      return
+    }
+    this.playbackInfo = response.data as PlaybackResponse
+    this.mediaUrl = MediaRequest.getPlayUrl(this.playbackInfo?.MediaSources[0])
+    console.log("============= getPlaybackInfo", this.mediaUrl)
+    this.prePlay()
   }
 
   // 注册avplayer回调函数
@@ -149,13 +174,23 @@ struct Player {
       .padStart(2, '0')
   }
 
-  // 以下demo为通过setMediaSource设置自定义头域及媒体播放优选参数实现初始播放参数设置
-  async preDownloadDemo() {
+  async prePlay() {
+    if (this.avPlayer) {
+      this.avPlayer.release()
+    }
     // 创建avPlayer实例对象
     this.avPlayer = await media.createAVPlayer();
     this.setAVPlayerCallback(this.avPlayer)
+    let mediaSource: media.MediaSource =
+      media.createMediaSourceWithUrl(this.mediaUrl, {"Token": "abbbcvcc"});
     // 设置媒体来源和播放策略
-    this.avPlayer.url = this.mediaUrl
+    // this.avPlayer.url = this.mediaUrl
+    let playbackStrategy: media.PlaybackStrategy = {
+      preferredBufferDuration: 10,
+      preferredHdr: false
+    };
+    // 设置媒体来源和播放策略
+    this.avPlayer.setMediaSource(mediaSource, playbackStrategy);
   }
 
   build() {
@@ -163,12 +198,12 @@ struct Player {
       XComponent({
         id: 'videoXComponent',
         type: 'surface',
+        libraryname: 'ijkplayer_napi',
         controller: this.xComController
       })
         .onLoad(async () => {
           this.xComController.setXComponentSurfaceRect({ surfaceWidth: 0, surfaceHeight: 0 }); // 设置的长宽不是最终的
           this.surfaceID = this.xComController.getXComponentSurfaceId()
-          await this.preDownloadDemo()
         })
     }
     .width("100%")

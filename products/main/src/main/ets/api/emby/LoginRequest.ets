@@ -15,7 +15,7 @@ export class LoginRequest {
   static login =
     (loginParams: LoginParams): Promise<ResponseResult> => {
       const requestUrl = loginParams?.baseUrl + Constants.slash + Constants.EMBY + "/Users/AuthenticateByName";
-      const headers: Record<string, Object> = Common.createEmbyLoginHeader();
+      const headers: Record<string, string> = Common.createEmbyLoginHeader();
       const params:Record<string, Object> = {}
       params['Username'] = loginParams.userName
       params['Pw'] = loginParams.password as string

@@ -22,7 +22,7 @@ export function httpRequestGet(url: string, params: Record<string, Object>) {
 }
 
 export function httpRequestGetWithHeaders(url: string, params: Record<string, Object>,
-  headers: Record<string, Object>): Promise<ResponseResult> {
+  headers: Record<string, string>): Promise<ResponseResult> {
   let httpRequest = http.createHttp();
   httpRequest.on('headersReceive', (header) => {
 
@@ -45,7 +45,7 @@ export function httpRequestPost(url: string, params: Record<string, Object>): Pr
 
 // post请求 带header
 export function httpRequestPostWithHeaders(url: string, params: Record<string, Object>,
-  headers: Record<string, Object>): Promise<ResponseResult> {
+  headers: Record<string, string>): Promise<ResponseResult> {
   let httpRequest = http.createHttp();
   httpRequest.on('headersReceive', (header) => {
 

@@ -25,6 +25,13 @@ export class MediaRequest {
       `${Common.getWholeUrl(Global.currentServerInfo)}${Constants.slash}${Constants.EMBY}/Users/${userId}/Items/Resume`
     return httpRequestGet(requestUrl, requestParams)
   }
+  // 播放信息获取
+  static getPlaybackInfo = (id: string): Promise<ResponseResult> => {
+    const requestParams: Record<string, Object> = {}
+    const requestUrl =
+      `${Common.getWholeUrl(Global.currentServerInfo)}${Constants.slash}${Constants.EMBY}/Items/${id}/PlaybackInfo`
+    return httpRequestGet(requestUrl, requestParams)
+  }
   // 获取视频播放地址
   static getPlayUrl = (source: string | Object): string => {
     const baseUrl = Common.getWholeUrl(Global.currentServerInfo)
@@ -44,11 +51,13 @@ export class MediaRequest {
           return streamPath as string;
         } else {
           // return getFinalUrl(embyPoint + streamPath);
-          const playSteamUrl = `${baseUrl}${Constants.slash}${Constants.EMBY}/videos/${sourceRecord["ItemId"]}/stream.${sourceRecord["Container"]}?MediaSourceId=${sourceRecord["Id"]}`;
+          const playSteamUrl =
+            `${baseUrl}${Constants.slash}${Constants.EMBY}/videos/${sourceRecord["ItemId"]}/stream.${sourceRecord["Container"]}?MediaSourceId=${sourceRecord["Id"]}`;
           return playSteamUrl
         }
       }
+    } else {
+      return source
     }
-    return ''
   }
 }

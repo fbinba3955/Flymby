@@ -37,7 +37,7 @@ export default struct Servers {
   }
 
   aboutToDisappear(): void {
-    this.preferencesManager?.flush()
+
   }
 
   // 去首页
@@ -92,6 +92,10 @@ export default struct Servers {
         userName: this.serverUserName as string,
         password: this.serverPassword as string,
       })
+      if (response.errorCode !== 0) {
+        UiUtils.toast("登录失败")
+        return
+      }
       this.isConfirmLoading = false
       if (!response.errorCode) {
         const loginData = response.data as Record<string, Object>
@@ -107,6 +111,7 @@ export default struct Servers {
           this.preferencesManager?.put("serverList", JSON.stringify(this.serverList))
           // 把当前使用的ServerInfo存入Preference
           this.preferencesManager?.put("currentServer", JSON.stringify(serverInfo))
+          this.preferencesManager?.flush()
           this.showAdd = false
           this.clearCurrentServerInfo()
         } else {
