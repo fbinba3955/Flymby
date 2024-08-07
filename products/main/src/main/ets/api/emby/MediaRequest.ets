@@ -3,6 +3,7 @@ import { Global } from '../../constants/Global';
 import { httpRequestGet } from '../HttpService';
 import ResponseResult from '../ResponseResult';
 import { Common } from '../../api/Common';
+import { LatestRequestParam } from '../../viewmodel/request/LatestRequestParam';
 
 export class MediaRequest {
   // 获取媒体分类
@@ -12,11 +13,14 @@ export class MediaRequest {
       `${Common.getWholeUrl(Global.currentServerInfo)}${Constants.slash}${Constants.EMBY}/Users/${userId}/Views`
     return httpRequestGet(requestUrl, {})
   }
-  static getLatestRecords = (requestParams: Record<string, Object> = {}): Promise<ResponseResult> => {
-    const userId = requestParams['userId']
+  // 获取某一媒体分类下的最近更新
+  // ParentId 分类
+  // Limit 数量限制
+
+  static getLatestRecords = (requestParams: LatestRequestParam, userId: string): Promise<ResponseResult> => {
     const requestUrl =
       `${Common.getWholeUrl(Global.currentServerInfo)}${Constants.slash}${Constants.EMBY}/Users/${userId}/Items/Latest`
-    return httpRequestGet(requestUrl, requestParams)
+    return httpRequestGet(requestUrl, requestParams as Record<string, Object>)
   }
   // 获取最近的播放记录
   static getResumes = (requestParams: Record<string, Object> = {}): Promise<ResponseResult> => {

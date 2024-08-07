@@ -56,6 +56,7 @@ struct Player2 {
   }
 
   aboutToDisappear(): void {
+    this.stop()
     UiUtils.changeOrientation(getContext(this), 0)
   }
 
@@ -185,7 +186,8 @@ struct Player2 {
     //初始化配置
     mIjkMediaPlayer.native_setup();
     //设置视频源
-    mIjkMediaPlayer.setDataSource(url);
+    // mIjkMediaPlayer.setDataSource(url);
+    mIjkMediaPlayer.setDataSource("http://101.43.3.128:18888/files/thedouble05.mp4");
     //设置视频源http请求头
     let headers = new Map(
       [
