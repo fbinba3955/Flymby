@@ -8,8 +8,6 @@ import { GetImageUrlByIdRequestData } from '../../../viewmodel/common/GetImageUr
 import { Item, ResumesResponse } from '../../../viewmodel/home/ResumesResponse'
 
 import { router } from '@kit.ArkUI';
-import ResponseResult from '../../../api/ResponseResult'
-import { MediaRequest } from '../../../api/emby/MediaRequest'
 
 interface mediaContentStr {
   mediaName: string,
@@ -90,7 +88,7 @@ struct ResumesRecordComponent {
             .clickEffect(CommonStyles.itemClickEffect)
             .onClick(async () => {
               router.pushUrl({
-                url: 'pages/player/Player2', // 目标url
+                url: 'pages/player/Player', // 目标url
                 params: {
                   "itemId": item.Id
                 }

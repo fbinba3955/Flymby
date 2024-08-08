@@ -43,7 +43,7 @@ export class MediaRequest {
   static getPlayUrl = (params: PlayUrlParams): string => {
     const baseUrl = Common.getWholeUrl(Global.currentServerInfo)
     const playUrlPart1 =
-      `${baseUrl}${Constants.slash}${Constants.EMBY}/videos/${params.ItemId}/oiginal.${params.Container}?`;
+      `${baseUrl}${Constants.slash}${Constants.EMBY}/videos/${params.ItemId}/original.${params.Container}?`;
     const playUrlPart2 = `MediaSourceId=${params.MediaSourceId}&api_key=${params.api_key}&PlaySessionId=${params.PlaySessionId}&DeviceId=${params.DeviceId}`
     return playUrlPart1 + playUrlPart2
   }
