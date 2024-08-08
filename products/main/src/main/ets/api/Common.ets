@@ -1,14 +1,17 @@
 import { Global } from '../constants/Global'
 import { ServerInfoData } from '../viewmodel/ServerInfoData'
+import deviceInfo from '@ohos.deviceInfo'
+import featureAbility from '@ohos.ability.featureAbility'
+import bundleManager from '@ohos.bundle.bundleManager'
 
 
 export class Common {
   // emby的token
   static embyAccessToken: string = '' // 全局唯一，定义为当前正在使用的emby服务器
-  static embyClient: string = 'huawei'
-  static embyDeviceName: string = 'phone'
-  static embyDeviceId: string = '395395'
-  static embyClientVersion: string = '1.0.0'
+  static embyClient: string = 'flymby'
+  static embyDeviceName: string = deviceInfo.brand
+  static embyDeviceId: string = deviceInfo.ODID
+  static embyClientVersion: string = bundleManager.getBundleInfoForSelfSync(bundleManager.BundleFlag.GET_BUNDLE_INFO_WITH_APPLICATION)?.versionName
   // 获取Emby登录用的token
   static createEmbyLoginHeader: () => Record<string, string> = () => {
 

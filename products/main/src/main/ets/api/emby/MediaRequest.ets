@@ -4,6 +4,9 @@ import { httpRequestGet } from '../HttpService';
 import ResponseResult from '../ResponseResult';
 import { Common } from '../../api/Common';
 import { LatestRequestParam } from '../../viewmodel/request/LatestRequestParam';
+import { CommonRequest } from './CommonRequest';
+import { MediaSource } from '../../viewmodel/media/PlaybackResponse';
+import { PlayUrlParams } from '../../viewmodel/media/PlayUrlParams';
 
 export class MediaRequest {
   // 获取媒体分类
@@ -37,31 +40,11 @@ export class MediaRequest {
     return httpRequestGet(requestUrl, requestParams)
   }
   // 获取视频播放地址
-  static getPlayUrl = (source: string | Object): string => {
+  static getPlayUrl = (params: PlayUrlParams): string => {
     const baseUrl = Common.getWholeUrl(Global.currentServerInfo)
-    if (typeof source === 'string') {
-      if (source.startsWith('http')) {
-        return source;
-      } else {
-        return baseUrl + Constants.slash + Constants.EMBY + source
-      }
-    } else if (typeof source === 'object') {
-      const sourceRecord: Record<string, Object> = source as Record<string, Object>
-      if (sourceRecord['Container'] as string === 'strm') {
-        return sourceRecord['Path'] as string
-      } else {
-        const streamPath = sourceRecord["DirectStreamUrl"] ?? sourceRecord['Path'];
-        if ((streamPath as string)?.startsWith('http')) {
-          return streamPath as string;
-        } else {
-          // return getFinalUrl(embyPoint + streamPath);
-          const playSteamUrl =
-            `${baseUrl}${Constants.slash}${Constants.EMBY}/videos/${sourceRecord["ItemId"]}/stream.${sourceRecord["Container"]}?MediaSourceId=${sourceRecord["Id"]}`;
-          return playSteamUrl
-        }
-      }
-    } else {
-      return source
-    }
+    const playUrlPart1 =
+      `${baseUrl}${Constants.slash}${Constants.EMBY}/videos/${params.ItemId}/oiginal.${params.Container}?`;
+    const playUrlPart2 = `MediaSourceId=${params.MediaSourceId}&api_key=${params.api_key}&PlaySessionId=${params.PlaySessionId}&DeviceId=${params.DeviceId}`
+    return playUrlPart1 + playUrlPart2
   }
 }

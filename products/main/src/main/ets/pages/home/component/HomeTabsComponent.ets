@@ -67,7 +67,7 @@ struct HomeTabsComponent {
     .divider({
       strokeWidth: 1
     })
-    .barOverlap(true)
+    .barOverlap(false)
     .onChange((index: number) => {
       this.currentIndex = index
     })

@@ -4,10 +4,11 @@ import { router, window } from '@kit.ArkUI';
 import { ScreenUtil } from '../../utils/ScreenUtil';
 import { ScreenWidthHeightData } from '../../viewmodel/common/ScreenWidthHeightData';
 import UiUtils from '../../utils/UiUtil';
-import { PlaybackResponse } from '../../viewmodel/media/PlaybackResponse';
+import { MediaSource, PlaybackResponse } from '../../viewmodel/media/PlaybackResponse';
 import ResponseResult from '../../api/ResponseResult';
 import { MediaRequest } from '../../api/emby/MediaRequest';
 import { Common } from '../../api/Common';
+import { PlayUrlParams } from '../../viewmodel/media/PlayUrlParams';
 
 @Entry
 @Component
@@ -48,9 +49,23 @@ struct Player {
       return
     }
     this.playbackInfo = response.data as PlaybackResponse
-    this.mediaUrl = MediaRequest.getPlayUrl(this.playbackInfo?.MediaSources[0])
-    console.log("============= getPlaybackInfo", this.mediaUrl)
-    this.prePlay()
+    if (this.playbackInfo?.MediaSources?.length > 0) {
+      const firstMediaSource: MediaSource = this.playbackInfo.MediaSources[0]
+      const playUrlParam: PlayUrlParams = {
+        PlaySessionId: this.playbackInfo?.PlaySessionId,
+        api_key: Common.embyAccessToken,
+        MediaSourceId: firstMediaSource.Id,
+        ItemId: this.itemId,
+        DeviceId: Common.embyDeviceId,
+        Container: firstMediaSource.Container
+      }
+      this.mediaUrl = MediaRequest.getPlayUrl(playUrlParam)
+      console.log("============= getPlaybackInfo", this.mediaUrl)
+      this.prePlay()
+    } else {
+      UiUtils.toast("无可播放资源")
+      return
+    }
   }
 
   // 注册avplayer回调函数
@@ -181,16 +196,8 @@ struct Player {
     // 创建avPlayer实例对象
     this.avPlayer = await media.createAVPlayer();
     this.setAVPlayerCallback(this.avPlayer)
-    let mediaSource: media.MediaSource =
-      media.createMediaSourceWithUrl(this.mediaUrl, {"Token": "abbbcvcc"});
     // 设置媒体来源和播放策略
-    // this.avPlayer.url = this.mediaUrl
-    let playbackStrategy: media.PlaybackStrategy = {
-      preferredBufferDuration: 10,
-      preferredHdr: false
-    };
-    // 设置媒体来源和播放策略
-    this.avPlayer.setMediaSource(mediaSource, playbackStrategy);
+    this.avPlayer.url = this.mediaUrl
   }
 
   build() {

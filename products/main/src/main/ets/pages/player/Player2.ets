@@ -10,11 +10,13 @@ import { OnSeekCompleteListener } from "@ohos/ijkplayer";
 import { LogUtils } from "@ohos/ijkplayer";
 
 import router from '@ohos.router';
-import { PlaybackResponse } from '../../viewmodel/media/PlaybackResponse';
+import { MediaSource, PlaybackResponse } from '../../viewmodel/media/PlaybackResponse';
 import { MediaRequest } from '../../api/emby/MediaRequest';
 import ResponseResult from '../../api/ResponseResult';
 import UiUtils from '../../utils/UiUtil';
 import { Common } from '../../api/Common';
+import { PlayUrlParams } from '../../viewmodel/media/PlayUrlParams';
+import { CommonRequest } from '../../api/emby/CommonRequest';
 
 enum PlayStatus {
   INIT,
@@ -166,9 +168,21 @@ struct Player2 {
     }
     this.playbackInfo = response.data as PlaybackResponse
     if (this.playbackInfo?.MediaSources?.length > 0) {
-      this.mediaUrl = MediaRequest.getPlayUrl(this.playbackInfo?.MediaSources[0])
+      const firstMediaSource: MediaSource = this.playbackInfo.MediaSources[0]
+      const playUrlParam: PlayUrlParams = {
+        PlaySessionId: this.playbackInfo?.PlaySessionId,
+        api_key: Common.embyAccessToken,
+        MediaSourceId: firstMediaSource.Id,
+        ItemId: this.itemId,
+        DeviceId: Common.embyDeviceId,
+        Container: firstMediaSource.Container
+      }
+      this.mediaUrl = MediaRequest.getPlayUrl(playUrlParam)
+      console.log("============= getPlaybackInfo", this.mediaUrl)
+      this.play(this.mediaUrl)
     } else {
-      UiUtils.toast("没有可以播放的资源");
+      UiUtils.toast("无可播放资源")
+      return
     }
   }
 
@@ -186,12 +200,14 @@ struct Player2 {
     //初始化配置
     mIjkMediaPlayer.native_setup();
     //设置视频源
-    // mIjkMediaPlayer.setDataSource(url);
-    mIjkMediaPlayer.setDataSource("http://101.43.3.128:18888/files/thedouble05.mp4");
+    mIjkMediaPlayer.setDataSource(url);
+    // mIjkMediaPlayer.setDataSource("http://101.43.3.128:18888/files/thedouble05.mp4");
     //设置视频源http请求头
     let headers = new Map(
       [
-        ["X-Emby-Token", Common.embyAccessToken]
+        ["Accept-Encoding", "identity"],
+        ["Connection", "keep-alive"],
+        ["User-Agent", `flymby/${Common.embyClientVersion}(HM`],
       ]
     );
     mIjkMediaPlayer.setDataSourceHeader(headers);
