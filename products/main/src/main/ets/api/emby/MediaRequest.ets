@@ -4,8 +4,6 @@ import { httpRequestGet } from '../HttpService';
 import ResponseResult from '../ResponseResult';
 import { Common } from '../../api/Common';
 import { LatestRequestParam } from '../../viewmodel/request/LatestRequestParam';
-import { CommonRequest } from './CommonRequest';
-import { MediaSource } from '../../viewmodel/media/PlaybackResponse';
 import { PlayUrlParams } from '../../viewmodel/media/PlayUrlParams';
 
 export class MediaRequest {
@@ -19,7 +17,6 @@ export class MediaRequest {
   // 获取某一媒体分类下的最近更新
   // ParentId 分类
   // Limit 数量限制
-
   static getLatestRecords = (requestParams: LatestRequestParam, userId: string): Promise<ResponseResult> => {
     const requestUrl =
       `${Common.getWholeUrl(Global.currentServerInfo)}${Constants.slash}${Constants.EMBY}/Users/${userId}/Items/Latest`
@@ -44,7 +41,8 @@ export class MediaRequest {
     const baseUrl = Common.getWholeUrl(Global.currentServerInfo)
     const playUrlPart1 =
       `${baseUrl}${Constants.slash}${Constants.EMBY}/videos/${params.ItemId}/original.${params.Container}?`;
-    const playUrlPart2 = `MediaSourceId=${params.MediaSourceId}&api_key=${params.api_key}&PlaySessionId=${params.PlaySessionId}&DeviceId=${params.DeviceId}`
+    const playUrlPart2 =
+      `MediaSourceId=${params.MediaSourceId}&api_key=${params.api_key}&PlaySessionId=${params.PlaySessionId}&DeviceId=${params.DeviceId}`
     return playUrlPart1 + playUrlPart2
   }
 }

@@ -1,4 +1,4 @@
-import HomeController from '../controller/HomeController'
+import HomeController from '../../../controller/HomeController'
 import Collection from '../fragment/Collection'
 import Home from '../fragment/Home'
 import Servers from '../fragment/Servers'

@@ -1,7 +1,6 @@
 {
   "src": [
     "pages/Index",
-    "pages/player/Player",
-    "pages/player/Player2"
+    "pages/player/Player"
   ]
 }

@@ -9,11 +9,13 @@ import { Item, MediaSortResponse } from '../../../viewmodel/home/MediaSortRespon
 import { ServerInfoData } from '../../../viewmodel/ServerInfoData';
 import ResumesRecordComponent from '../component/ResumesComponent';
 import MediaSortComponent from '../component/MediaSortComponent';
-import HomeController from '../controller/HomeController';
+import HomeController from '../../../controller/HomeController';
 import { ResumesResponse } from '../../../viewmodel/home/ResumesResponse';
 import { LatestRequestParam } from '../../../viewmodel/request/LatestRequestParam';
 import { LatestRecordResponse } from '../../../viewmodel/response/LatestRecordResponse';
 import LatestRecordComponent from '../component/LatestRecordComponent';
+import { LoadingDialog } from '@ohos.arkui.advanced.Dialog';
+import LoadingController from '../../../controller/LoadingController';
 
 /**
  * 首页
@@ -37,6 +39,13 @@ struct Home {
   // 分类视频 最近更新
   @State mLatestSortInfos: Record<string, LatestRecordResponse[]> = {}
   homeController: HomeController = new HomeController()
+
+  dialogControllerProgress: CustomDialogController = new CustomDialogController({
+    builder: LoadingDialog({
+      content: '加载中...',
+    }),
+  })
+
   // 去选择媒体服务器
   gotoSelectMediaServer: () => void = () => {
   };
@@ -57,8 +66,10 @@ struct Home {
     const loginInfo = this.serverInfo.loginInfo as Record<string, Object>
     const userInfo = loginInfo["User"] as Record<string, Object>
     this.mUserId = userInfo["Id"] as string
-    this.getMediaSorts(this.mUserId)
-    this.getResumes(this.mUserId)
+    this.dialogControllerProgress.open()
+    await this.getMediaSorts(this.mUserId)
+    await this.getResumes(this.mUserId)
+    this.dialogControllerProgress.close()
     console.log('=============== refreshAll', JSON.stringify(this.mediaSortResult))
   }
 
