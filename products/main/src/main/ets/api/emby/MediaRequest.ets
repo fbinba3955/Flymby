@@ -5,8 +5,20 @@ import ResponseResult from '../ResponseResult';
 import { Common } from '../../api/Common';
 import { LatestRequestParam } from '../../viewmodel/request/LatestRequestParam';
 import { PlayUrlParams } from '../../viewmodel/media/PlayUrlParams';
+import { EpisodesRequest } from '../../viewmodel/request/EpisodesRequest';
 
 export class MediaRequest {
+
+  // 获取Emby基础地址
+  static getEmbyBaseUrl = () => {
+    return `${Common.getWholeUrl(Global.currentServerInfo)}${Constants.slash}${Constants.EMBY}`
+  }
+
+  // 获取Emby User Items 地址
+  static getEmbyUserItemUrl = (userId: string) => {
+    return `${this.getEmbyBaseUrl()}/Users/${userId}/Items`
+  }
+
   // 获取媒体分类
   static getMediaSort = (requestParams: Record<string, Object> = {}): Promise<ResponseResult> => {
     const userId = requestParams['userId']
@@ -36,11 +48,17 @@ export class MediaRequest {
       `${Common.getWholeUrl(Global.currentServerInfo)}${Constants.slash}${Constants.EMBY}/Items/${id}/PlaybackInfo`
     return httpRequestGet(requestUrl, requestParams)
   }
+  // 获取剧集详细信息
+  static getEpisodeDetail = (params: EpisodesRequest): Promise<ResponseResult> => {
+    const requestParams: Record<string, Object> = {}
+    const requestUrl = `${this.getEmbyUserItemUrl(params.userId)}/${params.itemId}`
+    return httpRequestGet(requestUrl, requestParams)
+  }
   // 获取视频播放地址
   static getPlayUrl = (params: PlayUrlParams): string => {
     const baseUrl = Common.getWholeUrl(Global.currentServerInfo)
     const playUrlPart1 =
-      `${baseUrl}${Constants.slash}${Constants.EMBY}/videos/${params.ItemId}/original.${params.Container}?`;
+      `${baseUrl}${Constants.slash}${Constants.EMBY}/videos/${params.ItemId}/original.${params.Container}?`
     const playUrlPart2 =
       `MediaSourceId=${params.MediaSourceId}&api_key=${params.api_key}&PlaySessionId=${params.PlaySessionId}&DeviceId=${params.DeviceId}`
     return playUrlPart1 + playUrlPart2

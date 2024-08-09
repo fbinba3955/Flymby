@@ -66,20 +66,20 @@ struct Home {
     const loginInfo = this.serverInfo.loginInfo as Record<string, Object>
     const userInfo = loginInfo["User"] as Record<string, Object>
     this.mUserId = userInfo["Id"] as string
-    this.dialogControllerProgress.open()
-    await this.getMediaSorts(this.mUserId)
-    await this.getResumes(this.mUserId)
-    this.dialogControllerProgress.close()
+    this.getMediaSorts(this.mUserId)
+    this.getResumes(this.mUserId)
     console.log('=============== refreshAll', JSON.stringify(this.mediaSortResult))
   }
 
   // 获取媒体分类
   async getMediaSorts(userId: string) {
+    this.dialogControllerProgress.open()
     const response: ResponseResult = await MediaRequest.getMediaSort({
       "userId": userId
     })
     this.mediaSortResult = response.data as MediaSortResponse
     this.getLatestRecordById(this.mediaSortResult.Items)
+    this.dialogControllerProgress.close()
   }
 
   async getLatestRecordById(items: Item[]) {
