@@ -15,7 +15,7 @@ import { LatestRequestParam } from '../../../viewmodel/request/LatestRequestPara
 import { LatestRecordResponse } from '../../../viewmodel/response/LatestRecordResponse';
 import LatestRecordComponent from '../component/LatestRecordComponent';
 import { LoadingDialog } from '@ohos.arkui.advanced.Dialog';
-import LoadingController from '../../../controller/LoadingController';
+import UiUtils from '../../../utils/UiUtil';
 
 /**
  * 首页
@@ -38,6 +38,8 @@ struct Home {
   @State resumes: ResumesResponse | undefined = undefined
   // 分类视频 最近更新
   @State mLatestSortInfos: Record<string, LatestRecordResponse[]> = {}
+
+  @State refreshing: boolean = false
   homeController: HomeController = new HomeController()
 
   dialogControllerProgress: CustomDialogController = new CustomDialogController({
@@ -66,20 +68,23 @@ struct Home {
     const loginInfo = this.serverInfo.loginInfo as Record<string, Object>
     const userInfo = loginInfo["User"] as Record<string, Object>
     this.mUserId = userInfo["Id"] as string
-    this.getMediaSorts(this.mUserId)
-    this.getResumes(this.mUserId)
+    this.refreshing = true
+    Promise.all([this.getMediaSorts(this.mUserId), this.getResumes(this.mUserId)]).then(() => {
+      this.refreshing = false;
+    }).catch((err: Object) => {
+      this.refreshing = false;
+    })
     console.log('=============== refreshAll', JSON.stringify(this.mediaSortResult))
   }
 
   // 获取媒体分类
   async getMediaSorts(userId: string) {
-    this.dialogControllerProgress.open()
     const response: ResponseResult = await MediaRequest.getMediaSort({
       "userId": userId
     })
     this.mediaSortResult = response.data as MediaSortResponse
     this.getLatestRecordById(this.mediaSortResult.Items)
-    this.dialogControllerProgress.close()
+    return this.mediaSortResult
   }
 
   async getLatestRecordById(items: Item[]) {
@@ -107,6 +112,7 @@ struct Home {
       "Limit": 20,
     })
     this.resumes = response.data as ResumesResponse
+    return this.resumes
   }
 
   @Builder
@@ -140,23 +146,44 @@ struct Home {
 
   @Builder
   mainView() {
-    Scroll() {
-      Column() {
-        if (this.mediaSortResult) {
-          MediaSortComponent({ mediaSortResult: this.mediaSortResult })
-        }
-        if (this.resumes) {
-          ResumesRecordComponent({ resumes: this.resumes })
-        }
-        if ((this.mediaSortResult?.TotalRecordCount || 0) > 0) {
-          ForEach(this.mediaSortResult?.Items, (item: Item, index: number) => {
-            LatestRecordComponent({title: item.Name, infos: this.mLatestSortInfos[item.Id]})
-              .margin({bottom: "10vp"})
-          })
-        }
+    Refresh({refreshing: $$this.refreshing}){
+      if (!StringUtil.isNullStr(this.accessToken)) {
+        Scroll() {
+          Column() {
+            if (this.mediaSortResult) {
+              MediaSortComponent({ mediaSortResult: this.mediaSortResult })
+            }
+            if (this.resumes) {
+              ResumesRecordComponent({ resumes: this.resumes })
+            }
+            if ((this.mediaSortResult?.TotalRecordCount || 0) > 0) {
+              ForEach(this.mediaSortResult?.Items, (item: Item, index: number) => {
+                LatestRecordComponent({title: item.Name, infos: this.mLatestSortInfos[item.Id]})
+                  .margin({bottom: "10vp"})
+              })
+            }
+          }
+          .width("100%")
+        }.width("100%")
+      } else {
+        this.noContentView()
       }
-      .width("100%")
-    }.width("100%")
+    }.onStateChange((refreshStatus: RefreshStatus) => {
+      console.info('Refresh onStatueChange state is ' + refreshStatus)
+    })
+    .onOffsetChange((value: number) => {
+      console.info('Refresh onOffsetChange offset:' + value)
+    })
+    .onRefreshing(() => {
+      if (this.accessToken === "") {
+        UiUtils.toast("还未登录服务器")
+        this.refreshing = false
+        return;
+      }
+      this.refreshAll()
+    })
+    .refreshOffset(64)
+    .pullToRefresh(true)
   }
 
   build() {
@@ -181,11 +208,9 @@ struct Home {
 
       Divider()
         .height(1)
-      if (!StringUtil.isNullStr(this.accessToken)) {
+      Column(){
         this.mainView()
-      } else {
-        this.noContentView()
-      }
+      }.width("100%").layoutWeight(1)
     }
     .width("100%")
     .justifyContent(FlexAlign.Start)

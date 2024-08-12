@@ -32,8 +32,8 @@ export function httpRequestGetWithHeaders(url: string, params: Record<string, Ob
     method: http.RequestMethod.GET,
     extraData: paramData,
     header: headers,
-    readTimeout: HttpConfig.HTTP_READ_TIMEOUT,
-    connectTimeout: HttpConfig.HTTP_READ_TIMEOUT,
+    readTimeout: 60000,
+    connectTimeout: 10000,
   });
   return doHttpRequest(responseResult)
 }
@@ -79,55 +79,6 @@ function doHttpRequest(responseResult: Promise<http.HttpResponse>) {
       let resultData: Object = JSON.parse(result);
       if (resultJson.errorCode === HttpConfig.SERVER_CODE_SUCCESS) {
         serverData.data = resultData;
-      }
-      serverData.errorCode = resultJson.errorCode;
-      serverData.errorMsg = resultJson.errorMsg;
-    } else {
-      serverData.errorMsg = `${$r('app.string.http_error_message')}&${value.responseCode}`;
-    }
-    return serverData;
-  }).catch(() => {
-    serverData.errorMsg = $r('app.string.http_error_message');
-    return serverData;
-  });
-}
-
-function httpRequest(url: string, method: http.RequestMethod, params?: object): Promise<ResponseResult> {
-
-  let httpRequest = http.createHttp();
-  httpRequest.on('headersReceive', (header) => {
-    //header['set-cookie'] = cookie;
-    //header['Cookie'] = PreferencesUtils.getStringData(Constants.Cookie)
-    //console.info('header: ' + JSON.stringify(header));
-  });
-
-  let responseResult = httpRequest.request(url, {
-    method: method,
-    extraData: params,
-    header: {
-      'Content-Type': ContentType.JSON,
-    },
-    readTimeout: HttpConfig.HTTP_READ_TIMEOUT,
-    connectTimeout: HttpConfig.HTTP_READ_TIMEOUT,
-  });
-  let serverData = new ResponseResult();
-
-  // Processes the data and returns.
-  return responseResult.then((value: http.HttpResponse) => {
-    if (value.responseCode === HttpConfig.HTTP_CODE_200) {
-      // Obtains the returned data.
-      let result = `${value.result}`;
-      if (url.includes("login") && !Utils.isEmpty(value.header['set-cookie']) ||
-        url.includes("register") && !Utils.isEmpty(value.header['set-cookie'])) {
-        AppStorage.Set(Constants.Cookie,
-          `loginUserName_wanandroid_com=${params ? ['username'] : ''};` + value.header['set-cookie'])
-        //AppStorage.SetOrCreate('Cookie', `loginUserName_wanandroid_com=${params['username']};` + value.header['set-cookie'])
-        //PersistentStorage.PersistProp('Cookie', `loginUserName_wanandroid_com=${params['username']};`+value.header['set-cookie']);
-        //PreferencesUtils.putStringData(Constants.Cookie, `loginUserName_wanandroid_com=${params['username']};`+value.header['set-cookie'])
-      }
-      let resultJson: ResponseResult = JSON.parse(result);
-      if (resultJson.errorCode === HttpConfig.SERVER_CODE_SUCCESS) {
-        serverData.data = resultJson.data;
       }
       serverData.errorCode = resultJson.errorCode;
       serverData.errorMsg = resultJson.errorMsg;

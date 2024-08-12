@@ -13,8 +13,12 @@
       "value": "#F1F3F5"
     },
     {
+      "name": "text_light",
+      "value": "#FFF"
+    },
+    {
       "name": "background_main",
-      "value": "#FFFFFFFF"
+      "value": "#FFFFFF"
     },
     {
       "name": "background_dark",
@@ -27,6 +31,10 @@
     {
       "name": "text_tip",
       "value": "#999"
+    },
+    {
+      "name": "bg_placeholder",
+      "value": "#666"
     }
   ]
 }

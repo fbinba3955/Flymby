@@ -23,6 +23,8 @@ struct Player {
   @State itemId: string = this.routerParams['itemId'] as string
   // 播放信息
   @State playbackInfo: PlaybackResponse | undefined = undefined
+  // 是否展示控制器面板
+  @State showControlPanel: boolean = true
 
   // @Prop mediaUrl: string = 'http://home.881023.top:5244/d/quark_0265/%E6%9D%A5%E8%87%AA%EF%BC%9A%E5%88%86%E4%BA%AB/%E6%98%AF%E5%81%B6%E7%84%B6%E5%90%97/E01.mkv?sign=MRpQy-BkPBUGd4UpzXy5v_CeYGIQv7MXrk4ivCxA4wo=:0';
   aboutToAppear(): void {
@@ -61,7 +63,7 @@ struct Player {
       }
       this.mediaUrl = MediaRequest.getPlayUrl(playUrlParam)
       console.log("============= getPlaybackInfo", this.mediaUrl)
-      this.prePlay()
+      // this.prePlay()
     } else {
       UiUtils.toast("无可播放资源")
       return
@@ -200,22 +202,77 @@ struct Player {
     this.avPlayer.url = this.mediaUrl
   }
 
+  @Builder
+  controlPanelView() {
+    RelativeContainer() {
+      // 底部控制条
+      Stack() {
+        Column() {
+          Row() {
+            Row() {
+              SymbolGlyph($r('sys.symbol.backward_end_fill'))
+                .controlButtonStyle()
+              SymbolGlyph($r('sys.symbol.fast_forward'))
+                .controlButtonStyle()
+            }
+
+            Row() {
+
+            }
+            .layoutWeight(1)
+          }
+          .layoutWeight(1)
+          .height("60%")
+          .width("100%")
+          .alignItems(VerticalAlign.Center)
+
+          Progress({ value: 20, total: 100, type: ProgressType.Linear })
+            .style({ strokeWidth: 5, enableSmoothEffect: true })
+            .height("50vp")
+        }
+        .alignItems(HorizontalAlign.Center)
+        .justifyContent(FlexAlign.Center)
+        .padding({ left: "20vp", right: "20vp" })
+        .width("80%")
+        .height("100%")
+        .backgroundColor($r('app.color.bg_placeholder'))
+      }
+      .alignRules({
+        'bottom': { 'anchor': '__container__', 'align': VerticalAlign.Bottom },
+      })
+      .height("100vp")
+      .width("100%")
+      .margin({ bottom: "50vp" })
+    }.width("100%").height("100%")
+  }
+
   build() {
-    Column() {
+    Stack() {
       XComponent({
         id: 'videoXComponent',
         type: 'surface',
-        libraryname: 'ijkplayer_napi',
         controller: this.xComController
       })
         .onLoad(async () => {
           this.xComController.setXComponentSurfaceRect({ surfaceWidth: 0, surfaceHeight: 0 }); // 设置的长宽不是最终的
           this.surfaceID = this.xComController.getXComponentSurfaceId()
         })
+      if (this.showControlPanel) {
+        this.controlPanelView()
+      }
     }
     .width("100%")
-    .backgroundColor($r('app.color.background_dark'))
+    .height("100%")
+    // .backgroundColor($r('app.color.background_dark'))
+    .backgroundColor("#FFAAFF")
   }
 }
 
 export default Player
+
+@Extend(SymbolGlyph)
+function controlButtonStyle() {
+  .fontSize(20)
+  .fontColor([$r('app.color.text_light')])
+  .margin({ right: 20 })
+}
