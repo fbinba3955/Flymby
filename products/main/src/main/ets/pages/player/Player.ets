@@ -9,26 +9,36 @@ import ResponseResult from '../../api/ResponseResult';
 import { MediaRequest } from '../../api/emby/MediaRequest';
 import { Common } from '../../api/Common';
 import { PlayUrlParams } from '../../viewmodel/media/PlayUrlParams';
+import { Item } from '../../viewmodel/home/ResumesResponse';
+import { Logger } from '@ohos/common';
+import StringUtil from '../../utils/StringUtil';
 
 @Entry
 @Component
 struct Player {
   xComController: XComponentController = new XComponentController()
   private surfaceID: string = ''; // surfaceID用于播放画面显示，具体的值需要通过Xcomponent接口获取，相关文档链接见上面Xcomponent创建方法
-  @State isPlaying: boolean = false;
   avPlayer: media.AVPlayer | undefined = undefined
   routerParams: Record<string, Object> = router.getParams() as Record<string, Object>; // 获取传递过来的参数对象
   // @Prop mediaUrl: string = 'http://101.43.3.128:18888/files/thedouble05.mp4';
   @State mediaUrl: string | undefined = undefined;
   @State itemId: string = this.routerParams['itemId'] as string
+  @State resumeInfo: Item | undefined = this.routerParams['resumeInfo'] as Item
   // 播放信息
   @State playbackInfo: PlaybackResponse | undefined = undefined
   // 是否展示控制器面板
   @State showControlPanel: boolean = true
+  // 是否在播放
+  @State isPlaying: boolean = false;
+  // 播放器状态
+  @State @Watch("playerStateChange") playerState: string = "";
+  @State videoDuring: number = 0; // 视频时长 毫秒
+  @State playedDuring: number = 0; // 已播放时长
+  seekOverPlay: boolean = false // seek完成后，开始播放
 
   // @Prop mediaUrl: string = 'http://home.881023.top:5244/d/quark_0265/%E6%9D%A5%E8%87%AA%EF%BC%9A%E5%88%86%E4%BA%AB/%E6%98%AF%E5%81%B6%E7%84%B6%E5%90%97/E01.mkv?sign=MRpQy-BkPBUGd4UpzXy5v_CeYGIQv7MXrk4ivCxA4wo=:0';
   aboutToAppear(): void {
-    UiUtils.changeOrientation(getContext(this), 2)
+    UiUtils.changeOrientation(getContext(this), 1)
     if (this.itemId) {
       this.getPlaybackInfo()
     } else {
@@ -42,6 +52,31 @@ struct Player {
       this.avPlayer.release()
     }
     UiUtils.changeOrientation(getContext(this), 0)
+  }
+
+  playerStateChange() {
+    if (this.playerState === 'playing') {
+      this.isPlaying = true;
+    } else if (this.playerState === 'stopped' || this.playerState === 'paused') {
+      this.isPlaying = false;
+    } else if (this.playerState === 'initialized') { // 设置完播放链接后，进入这个回调
+      // 开始准备视频
+      this.avPlayer?.prepare()
+    } else if (this.playerState === 'prepared') {
+      // 如果有resume数据，需要进行seek
+      if (this.resumeInfo) {
+        const userData = this.resumeInfo?.UserData
+        if (userData.PlayedPercentage && userData.PlayedPercentage > 0) { // 存在播放进度
+          this.videoDuring = this.avPlayer?.duration || 0; // 视频时长，毫秒
+          const currentPositionPercent = userData.PlayedPercentage
+          const targetTimeMs = this.videoDuring * currentPositionPercent / 100
+          this.seekOverPlay = true
+          this.seek(targetTimeMs)
+          return
+        }
+      }
+      this.play()
+    }
   }
 
   async getPlaybackInfo() {
@@ -62,8 +97,8 @@ struct Player {
         Container: firstMediaSource.Container
       }
       this.mediaUrl = MediaRequest.getPlayUrl(playUrlParam)
-      console.log("============= getPlaybackInfo", this.mediaUrl)
-      // this.prePlay()
+      console.log("============= getPlaybackInfo", this.playbackInfo, this.mediaUrl)
+      this.setPlayUrl()
     } else {
       UiUtils.toast("无可播放资源")
       return
@@ -79,6 +114,14 @@ struct Player {
     // seek操作结果回调函数
     avPlayer.on('seekDone', (seekDoneTime: number) => {
       console.info(`AVPlayer seek succeeded, seek time is ${seekDoneTime}`);
+      if (this.seekOverPlay) {
+        this.avPlayer?.play()
+        this.seekOverPlay = false
+      }
+    })
+    // 当前时间回调
+    avPlayer.on('timeUpdate', (upTime: number) => {
+      this.playedDuring = upTime
     })
     // error回调监听函数,当avPlayer在操作过程中出现错误时调用reset接口触发重置流程
     avPlayer.on('error', (err: BusinessError) => {
@@ -118,26 +161,23 @@ struct Player {
     });
     // 状态机变化回调函数
     avPlayer.on('stateChange', async (state: string, reason: media.StateChangeReason) => {
+      Logger.info("stateChange", state)
       switch (state) {
         case 'idle': // 成功调用reset接口后触发该状态机上报
           console.info('AVPlayer state idle called.');
-          avPlayer.release(); // 调用release接口销毁实例对象
           break;
         case 'initialized': // avplayer 设置播放源后触发该状态上报
           console.info('AVPlayer state initialized called.');
           avPlayer.surfaceId = this.surfaceID; // 设置显示画面，当播放的资源为纯音频时无需设置
-          avPlayer.prepare();
           break;
         case 'prepared': // prepare调用成功后上报该状态机
           console.info('AVPlayer state prepared called.');
-          avPlayer.play(); // 调用播放接口开始播放
           break;
         case 'playing': // play成功调用后触发该状态机上报
           console.info('AVPlayer state playing called.');
           break;
         case 'paused': // pause成功调用后触发该状态机上报
           console.info('AVPlayer state paused called.');
-          avPlayer.play(); // 再次播放接口开始播放
           break;
         case 'completed': // 播放结束后触发该状态机上报
           console.info('AVPlayer state completed called.');
@@ -154,7 +194,41 @@ struct Player {
           console.info('AVPlayer state unknown called:' + state);
           break;
       }
+      this.playerState = state
     })
+  }
+
+  // 播放器当前是可用状态
+  // prepared/playing/paused/completed
+  isPlayCanSeek() {
+    if (this.playerState === 'prepared' || this.playerState === 'playing' ||
+      this.playerState === 'paused' || this.playerState === 'completed') {
+      return true
+    } else {
+      return false
+    }
+  }
+
+  async setPlayUrl() {
+    if (StringUtil.isNullStr(this.mediaUrl)) {
+      UiUtils.toast("没有视频地址")
+      return;
+    }
+    if (this.avPlayer) {
+      this.avPlayer.reset().then(() => {
+        if (this.avPlayer) {
+          this.avPlayer.url = this.mediaUrl
+        }
+      }).catch(() => {
+        UiUtils.toast("加载播放地址异常")
+      })
+    } else {
+      // 创建avPlayer实例对象
+      this.avPlayer = await media.createAVPlayer();
+      this.setAVPlayerCallback(this.avPlayer)
+      // 设置媒体来源和播放策略
+      this.avPlayer.url = this.mediaUrl
+    }
   }
 
   pause() {
@@ -171,35 +245,31 @@ struct Player {
     }
   }
 
-  // 时长数字(ms)转字符串
-  number2time(number: number) {
-
-    if (!number) {
-      return '00:00'
-    }
-
-    const ms: number = number % 1000
-    const second = (number - ms) / 1000
-    const s: number = second % 60
-    if (second > 60) {
-      const m: number = (second - s) / 60 % 60
-      return m.toString()
-        .padStart(2, '0') + ':' + s.toString()
-        .padStart(2, '0')
-    }
-    return '00:' + s.toString()
-      .padStart(2, '0')
+  // 快进
+  // 默认30s
+  fastForward(second = 30) {
+    this.seek(this.playedDuring + (second * 1000))
   }
 
-  async prePlay() {
-    if (this.avPlayer) {
-      this.avPlayer.release()
+  // 快退
+  // 默认10s
+  backForward(second = 10) {
+    if (this.playedDuring > second * 1000) {
+      this.seek(this.playedDuring - second * 1000)
+    } else {
+      this.seek(1)
     }
-    // 创建avPlayer实例对象
-    this.avPlayer = await media.createAVPlayer();
-    this.setAVPlayerCallback(this.avPlayer)
-    // 设置媒体来源和播放策略
-    this.avPlayer.url = this.mediaUrl
+  }
+
+  // 跳转
+  seek(timeMs: number) {
+    if (!this.isPlayCanSeek()) {
+      UiUtils.toast("当前无法seek")
+      return
+    }
+    if (this.avPlayer) {
+      this.avPlayer.seek(timeMs)
+    }
   }
 
   @Builder
@@ -210,30 +280,61 @@ struct Player {
         Column() {
           Row() {
             Row() {
-              SymbolGlyph($r('sys.symbol.backward_end_fill'))
-                .controlButtonStyle()
-              SymbolGlyph($r('sys.symbol.fast_forward'))
-                .controlButtonStyle()
+              Image($r('app.media.ic_player_fast_rewind'))
+                .controlLeftImageStyle()
+              Image($r('app.media.ic_player_last'))
+                .controlLeftImageStyle()
+                .onClick(() => this.backForward())
+              if (this.isPlaying) {
+                Image($r('app.media.ic_player_pause'))
+                  .controlLeftImageStyle()
+                  .onClick(() => this.pause())
+              } else {
+                Image($r('app.media.ic_player_play'))
+                  .controlLeftImageStyle()
+                  .onClick(() => this.play())
+              }
+              Image($r('app.media.ic_player_next'))
+                .controlLeftImageStyle()
+              Image($r('app.media.ic_player_fast_forward'))
+                .controlLeftImageStyle()
+                .onClick(() => this.fastForward())
             }
 
             Row() {
-
+              Image($r('app.media.ic_volume'))
+                .controlRightImageStyle()
+              Image($r('app.media.ic_setting'))
+                .controlRightImageStyle()
             }
+            .alignItems(VerticalAlign.Center)
+            .justifyContent(FlexAlign.End)
             .layoutWeight(1)
           }
-          .layoutWeight(1)
-          .height("60%")
           .width("100%")
+          .padding({ left: "10vp", right: "10vp" })
           .alignItems(VerticalAlign.Center)
+          .margin({ bottom: "25vp" })
 
-          Progress({ value: 20, total: 100, type: ProgressType.Linear })
-            .style({ strokeWidth: 5, enableSmoothEffect: true })
-            .height("50vp")
+          Row() {
+            Text(StringUtil.number2time(this.playedDuring))
+              .fontSize("10vp")
+              .fontColor($r("app.color.text_light"))
+            Progress({ value: this.playedDuring, total: this.videoDuring || 100, type: ProgressType.Linear })
+              .style({ strokeWidth: 3, enableSmoothEffect: true })
+              .margin({ left: "10vp", right: "10vp" })
+              .layoutWeight(1)
+            Text(StringUtil.number2time(this.videoDuring))
+              .fontSize("10vp")
+              .fontColor($r("app.color.text_light"))
+          }
+          .alignItems(VerticalAlign.Center)
+          .justifyContent(FlexAlign.Center)
         }
         .alignItems(HorizontalAlign.Center)
         .justifyContent(FlexAlign.Center)
-        .padding({ left: "20vp", right: "20vp" })
-        .width("80%")
+        .padding({ left: "10vp", right: "10vp" })
+        .width("90%")
         .height("100%")
         .backgroundColor($r('app.color.bg_placeholder'))
       }
@@ -270,9 +371,26 @@ struct Player {
 
 export default Player
 
-@Extend(SymbolGlyph)
-function controlButtonStyle() {
-  .fontSize(20)
-  .fontColor([$r('app.color.text_light')])
-  .margin({ right: 20 })
+@Extend(Image)
+function controlLeftImageStyle() {
+  .height("12vp")
+  .width("12vp")
+  .objectFit(ImageFit.Cover)
+  .margin({ right: "20vp" })
+  .clickEffect({
+    scale: 0.5,
+    level: ClickEffectLevel.LIGHT
+  })
+}
+
+@Extend(Image)
+function controlRightImageStyle() {
+  .height("12vp")
+  .width("12vp")
+  .objectFit(ImageFit.Cover)
+  .margin({ left: "20vp" })
+  .clickEffect({
+    scale: 0.5,
+    level: ClickEffectLevel.LIGHT
+  })
 }

@@ -90,7 +90,8 @@ struct ResumesRecordComponent {
               router.pushUrl({
                 url: 'pages/player/Player', // 目标url
                 params: {
-                  "itemId": item.Id
+                  "itemId": item.Id,
+                  "resumeInfo": item,
                 }
               }, router.RouterMode.Single, (err) => {
                 if (err) {
