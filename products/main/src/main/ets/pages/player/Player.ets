@@ -13,6 +13,12 @@ import { Item } from '../../viewmodel/home/ResumesResponse';
 import { Logger } from '@ohos/common';
 import StringUtil from '../../utils/StringUtil';
 
+// 横竖屏
+enum ScreenMode {
+  Portrait,
+  Landscape
+}
+
 @Entry
 @Component
 struct Player {
@@ -27,7 +33,7 @@ struct Player {
   // 播放信息
   @State playbackInfo: PlaybackResponse | undefined = undefined
   // 是否展示控制器面板
-  @State showControlPanel: boolean = true
+  @State showControlPanel: boolean = false
   // 是否在播放
   @State isPlaying: boolean = false;
   // 播放器状态
@@ -35,10 +41,13 @@ struct Player {
   @State videoDuring: number = 0; // 视频时长 毫秒
   @State playedDuring: number = 0; // 已播放时长
   seekOverPlay: boolean = false // seek完成后，开始播放
+  @State @Watch("changeScreenMode") screenMode: ScreenMode = ScreenMode.Portrait // 横竖屏
+  controlPanelShowEventId: number | undefined = undefined
+  @State @Watch("changeSpeed") speed: string = '1x';
 
   // @Prop mediaUrl: string = 'http://home.881023.top:5244/d/quark_0265/%E6%9D%A5%E8%87%AA%EF%BC%9A%E5%88%86%E4%BA%AB/%E6%98%AF%E5%81%B6%E7%84%B6%E5%90%97/E01.mkv?sign=MRpQy-BkPBUGd4UpzXy5v_CeYGIQv7MXrk4ivCxA4wo=:0';
   aboutToAppear(): void {
-    UiUtils.changeOrientation(getContext(this), 1)
+    this.changeScreenMode();
     if (this.itemId) {
       this.getPlaybackInfo()
     } else {
@@ -105,6 +114,33 @@ struct Player {
     }
   }
 
+  changeScreenMode() {
+    if (this.screenMode === ScreenMode.Portrait) {
+      UiUtils.changeOrientation(getContext(this), 1)
+    } else if (this.screenMode === ScreenMode.Landscape) {
+      UiUtils.changeOrientation(getContext(this), 2)
+    }
+  }
+
+  changeSpeed() {
+    if (this.avPlayer) {
+      switch (this.speed) {
+        case '0.5x':
+          this.avPlayer.setSpeed(media.PlaybackSpeed.SPEED_FORWARD_0_50_X)
+          break
+        case '1x':
+          this.avPlayer.setSpeed(media.PlaybackSpeed.SPEED_FORWARD_1_00_X)
+          break
+        case '2x':
+          this.avPlayer.setSpeed(media.PlaybackSpeed.SPEED_FORWARD_2_00_X)
+          break
+        default :
+          this.avPlayer.setSpeed(media.PlaybackSpeed.SPEED_FORWARD_1_00_X)
+          break
+      }
+    }
+  }
+
   // 注册avplayer回调函数
   setAVPlayerCallback(avPlayer: media.AVPlayer) {
     // startRenderFrame首帧渲染回调函数
@@ -122,6 +158,10 @@ struct Player {
     // 当前时间回调
     avPlayer.on('timeUpdate', (upTime: number) => {
       this.playedDuring = upTime
+    })
+    // 设置调速完成
+    avPlayer.on('speedDone', () => {
+
     })
     // error回调监听函数,当avPlayer在操作过程中出现错误时调用reset接口触发重置流程
     avPlayer.on('error', (err: BusinessError) => {
@@ -277,14 +317,20 @@ struct Player {
     RelativeContainer() {
       // 底部控制条
       Stack() {
+        Column()
+          .width("90%")
+          .height("100%")
+          .backgroundColor($r('app.color.background_dark'))
+          .opacity(0.1)
+          .borderRadius("10vp")
         Column() {
           Row() {
             Row() {
               Image($r('app.media.ic_player_fast_rewind'))
                 .controlLeftImageStyle()
+                .onClick(() => this.backForward())
               Image($r('app.media.ic_player_last'))
                 .controlLeftImageStyle()
-                .onClick(() => this.backForward())
               if (this.isPlaying) {
                 Image($r('app.media.ic_player_pause'))
                   .controlLeftImageStyle()
@@ -302,10 +348,43 @@ struct Player {
             }
 
             Row() {
-              Image($r('app.media.ic_volume'))
+              Text(this.speed)
+                .fontSize("12fp")
+                .margin({ left: "20vp" })
+                .clickEffect({
+                  scale: 0.5,
+                  level: ClickEffectLevel.LIGHT
+                })
+                .fontColor($r('app.color.text_light'))
+                .bindMenu([
+                  {
+                    value: '0.5x',
+                    action: () => {
+                      this.speed = '0.5x'
+                    }
+                  },
+                  {
+                    value: '1x',
+                    action: () => {
+                      this.speed = '1x'
+                    }
+                  },
+                  {
+                    value: '2x',
+                    action: () => {
+                      this.speed = '2x'
+                    }
+                  },
+                ])
+              Image($r('app.media.ic_screen_switch'))
                 .controlRightImageStyle()
-              Image($r('app.media.ic_setting'))
-                .controlRightImageStyle()
+                .onClick(() => {
+                  if (this.screenMode === ScreenMode.Portrait) {
+                    this.screenMode = ScreenMode.Landscape
+                  } else {
+                    this.screenMode = ScreenMode.Portrait
+                  }
+                })
             }
             .alignItems(VerticalAlign.Center)
             .justifyContent(FlexAlign.End)
@@ -321,7 +400,7 @@ struct Player {
               .fontSize("10vp")
               .fontColor($r("app.color.text_light"))
             Progress({ value: this.playedDuring, total: this.videoDuring || 100, type: ProgressType.Linear })
-              .style({ strokeWidth: 3, enableSmoothEffect: true })
+              .style({ strokeWidth: 3, enableSmoothEffect: false })
               .margin({ left: "10vp", right: "10vp" })
               .layoutWeight(1)
             Text(StringUtil.number2time(this.videoDuring))
@@ -333,10 +412,9 @@ struct Player {
         }
         .alignItems(HorizontalAlign.Center)
         .justifyContent(FlexAlign.Center)
-        .padding({ left: "10vp", right: "10vp" })
+        .padding({ left: "20vp", right: "20vp" })
         .width("90%")
         .height("100%")
-        .backgroundColor($r('app.color.bg_placeholder'))
       }
       .alignRules({
         'bottom': { 'anchor': '__container__', 'align': VerticalAlign.Bottom },
@@ -358,14 +436,25 @@ struct Player {
           this.xComController.setXComponentSurfaceRect({ surfaceWidth: 0, surfaceHeight: 0 }); // 设置的长宽不是最终的
           this.surfaceID = this.xComController.getXComponentSurfaceId()
         })
+        .onClick(() => {
+          Logger.info("click player");
+          // 如果倒计时器在执行中时再次点击，清理原有的倒计时器
+          if (this.controlPanelShowEventId) {
+            clearTimeout(this.controlPanelShowEventId)
+          }
+          this.showControlPanel = true
+          this.controlPanelShowEventId = setTimeout(() => {
+            this.showControlPanel = false
+            this.controlPanelShowEventId = undefined
+          }, 5000);
+        })
       if (this.showControlPanel) {
         this.controlPanelView()
       }
     }
     .width("100%")
     .height("100%")
-    // .backgroundColor($r('app.color.background_dark'))
-    .backgroundColor("#FFAAFF")
+    .backgroundColor($r('app.color.background_dark'))
   }
 }
 
@@ -374,7 +463,7 @@ export default Player
 @Extend(Image)
 function controlLeftImageStyle() {
   .height("12vp")
-  .width("12vp")
+  // .width("12vp")
   .objectFit(ImageFit.Cover)
   .margin({ right: "20vp" })
   .clickEffect({

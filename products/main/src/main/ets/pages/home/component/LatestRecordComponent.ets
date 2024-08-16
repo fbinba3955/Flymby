@@ -19,7 +19,7 @@ struct LatestRecordComponent {
     const getImageParams: GetImageUrlByIdRequestData = {
       itemId: itemId,
       params: {
-        "MaxWidth": 800,
+        "MaxWidth": 400,
       }
     };
     return getImageParams;
