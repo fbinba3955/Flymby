@@ -44,9 +44,14 @@ struct Player {
   @State @Watch("changeScreenMode") screenMode: ScreenMode = ScreenMode.Portrait // 横竖屏
   controlPanelShowEventId: number | undefined = undefined
   @State @Watch("changeSpeed") speed: string = '1x';
+  videoWidth: number = 0
+  videoHeight: number = 0
+  @State @Watch("autoFixVideoSize") windowWidth: number = 0
+  windowHeight: number = 0
 
   // @Prop mediaUrl: string = 'http://home.881023.top:5244/d/quark_0265/%E6%9D%A5%E8%87%AA%EF%BC%9A%E5%88%86%E4%BA%AB/%E6%98%AF%E5%81%B6%E7%84%B6%E5%90%97/E01.mkv?sign=MRpQy-BkPBUGd4UpzXy5v_CeYGIQv7MXrk4ivCxA4wo=:0';
   aboutToAppear(): void {
+    this.initWindowEvent()
     this.changeScreenMode();
     if (this.itemId) {
       this.getPlaybackInfo()
@@ -56,11 +61,27 @@ struct Player {
   }
 
   aboutToDisappear(): void {
+    this.destroyWindowEvent()
     // 销毁播放器
     if (this.avPlayer) {
       this.avPlayer.release()
     }
-    UiUtils.changeOrientation(getContext(this), 0)
+    UiUtils.changeOrientation(getContext(this), false, window.Orientation.UNSPECIFIED)
+  }
+
+  initWindowEvent() {
+    window.getLastWindow(getContext(this)).then(window => {
+      window.on("windowSizeChange", size => {
+        this.windowWidth = size.width
+        this.windowHeight = size.height
+      })
+    })
+  }
+
+  destroyWindowEvent() {
+    window.getLastWindow(getContext(this)).then(window => {
+      window.off("windowSizeChange")
+    })
   }
 
   playerStateChange() {
@@ -114,14 +135,16 @@ struct Player {
     }
   }
 
+  // 横竖屏转换
   changeScreenMode() {
     if (this.screenMode === ScreenMode.Portrait) {
-      UiUtils.changeOrientation(getContext(this), 1)
+      UiUtils.changeOrientation(getContext(this), true, window.Orientation.LANDSCAPE)
     } else if (this.screenMode === ScreenMode.Landscape) {
-      UiUtils.changeOrientation(getContext(this), 2)
+      UiUtils.changeOrientation(getContext(this), true, window.Orientation.PORTRAIT)
     }
   }
 
+  // 设置播放速度
   changeSpeed() {
     if (this.avPlayer) {
       switch (this.speed) {
@@ -139,6 +162,50 @@ struct Player {
           break
       }
     }
+  }
+
+  // 展示控制面板或者刷新控制面板
+  showAndRefreshControlPanel() {
+    Logger.info("showAndRefreshControlPanel");
+    // 如果倒计时器在执行中时再次点击，清理原有的倒计时器
+    if (this.controlPanelShowEventId) {
+      clearTimeout(this.controlPanelShowEventId)
+    }
+    this.showControlPanel = true
+    this.controlPanelShowEventId = setTimeout(() => {
+      this.showControlPanel = false
+      this.controlPanelShowEventId = undefined
+    }, 5000);
+  }
+
+  // 重新计算播放器宽高
+  autoFixVideoSize() {
+    if (StringUtil.isNullStr(this.surfaceID)) {
+      return
+    }
+    // 计算视频展示区域
+    const screenWidth = this.windowWidth
+    const screenHeight = this.windowHeight
+    const videoWidth = this.videoWidth
+    const videoHeight = this.videoHeight
+    // 计算视频的宽高比
+    const videoAspectRatio = videoWidth / videoHeight;
+
+    // 根据屏幕宽高比和视频宽高比，确定展示组件的宽高
+    let displayWidth: number, displayHeight: number;
+
+    // 屏幕宽高比大于视频宽高比时，以屏幕高度为基准计算宽度
+    if (screenWidth / screenHeight > videoAspectRatio) {
+      displayHeight = screenHeight;
+      displayWidth = screenHeight * videoAspectRatio;
+    } else {
+      // 屏幕宽高比小于视频宽高比时，以屏幕宽度为基准计算高度
+      displayWidth = screenWidth;
+      displayHeight = screenWidth / videoAspectRatio;
+    }
+    console.log(screenWidth + '', screenHeight + '', videoWidth + '', videoHeight + '', displayWidth + '',
+      displayHeight + '')
+    this.xComController.setXComponentSurfaceRect({ surfaceWidth: displayWidth, surfaceHeight: displayHeight });
   }
 
   // 注册avplayer回调函数
@@ -169,6 +236,9 @@ struct Player {
       avPlayer.reset(); // 调用reset重置资源，触发idle状态
     })
     avPlayer.on('videoSizeChange', (width: number, height: number) => {
+      Logger.info("videoSizeChange", width + '', height + '')
+      this.videoWidth = width
+      this.videoHeight = height
       // 获取当前屏幕尺寸
       const whData = ScreenUtil.getScreenSize() as ScreenWidthHeightData
       if (whData.error) {
@@ -249,6 +319,7 @@ struct Player {
     }
   }
 
+  // 设置播放用的url，会触发播放器initialized回调
   async setPlayUrl() {
     if (StringUtil.isNullStr(this.mediaUrl)) {
       UiUtils.toast("没有视频地址")
@@ -274,14 +345,12 @@ struct Player {
   pause() {
     if (this.avPlayer) {
       this.avPlayer.pause()
-      this.isPlaying = false
     }
   }
 
   play() {
     if (this.avPlayer && !this.isPlaying) {
       this.avPlayer.play()
-      this.isPlaying = true;
     }
   }
 
@@ -423,6 +492,9 @@ struct Player {
       .width("100%")
       .margin({ bottom: "50vp" })
     }.width("100%").height("100%")
+    .onClick(() => {
+      this.showAndRefreshControlPanel()
+    })
   }
 
   build() {
@@ -438,15 +510,7 @@ struct Player {
         })
         .onClick(() => {
           Logger.info("click player");
-          // 如果倒计时器在执行中时再次点击，清理原有的倒计时器
-          if (this.controlPanelShowEventId) {
-            clearTimeout(this.controlPanelShowEventId)
-          }
-          this.showControlPanel = true
-          this.controlPanelShowEventId = setTimeout(() => {
-            this.showControlPanel = false
-            this.controlPanelShowEventId = undefined
-          }, 5000);
+          this.showAndRefreshControlPanel()
         })
       if (this.showControlPanel) {
         this.controlPanelView()
