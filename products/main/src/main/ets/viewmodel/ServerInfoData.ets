@@ -1,6 +1,8 @@
 /**
  * 服务器信息
  */
+import { AuthenticateByNameResponse } from './response/AuthenticateByNameResponse'
+
 export class ServerInfoData {
   mediaFlag?: string | Resource = 'emby'
   remark?: string | Resource = ''
@@ -9,7 +11,7 @@ export class ServerInfoData {
   username?: string | Resource = ''
   password?: string | Resource = ''
   isHttps?: boolean = false
-  loginInfo?: Object
+  loginInfo?: AuthenticateByNameResponse
 
   constructor(mediaFlag: string | Resource, remark: string | Resource, addr: string | Resource, port: string | Resource,
     username: string | Resource, password: string | Resource, isHttps: boolean) {

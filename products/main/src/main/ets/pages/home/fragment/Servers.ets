@@ -12,6 +12,7 @@ import { Global } from '../../../constants/Global';
 import { Common } from '../../../api/Common';
 import { PreferencesManager } from '../../../utils/PreferencesManager';
 import { JSON } from '@kit.ArkTS';
+import { AuthenticateByNameResponse } from '../../../viewmodel/response/AuthenticateByNameResponse';
 
 @Component
 export default struct Servers {
@@ -98,20 +99,14 @@ export default struct Servers {
       }
       this.isConfirmLoading = false
       if (!response.errorCode) {
-        const loginData = response.data as Record<string, Object>
-        const accessToken = loginData['AccessToken'] as string
+        const loginData: AuthenticateByNameResponse = response.data as AuthenticateByNameResponse
+        const accessToken = loginData.AccessToken
         if (!StringUtil.isNullStr(accessToken)) {
           // 把登录结果相关数据也存进去
-          serverInfo.loginInfo = response.data
-          // 存储当前登录的服务器信息
-          Common.embyAccessToken = accessToken
-          Global.currentServerInfo = serverInfo
+          serverInfo.loginInfo = loginData
           this.serverList.push(serverInfo)
           // 把服务器列表存入Preference中
           this.preferencesManager?.put("serverList", JSON.stringify(this.serverList))
-          // 把当前使用的ServerInfo存入Preference
-          this.preferencesManager?.put("currentServer", JSON.stringify(serverInfo))
-          this.preferencesManager?.flush()
           this.showAdd = false
           this.clearCurrentServerInfo()
         } else {
@@ -339,9 +334,12 @@ export default struct Servers {
       List({ space: "10vp", initialIndex: 0 }) {
         ForEach(this.serverList, (item: ServerInfoData, index: number) => {
           this.ServerListItem(item, $r('app.media.ic_emby'), () => {
+            // 存储当前登录的服务器信息
+            Common.embyAccessToken = item.loginInfo?.AccessToken || ''
             Global.currentServerInfo = item
-            const loginInfo = item.loginInfo as Record<string, Object>
-            Common.embyAccessToken = loginInfo['AccessToken'] as string
+            // 把当前使用的ServerInfo存入Preference
+            this.preferencesManager?.put("currentServer", JSON.stringify(item))
+            this.preferencesManager?.flush()
             this.gotoHome()
           })
         })

@@ -65,11 +65,11 @@ struct Home {
       return
     }
     this.title = this.serverInfo.remark as string || $r('app.string.welcome_use')
-    const loginInfo = this.serverInfo.loginInfo as Record<string, Object>
-    const userInfo = loginInfo["User"] as Record<string, Object>
-    this.mUserId = userInfo["Id"] as string
+    const loginInfo = this.serverInfo.loginInfo
+    const userInfo = loginInfo?.User
+    this.mUserId = userInfo?.Id
     this.refreshing = true
-    Promise.all([this.getMediaSorts(this.mUserId), this.getResumes(this.mUserId)]).then(() => {
+    Promise.all([this.getMediaSorts(Common.getUserId()), this.getResumes(Common.getUserId())]).then(() => {
       this.refreshing = false;
     }).catch((err: Object) => {
       this.refreshing = false;

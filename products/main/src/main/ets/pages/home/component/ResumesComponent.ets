@@ -87,19 +87,34 @@ struct ResumesRecordComponent {
             .width("128vp")
             .clickEffect(CommonStyles.itemClickEffect)
             .onClick(async () => {
+
               router.pushUrl({
-                url: 'pages/player/Player', // 目标url
+                url: 'pages/home/media/EmbyEpisodeDetail', // 目标url
                 params: {
                   "itemId": item.Id,
                   "resumeInfo": item,
                 }
-              }, router.RouterMode.Single, (err) => {
+              }, router.RouterMode.Standard, (err) => {
                 if (err) {
                   console.error(`Invoke pushUrl failed, code is ${err.code}, message is ${err.message}`);
                   return;
                 }
                 console.info('Invoke pushUrl succeeded.');
               });
+
+              // router.pushUrl({
+              //   url: 'pages/player/Player', // 目标url
+              //   params: {
+              //     "itemId": item.Id,
+              //     "resumeInfo": item,
+              //   }
+              // }, router.RouterMode.Single, (err) => {
+              //   if (err) {
+              //     console.error(`Invoke pushUrl failed, code is ${err.code}, message is ${err.message}`);
+              //     return;
+              //   }
+              //   console.info('Invoke pushUrl succeeded.');
+              // });
             })
           })
         }

@@ -6,6 +6,7 @@ import { Common } from '../../api/Common';
 import { LatestRequestParam } from '../../viewmodel/request/LatestRequestParam';
 import { PlayUrlParams } from '../../viewmodel/media/PlayUrlParams';
 import { EpisodesRequest } from '../../viewmodel/request/EpisodesRequest';
+import { ShowsEpisodesRequest } from '../../viewmodel/request/ShowsEpisodesRequest';
 
 export class MediaRequest {
 
@@ -17,6 +18,11 @@ export class MediaRequest {
   // 获取Emby User Items 地址
   static getEmbyUserItemUrl = (userId: string) => {
     return `${this.getEmbyBaseUrl()}/Users/${userId}/Items`
+  }
+
+  // 获取剧集集数信息地址
+  static getEmbyShowsEpisodesUrl = (itemId: string) => {
+    return `${this.getEmbyBaseUrl()}/Shows/${itemId}/Episodes`
   }
 
   // 获取媒体分类
@@ -46,6 +52,17 @@ export class MediaRequest {
     const requestParams: Record<string, Object> = {}
     const requestUrl =
       `${Common.getWholeUrl(Global.currentServerInfo)}${Constants.slash}${Constants.EMBY}/Items/${id}/PlaybackInfo`
+    return httpRequestGet(requestUrl, requestParams)
+  }
+  // 获取剧集集数信息
+  static getShowsEpisodes = (params: ShowsEpisodesRequest): Promise<ResponseResult> => {
+    const defaultFields = 'BasicSyncInfo,CanDelete,CanDownload,CommunityRating,OfficialRating,PrimaryImageAspectRatio,ProductionYear'
+    const requestParams: Record<string, Object> = {}
+    requestParams['UserId'] = params.UserId
+    requestParams['SeasonId'] = params.SeasonId
+    requestParams['Fields'] = params.Fields || defaultFields
+    requestParams['EnableUserData'] = params.EnableUserData
+    const requestUrl = `${this.getEmbyShowsEpisodesUrl(params.ItemId)}`
     return httpRequestGet(requestUrl, requestParams)
   }
   // 获取剧集详细信息

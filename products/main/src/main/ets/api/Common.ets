@@ -3,6 +3,7 @@ import { ServerInfoData } from '../viewmodel/ServerInfoData'
 import deviceInfo from '@ohos.deviceInfo'
 import featureAbility from '@ohos.ability.featureAbility'
 import bundleManager from '@ohos.bundle.bundleManager'
+import { AuthenticateByNameResponse } from '../viewmodel/response/AuthenticateByNameResponse'
 
 
 export class Common {
@@ -12,6 +13,17 @@ export class Common {
   static embyDeviceName: string = deviceInfo.brand
   static embyDeviceId: string = deviceInfo.ODID
   static embyClientVersion: string = bundleManager.getBundleInfoForSelfSync(bundleManager.BundleFlag.GET_BUNDLE_INFO_WITH_APPLICATION)?.versionName
+
+  // 获取登录信息
+  static getLoginInfo = () => {
+    return Global.currentServerInfo?.loginInfo
+  }
+
+  // 获取userId
+  static getUserId: () => string = () => {
+    return Common.getLoginInfo()?.User?.Id || ''
+  }
+
   // 获取Emby登录用的token
   static createEmbyLoginHeader: () => Record<string, string> = () => {
 
