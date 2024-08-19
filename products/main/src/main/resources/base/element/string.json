@@ -144,6 +144,30 @@
     {
       "name": "continue_play",
       "value": "继续观看"
+    },
+    {
+      "name": "create_time",
+      "value": "创建时间"
+    },
+    {
+      "name": "now",
+      "value": "现在"
+    },
+    {
+      "name": "start_play",
+      "value": "开始播放"
+    },
+    {
+      "name": "continue_play2",
+      "value": "继续播放"
+    },
+    {
+      "name": "director",
+      "value": "导演"
+    },
+    {
+      "name": "actor",
+      "value": "演员"
     }
   ]
 }

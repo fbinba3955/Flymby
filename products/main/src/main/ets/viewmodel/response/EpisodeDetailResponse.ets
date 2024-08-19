@@ -3,7 +3,7 @@ export interface EpisodeDetailResponse {
   ServerId:                string;
   Id:                      string;
   Etag:                    string;
-  DateCreated:             Date;
+  DateCreated:             string;
   CanDelete:               boolean;
   CanDownload:             boolean;
   PresentationUniqueKey:   string;
@@ -11,18 +11,19 @@ export interface EpisodeDetailResponse {
   Container:               string;
   SortName:                string;
   ForcedSortName:          string;
-  PremiereDate:            Date;
+  PremiereDate:            String;
   ExternalUrls:            ExternalURL[];
   MediaSources:            MediaSource[];
   Path:                    string;
   Overview:                string;
   Taglines:                Object[];
-  Genres:                  Object[];
+  Genres:                  string[];
   RunTimeTicks:            number;
   Size:                    number;
   FileName:                string;
   Bitrate:                 number;
   ProductionYear:          number;
+  EndDate:                 string;
   IndexNumber:             number;
   ParentIndexNumber:       number;
   RemoteTrailers:          Object[];
@@ -57,6 +58,7 @@ export interface EpisodeDetailResponse {
   LockData:                boolean;
   Width:                   number;
   Height:                  number;
+  CommunityRating:                  number;
 }
 
 export interface Chapter {
@@ -166,6 +168,6 @@ export interface UserData {
   PlaybackPositionTicks: number;
   PlayCount:             number;
   IsFavorite:            boolean;
-  LastPlayedDate:        Date;
+  LastPlayedDate:        string;
   Played:                boolean;
 }
