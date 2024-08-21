@@ -13,7 +13,7 @@ import { ShowsEpisodesRequest } from '../../../viewmodel/request/ShowsEpisodesRe
 import { EpisodeDetailResponse, Person } from '../../../viewmodel/response/EpisodeDetailResponse';
 import { EpisodesResponse } from '../../../viewmodel/response/EpisodesResponse';
 import { CommonRequest } from '../../../api/emby/CommonRequest';
-import { PlaybackResponse } from '../../../viewmodel/media/PlaybackResponse';
+import { MediaStream, PlaybackResponse } from '../../../viewmodel/media/PlaybackResponse';
 import StringUtil from '../../../utils/StringUtil';
 import { CommonStyles } from '../../../styles/CommonStyles';
 import { borderRadiuses } from '@kit.ArkUI';
@@ -356,16 +356,33 @@ struct EmbyEpisodeDetail {
           Row() {
             ForEach(this.mEpisodesInfo?.Items, (item: Item) => {
               Column() {
-                Image(CommonRequest.getImageUrl({
-                  itemId: item.Id || '',
-                  maxWidth: 400,
-                  imageType: 'Primary'
-                }))
-                  .width("160vp")
-                  .height("90vp")
-                  .objectFit(ImageFit.Cover)
-                  .margin({ bottom: "5vp" })
-                  .borderRadius("5vp")
+                Stack(){
+                  Image(CommonRequest.getImageUrl({
+                    itemId: item.Id || '',
+                    maxWidth: 400,
+                    imageType: 'Primary'
+                  }))
+                    .width("100%").height("100%")
+                    .objectFit(ImageFit.Cover)
+                    .borderRadius("5vp")
+                  if (this.mEpisodeDetail?.IndexNumber === item.IndexNumber &&
+                    this.mEpisodeDetail?.UserData?.PlayedPercentage && this.mEpisodeDetail?.UserData?.PlayedPercentage > 0) {
+                    Flex({alignItems: ItemAlign.End, justifyContent: FlexAlign.End}) {
+                      Progress({ value: this.mEpisodeDetail?.UserData?.PlayedPercentage, total: 100, type: ProgressType.Ring })
+                        .width("16vp")
+                        .color($r('app.color.main'))
+                        .margin({ right: "5vp", bottom: '5vp' })
+                        .backgroundColor($r('app.color.background_main'))
+                        .style({ strokeWidth: 3 })
+                    }.width("100%").height("100%")
+                  }
+
+                }
+                .width("160vp")
+                .height("90vp")
+                .borderRadius("5vp")
+                .margin({ bottom: "5vp" })
+
                 Text(`${item.IndexNumber || '-'}.${item.Name}`)
                   .fontColor($r('app.color.text_main'))
                   .fontSize("10vp")
@@ -433,6 +450,38 @@ struct EmbyEpisodeDetail {
           .scrollBar(BarState.Off)
         }.width("100%")
         .margin({ top: "10vp" })
+      }
+
+      // 媒体信息
+      if (this.mEpisodeDetail?.MediaStreams && this.mEpisodeDetail?.MediaStreams.length > 0) {
+        Column() {
+          Row() {
+            Text($r('app.string.media_info'))
+              .fontSize("16fp")
+              .fontColor($r('app.color.text_main'))
+              .fontWeight(800)
+          }.width("100%")
+          .alignItems(VerticalAlign.Center)
+          .justifyContent(FlexAlign.Start)
+          .padding({ top: "10vp", bottom: "5vp" })
+
+          Row(){
+            Text(this.mEpisodeDetail?.Container)
+              .normalText()
+              .fontSize("12fp")
+              .margin({ right: "10vp" })
+            Text(StringUtil.formatSize(this.mEpisodeDetail?.Size || 0))
+              .normalText()
+              .fontSize("12fp")
+              .margin({ right: "10vp" })
+          }
+          Text(this.mEpisodeDetail?.Path)
+            .normalText()
+            .fontSize("12fp")
+            .margin({ right: "10vp", top: "5vp" })
+        }.width("100%")
+        .margin({ top: "10vp" })
+        .alignItems(HorizontalAlign.Start)
       }
     }.width("100%")
     .padding("10vp")

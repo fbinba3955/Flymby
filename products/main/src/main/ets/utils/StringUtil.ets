@@ -138,4 +138,15 @@ export default class StringUtil {
     return result;
   }
 
+  static formatFileSize = (sizeInBytes: number): string => {
+    if (sizeInBytes >= 1_073_741_824) { // 1 GB = 1024^3 bytes
+      return (sizeInBytes / 1_073_741_824).toFixed(2) + 'G';
+    } else if (sizeInBytes >= 1_048_576) { // 1 MB = 1024^2 bytes
+      return (sizeInBytes / 1_048_576).toFixed(2) + 'M';
+    } else if (sizeInBytes >= 1024) { // 1 KB = 1024^1 bytes
+      return (sizeInBytes / 1024).toFixed(2) + 'k';
+    } else {
+      return sizeInBytes + 'B';
+    }
+  };
 }

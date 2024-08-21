@@ -172,6 +172,10 @@
     {
       "name": "episode_detail",
       "value": "剧情介绍"
+    },
+    {
+      "name": "media_info",
+      "value": "媒体信息"
     }
   ]
 }
