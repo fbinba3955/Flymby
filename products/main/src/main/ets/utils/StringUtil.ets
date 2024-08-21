@@ -87,4 +87,55 @@ export default class StringUtil {
 
     return year + ""
   }
+
+  // 计算影片文件大小
+  static formatSize(size: number): string {
+    if (size < 1024) {
+      return size + 'B'
+    } else if (size < 1024 * 1024) {
+      return (size / 1024).toFixed(2) + 'KB'
+    } else if (size < 1024 * 1024 * 1024) {
+      return (size / 1024 / 1024).toFixed(2) + 'MB'
+    } else {
+      return (size / 1024 / 1024 / 1024).toFixed(2) + 'GB'
+    }
+  }
+
+  // 计算影片时长，展示为几天几小时几分几秒
+  static formatTime(time: number): string {
+    // 将RunTimeTicks转换为秒
+    let second = time / 10000000;
+
+    // 计算天数
+    const days = Math.floor(second / (60 * 60 * 24));
+    second %= 60 * 60 * 24;
+
+    // 计算小时数
+    const hours = Math.floor(second / (60 * 60));
+    second %= 60 * 60;
+
+    // 计算分钟数
+    const minutes = Math.floor(second / 60);
+
+    // 剩余的秒数
+    const seconds = Math.floor(second % 60);
+
+    // 格式化输出
+    let result = '';
+    if (days > 0) {
+      result += days + '天';
+    }
+    if (hours > 0) {
+      result += hours + '小时';
+    }
+    if (minutes > 0) {
+      result += minutes + '分钟';
+    }
+    if (seconds > 0 || result === '') { // 如果没有天、小时、分钟，就显示秒
+      result += seconds + '秒';
+    }
+
+    return result;
+  }
+
 }

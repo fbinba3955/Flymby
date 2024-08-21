@@ -168,6 +168,10 @@
     {
       "name": "actor",
       "value": "演员"
+    },
+    {
+      "name": "episode_detail",
+      "value": "剧情介绍"
     }
   ]
 }

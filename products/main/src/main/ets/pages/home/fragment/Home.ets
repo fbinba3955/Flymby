@@ -16,6 +16,7 @@ import { LatestRecordResponse } from '../../../viewmodel/response/LatestRecordRe
 import LatestRecordComponent from '../component/LatestRecordComponent';
 import { LoadingDialog } from '@ohos.arkui.advanced.Dialog';
 import UiUtils from '../../../utils/UiUtil';
+import { PreferencesManager } from '../../../utils/PreferencesManager';
 
 /**
  * 首页
@@ -42,6 +43,8 @@ struct Home {
   @State refreshing: boolean = false
   homeController: HomeController = new HomeController()
 
+  private preferencesManager?: PreferencesManager
+
   dialogControllerProgress: CustomDialogController = new CustomDialogController({
     builder: LoadingDialog({
       content: '加载中...',
@@ -54,11 +57,22 @@ struct Home {
 
   aboutToAppear(): void {
     this.homeController.refreshAll = this.refreshAll
+    this.preferencesManager = new PreferencesManager(getContext())
+    const serverInfoStr = this.preferencesManager?.get("currentServer", "") as string
+    if (!StringUtil.isNullStr(serverInfoStr)) {
+      this.serverInfo = JSON.parse(serverInfoStr) as ServerInfoData
+      Global.currentServerInfo = this.serverInfo
+      Common.embyAccessToken = this.serverInfo?.loginInfo?.AccessToken || ''
+      this.refreshAll()
+    }
   }
 
   // 刷新页面内容
   refreshAll: () => void = async () => {
     this.serverInfo = Global.currentServerInfo
+    if (!this.serverInfo) {
+      return
+    }
     if (Common.embyAccessToken) {
       this.accessToken = Common.embyAccessToken
     } else {
@@ -74,7 +88,6 @@ struct Home {
     }).catch((err: Object) => {
       this.refreshing = false;
     })
-    console.log('=============== refreshAll', JSON.stringify(this.mediaSortResult))
   }
 
   // 获取媒体分类

@@ -32,6 +32,7 @@ struct EmbyEpisodeDetail {
   @State mPlaybackInfo: PlaybackResponse | undefined = undefined
   @State videoDuring: number = 0; // 视频时长 毫秒
   @State playedDuring: number = 0; // 已播放时长
+  @State showDetailContent: boolean = false; // 是否显示详情内容
 
   aboutToAppear(): void {
     UiUtils.changeOrientation(getContext(this), true, window.Orientation.UNSPECIFIED)
@@ -115,6 +116,7 @@ struct EmbyEpisodeDetail {
           Text(this.mEpisodeDetail?.SeriesName)
             .fontColor($r('app.color.text_light'))
             .fontSize("20fp")
+            .fontWeight(800)
           Text(`S${this.mEpisodeDetail?.ParentIndexNumber}:E${this.mEpisodeDetail?.IndexNumber} - ${this.mEpisodeDetail?.Name}`)
             .fontColor($r('app.color.text_light'))
             .fontSize("12fp")
@@ -162,6 +164,65 @@ struct EmbyEpisodeDetail {
     }
   }
 
+  @Builder
+  detailContentSheet() {
+    Row() {
+      Image(CommonRequest.getImageUrl({
+        itemId: this.mEpisodeDetail?.SeriesId || '',
+        maxWidth: 400,
+        imageType: 'Primary'
+      }))
+        .width("90vp")
+        .height("120vp")
+        .objectFit(ImageFit.Cover)
+        .margin({ bottom: "5vp", right: "10vp" })
+        .borderRadius("5vp")
+      Column() {
+        Text(this.mEpisodeDetail?.SeriesName)
+          .fontColor($r('app.color.text_main'))
+          .fontSize("14fp")
+        Text(`S${this.mEpisodeDetail?.ParentIndexNumber}:E${this.mEpisodeDetail?.IndexNumber} - ${this.mEpisodeDetail?.Name}`)
+          .fontColor($r('app.color.text_main'))
+          .fontSize("12fp")
+          .margin({ top: "5vp" })
+        Text(this.mEpisodeDetail?.Overview)
+          .fontSize("12fp")
+          .lineHeight("16fp")
+          .fontColor($r('app.color.text_tip'))
+          .margin({ top: "5vp" })
+      }.flexGrow(1)
+      .layoutWeight(1)
+      .alignItems(HorizontalAlign.Start)
+      .justifyContent(FlexAlign.Start)
+
+    }.width("100%")
+    .padding("10vp")
+    .alignItems(VerticalAlign.Top)
+    .justifyContent(FlexAlign.Center)
+  }
+
+  sheetOption: SheetOptions = {
+    height: SheetSize.FIT_CONTENT,
+    width: "100%",
+    blurStyle: BlurStyle.Thick,
+    showClose: true,
+    preferType: SheetType.CENTER,
+    title: { title: $r('app.string.episode_detail') },
+    shouldDismiss: ((sheetDismiss: SheetDismiss) => { // 关闭按钮
+      console.log("bind sheet shouldDismiss")
+      sheetDismiss.dismiss()
+    }),
+    onWillDismiss: ((DismissSheetAction: DismissSheetAction) => {
+      if (DismissSheetAction.reason == DismissReason.SLIDE_DOWN) {
+        DismissSheetAction.dismiss() //注册dismiss行为
+      }
+    }),
+    onWillSpringBackWhenDismiss: ((SpringBackAction: SpringBackAction) => {
+      //没有注册springBack, 下拉半模态页面无回弹行为
+      // SpringBackAction.springBack()
+    }),
+  }
+
   // 信息部分
   @Builder
   infoView() {
@@ -195,6 +256,18 @@ struct EmbyEpisodeDetail {
         }.margin({ right: "10vp" })
         .alignItems(VerticalAlign.Center)
         .justifyContent(FlexAlign.Start)
+
+        if (this.mEpisodeDetail?.Size) {
+          // 影片时长
+          Row() {
+            Text(StringUtil.formatTime(this.mEpisodeDetail?.RunTimeTicks))
+              .normalText()
+          }
+          .alignItems(VerticalAlign.Center)
+          .justifyContent(FlexAlign.Start)
+          .margin({ right: "10vp" })
+
+        }
       }
       .normalContentRow()
 
@@ -203,6 +276,17 @@ struct EmbyEpisodeDetail {
         if (this.mSeriesDetail?.Genres && this.mSeriesDetail?.Genres.length > 0) {
           // 把Genres转化为字符串，用,分隔
           Text(this.mSeriesDetail?.Genres?.join(','))
+            .fontSize("12fp")
+            .fontColor($r('app.color.text_tip'))
+        }
+      }
+      .normalContentRow()
+
+      // 工作室
+      Row() {
+        if (this.mSeriesDetail?.Studios && this.mSeriesDetail?.Studios.length > 0) {
+          // 把Studios转化为字符串，用,分隔
+          Text(this.mSeriesDetail?.Studios?.map(o => o.Name).join(','))
             .fontSize("12fp")
             .fontColor($r('app.color.text_tip'))
         }
@@ -245,13 +329,66 @@ struct EmbyEpisodeDetail {
             .fontSize("12fp")
             .fontColor($r('app.color.text_main'))
             .lineHeight("20vp")
+            .maxLines(3)
+            .textOverflow({ overflow: TextOverflow.Ellipsis })
+        }
+      }
+      .normalContentRow()
+      .margin({ top: "10vp" })
+      .onClick(() => this.showDetailContent = true)
+      .bindSheet($$this.showDetailContent, this.detailContentSheet(), this.sheetOption)
+
+      // 第几季
+      Row() {
+        if (this.mEpisodeDetail?.SeasonName) {
+          Text(this.mEpisodeDetail?.SeasonName)
+            .fontSize("16fp")
+            .fontColor($r('app.color.text_main'))
+            .fontWeight(800)
         }
       }
       .normalContentRow()
       .margin({ top: "10vp" })
 
-      if (this.mEpisodeDetail?.People) {
-        // 导演 + 演员
+      // 剧集列表
+      if (this.mEpisodesInfo?.Items && this.mEpisodesInfo?.Items.length > 0) {
+        Scroll() {
+          Row() {
+            ForEach(this.mEpisodesInfo?.Items, (item: Item) => {
+              Column() {
+                Image(CommonRequest.getImageUrl({
+                  itemId: item.Id || '',
+                  maxWidth: 400,
+                  imageType: 'Primary'
+                }))
+                  .width("160vp")
+                  .height("90vp")
+                  .objectFit(ImageFit.Cover)
+                  .margin({ bottom: "5vp" })
+                  .borderRadius("5vp")
+                Text(`${item.IndexNumber || '-'}.${item.Name}`)
+                  .fontColor($r('app.color.text_main'))
+                  .fontSize("10vp")
+                  .padding({ left: '2vp' })
+                  .maxLines(1)
+                  .textOverflow({ overflow: TextOverflow.Ellipsis })
+                  .width("160vp")
+              }
+              .margin({ right: "10vp" })
+              .alignItems(HorizontalAlign.Start)
+            })
+          }
+          .alignItems(VerticalAlign.Center)
+          .justifyContent(FlexAlign.Start)
+          .margin({ bottom: "5vp", top: "5vp" })
+        }
+        .scrollable(ScrollDirection.Horizontal)
+        .scrollBar(BarState.Off)
+        .edgeEffect(EdgeEffect.None)
+      }
+
+      // 导演 + 演员
+      if (this.mEpisodeDetail?.People && this.mEpisodeDetail?.People.length > 0) {
         Column() {
           Row() {
             Text($r('app.string.actor'))
@@ -288,7 +425,6 @@ struct EmbyEpisodeDetail {
                 .margin({ right: "10vp" })
               })
             }
-            .width("100%")
             .alignItems(VerticalAlign.Center)
             .justifyContent(FlexAlign.Start)
             .margin({ bottom: "5vp" })
@@ -296,28 +432,35 @@ struct EmbyEpisodeDetail {
           .scrollable(ScrollDirection.Horizontal)
           .scrollBar(BarState.Off)
         }.width("100%")
+        .margin({ top: "10vp" })
       }
     }.width("100%")
     .padding("10vp")
   }
 
   build() {
-    Scroll() {
-      Column() {
-        Stack() {
-          this.headerView()
-        }.width("100%").height("30%")
+    Stack() {
+      Scroll() {
+        Column() {
+          Stack() {
+            this.headerView()
+          }.width("100%").height("30%")
 
-        this.infoView()
-      }.width("100%").height("100%")
-      .alignItems(HorizontalAlign.Start)
-      .justifyContent(FlexAlign.Start)
+          this.infoView()
+        }.width("100%")
+        .alignItems(HorizontalAlign.Start)
+        .justifyContent(FlexAlign.Start)
+      }
+      .align(Alignment.Top)
+      .width("100%")
+      .height("100%")
+      // 设置底部绘制延伸到导航条
+      .expandSafeArea([SafeAreaType.SYSTEM], [SafeAreaEdge.BOTTOM])
+      .alignSelf(ItemAlign.Start)
     }
     .width("100%")
     .height("100%")
-    // 设置底部绘制延伸到导航条
-    .expandSafeArea([SafeAreaType.SYSTEM], [SafeAreaEdge.BOTTOM])
-
+    .expandSafeArea([SafeAreaType.SYSTEM], [SafeAreaEdge.TOP, SafeAreaEdge.BOTTOM])
   }
 }
 

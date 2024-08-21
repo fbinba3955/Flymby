@@ -32,7 +32,7 @@ export interface EpisodeDetailResponse {
   ParentId:                string;
   Type:                    string;
   People:                  Person[];
-  Studios:                 Object[];
+  Studios:                 Studio[];
   GenreItems:              Object[];
   TagItems:                Object[];
   ParentLogoItemId:        string;
@@ -66,6 +66,11 @@ export interface Chapter {
   Name:               string;
   MarkerType:         string;
   ChapterIndex:       number;
+}
+
+export interface Studio {
+  Name: string;
+  Id:   string;
 }
 
 export interface ExternalURL {
