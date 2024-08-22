@@ -39,12 +39,6 @@ const changeOrientation = (context: Context, isFullScreen: boolean, orientation:
   });
 }
 
-const getCurrentWindowOrientation = (context: Context) => {
-  window.getLastWindow(context).then((lastWindow) => {
-
-  });
-}
-
 
 const UiUtils: UiUtilsInterface = {
   toast: toast,

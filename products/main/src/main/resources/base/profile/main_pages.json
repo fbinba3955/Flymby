@@ -1,7 +1,6 @@
 {
   "src": [
     "pages/Index",
-    "pages/player/Player",
-    "pages/home/media/EmbyEpisodeDetail"
+    "pages/player/Player"
   ]
 }

@@ -1,4 +1,3 @@
-import HomeTabsComponent from './home/component/HomeTabsComponent'
 import { SymbolGlyphModifier, window } from '@kit.ArkUI'
 import { CommonStyles } from '../styles/CommonStyles'
 import Servers from './home/fragment/Servers'
@@ -17,10 +16,14 @@ interface tabItem {
 @Entry
 @Component
 struct Index {
+
+  @Provide('navPathStack') navPathStack:NavPathStack = new NavPathStack();
+
   @State currentIndex: number = 0
   @State isScreenVertical: boolean = true; // 竖屏
   private controller: TabsController = new TabsController()
   private homeController: HomeController = new HomeController()
+
 
   aboutToAppear(): void {
     this.initWindowEvent()
@@ -65,7 +68,7 @@ struct Index {
 
   build() {
     Column() {
-      Navigation() {
+      Navigation(this.navPathStack) {
         Stack() {
           Tabs({ barPosition: BarPosition.Start, index: this.currentIndex, controller: this.controller }) {
             TabContent() {
@@ -116,7 +119,6 @@ struct Index {
       .hideTitleBar(true)
       .hideBackButton(true)
       .mode(NavigationMode.Stack)
-
     }
     .width("100%")
     .height("100%")

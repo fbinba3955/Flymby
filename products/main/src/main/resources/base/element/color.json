@@ -21,6 +21,10 @@
       "value": "#FFFFFF"
     },
     {
+      "name": "background_tip",
+      "value": "#999"
+    },
+    {
       "name": "divide",
       "value": "#eeeeee"
     },
