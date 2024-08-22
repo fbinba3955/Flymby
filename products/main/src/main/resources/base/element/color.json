@@ -21,6 +21,10 @@
       "value": "#FFFFFF"
     },
     {
+      "name": "divide",
+      "value": "#eeeeee"
+    },
+    {
       "name": "background_dark",
       "value": "#000"
     },
