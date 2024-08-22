@@ -7,6 +7,7 @@ import Setting from './home/fragment/Setting'
 import Home from './home/fragment/Home'
 import { Logger } from '@ohos/common'
 import { resourceManager } from '@kit.LocalizationKit'
+import DeviceUtil from '../utils/DeviceUtil'
 
 interface tabItem {
   value: string,
@@ -26,7 +27,12 @@ struct Index {
 
 
   aboutToAppear(): void {
+    this.init()
     this.initWindowEvent()
+  }
+
+  init() {
+    DeviceUtil.getWindowCutoutAvoidArea(getContext(this))
   }
 
   changeTabIndex: (tabIndex: number) => void =

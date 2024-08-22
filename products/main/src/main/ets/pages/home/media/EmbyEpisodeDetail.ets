@@ -3,7 +3,7 @@
  */
 import router from '@ohos.router';
 import { Common } from '../../../api/Common';
-import { curves } from '@kit.ArkUI'
+import { curves, LengthUnit } from '@kit.ArkUI'
 import { MediaRequest } from '../../../api/emby/MediaRequest';
 import ResponseResult from '../../../api/ResponseResult';
 import UiUtils from '../../../utils/UiUtil';
@@ -17,6 +17,7 @@ import { CommonRequest } from '../../../api/emby/CommonRequest';
 import { MediaStream, PlaybackResponse } from '../../../viewmodel/media/PlaybackResponse';
 import StringUtil from '../../../utils/StringUtil';
 import { Logger } from '@ohos/common';
+import DeviceUtil from '../../../utils/DeviceUtil';
 
 
 @Builder
@@ -26,6 +27,7 @@ export function EmbyEpisodeDetailBuilder(name: string, param: Object) {
 
 @Component
 export struct EmbyEpisodeDetail {
+  @Consume('navPathStack') navPathStack:NavPathStack;
   curve = curves.interpolatingSpring(10, 1, 228, 30) //创建一个阶梯曲线
   param: Record<string, Object> = {}
   @State itemId: string | undefined = undefined
@@ -185,7 +187,7 @@ export struct EmbyEpisodeDetail {
             level: ClickEffectLevel.LIGHT
           })
           .onClick(() => {
-            router.back()
+            this.navPathStack?.pop()
           })
       }
       .height("100%")
@@ -602,9 +604,49 @@ export struct EmbyEpisodeDetail {
     .bindSheet($$this.showDetailContent, this.detailContentSheet(), this.sheetOption)
   }
 
+  @Builder
+  ToolbarTitle() {
+    Flex({direction: FlexDirection.Column, alignItems: ItemAlign.Center, justifyContent: FlexAlign.End}) {
+      Row() {
+        SymbolGlyph($r('sys.symbol.arrow_left'))
+          .fontSize("20fp")
+          .margin({right: "20vp"})
+          .clickEffect({
+            scale: 0.5,
+            level: ClickEffectLevel.LIGHT
+          })
+          .onClick(() => {
+            this.navPathStack?.pop()
+          })
+        Column() {
+          Text(this.mEpisodeDetail?.SeriesName)
+            .fontSize("16vp")
+            .fontColor($r('app.color.text_main'))
+            .fontWeight(800)
+            .margin({ bottom: "2vp" })
+          Text(`S${this.mEpisodeDetail?.ParentIndexNumber}:E${this.mEpisodeDetail?.IndexNumber} - ${this.mEpisodeDetail?.Name}`)
+            .fontSize("12vp")
+            .fontColor($r('app.color.text_tip'))
+        }.alignItems(HorizontalAlign.Start)
+        .justifyContent(FlexAlign.End)
+      }
+      .width("100%")
+      .alignItems(VerticalAlign.Center)
+      .padding({top: "10vp", bottom: "10vp", left: "20vp", right: "20vp"})
+      Flex()
+        .width("100%")
+        .height("1px")
+        .backgroundColor($r('app.color.text_tip'))
+    }
+    .width("100%")
+    .height(DeviceUtil.cutoutAreaHeightFromTop + 65)
+    .backgroundColor($r('app.color.background_main'))
+
+  }
+
   build() {
     NavDestination() {
-      Stack() {
+      Stack({ alignContent: Alignment.TopStart }) {
         Scroll() {
           Column() {
             this.headerView()
@@ -619,21 +661,16 @@ export struct EmbyEpisodeDetail {
         // 设置底部绘制延伸到导航条
         .expandSafeArea([SafeAreaType.SYSTEM], [SafeAreaEdge.BOTTOM])
         .alignSelf(ItemAlign.Start)
-        .padding({bottom: '500vp'})
+        .padding({ bottom: '500vp' })
+
+        if (this.showTitle) {
+          this.ToolbarTitle()
+        }
       }
       .width("100%")
       .height("100%")
-      .expandSafeArea([SafeAreaType.SYSTEM], [SafeAreaEdge.TOP, SafeAreaEdge.BOTTOM])
     }
-    .hideTitleBar(!this.showTitle)
-    .backButtonIcon($r('sys.symbol.arrow_left'))
-    .title({
-      main: this.mEpisodeDetail?.SeriesName,
-      sub: `S${this.mEpisodeDetail?.ParentIndexNumber}:E${this.mEpisodeDetail?.IndexNumber} - ${this.mEpisodeDetail?.Name}`
-    }, {
-      barStyle: BarStyle.STACK,
-      backgroundColor: $r('app.color.start_window_background'),
-    })
+    .hideTitleBar(true)
   }
 }
 
