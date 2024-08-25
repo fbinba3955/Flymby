@@ -39,24 +39,31 @@ export function httpRequestGetWithHeaders(url: string, params: Record<string, Ob
 }
 
 // post请求 使用通用header
-export function httpRequestPost(url: string, params: Record<string, Object>): Promise<ResponseResult> {
+export function httpRequestPost(url: string, params?: Record<string, Object>): Promise<ResponseResult> {
   return httpRequestPostWithHeaders(url, params, Common.createEmbyCommonHeader());
 }
 
+// delete请求 使用通用header
+export function httpRequestDelete(url: string, params?: Record<string, Object>): Promise<ResponseResult> {
+  return httpRequestDeleteWithHeaders(url, params, Common.createEmbyCommonHeader());
+}
+
 // post请求 带header
-export function httpRequestPostWithHeaders(url: string, params: Record<string, Object>,
-  headers: Record<string, string>): Promise<ResponseResult> {
+export function httpRequestPostWithHeaders(url: string, params?: Record<string, Object>,
+  headers?: Record<string, string>): Promise<ResponseResult> {
   let httpRequest = http.createHttp();
   httpRequest.on('headersReceive', (header) => {
 
   });
-  let paramData: Object | null = null
-  if ((headers as Record<string, Object>)['content-type'] === ContentType.FORM_URLENCODED) {
-    paramData = Object.keys(params)
-      .map(key => encodeURIComponent(key) + '=' + encodeURIComponent(params[key].toString()))
-      .join('&');
-  } else {
-    paramData = params
+  let paramData: Object | undefined = undefined
+  if (params) {
+    if ((headers as Record<string, Object>)['content-type'] === ContentType.FORM_URLENCODED) {
+      paramData = Object.keys(params)
+        .map(key => encodeURIComponent(key) + '=' + encodeURIComponent(params[key].toString()))
+        .join('&');
+    } else {
+      paramData = params
+    }
   }
   let responseResult = httpRequest.request(url, {
     method: http.RequestMethod.POST,
@@ -67,6 +74,34 @@ export function httpRequestPostWithHeaders(url: string, params: Record<string, O
   });
   return doHttpRequest(responseResult)
 }
+
+// post请求 带header
+export function httpRequestDeleteWithHeaders(url: string, params?: Record<string, Object>,
+  headers?: Record<string, string>): Promise<ResponseResult> {
+  let httpRequest = http.createHttp();
+  httpRequest.on('headersReceive', (header) => {
+
+  });
+  let paramData: Object | undefined = undefined
+  if (params) {
+    if ((headers as Record<string, Object>)['content-type'] === ContentType.FORM_URLENCODED) {
+      paramData = Object.keys(params)
+        .map(key => encodeURIComponent(key) + '=' + encodeURIComponent(params[key].toString()))
+        .join('&');
+    } else {
+      paramData = params
+    }
+  }
+  let responseResult = httpRequest.request(url, {
+    method: http.RequestMethod.DELETE,
+    extraData: paramData,
+    header: headers,
+    readTimeout: HttpConfig.HTTP_READ_TIMEOUT,
+    connectTimeout: HttpConfig.HTTP_READ_TIMEOUT,
+  });
+  return doHttpRequest(responseResult)
+}
+
 
 // 执行请求
 function doHttpRequest(responseResult: Promise<http.HttpResponse>) {

@@ -9,6 +9,7 @@ import { Item, MediaSortResponse } from '../../../viewmodel/home/MediaSortRespon
  */
 @Component
 struct MediaSortComponent {
+  @Consume('navPathStack') navPathStack:NavPathStack;
   @Prop mediaSortResult: MediaSortResponse
   createImageUrlParams = (itemId: string) => {
     const getImageParams: GetImageUrlByIdRequestData = {
@@ -40,6 +41,9 @@ struct MediaSortComponent {
             .margin({ right: "8vp" })
             .alignItems(HorizontalAlign.Start)
             .clickEffect(CommonStyles.itemClickEffect)
+            .onClick(() => {
+
+            })
           })
         }
       }

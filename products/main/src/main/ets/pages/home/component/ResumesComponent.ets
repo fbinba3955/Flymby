@@ -92,22 +92,9 @@ struct ResumesRecordComponent {
             .onClick(async () => {
               const params: Record<string, Object> = {
                 "itemId": item.Id,
-                "resumeInfo": item,
+                "from": 'resume',
               }
               this.navPathStack?.pushPathByName('EmbyEpisodeDetail', params)
-              // router.pushUrl({
-              //   url: 'pages/home/media/EmbyEpisodeDetail', // 目标url
-              //   params: {
-              //     "itemId": item.Id,
-              //     "resumeInfo": item,
-              //   }
-              // }, router.RouterMode.Standard, (err) => {
-              //   if (err) {
-              //     console.error(`Invoke pushUrl failed, code is ${err.code}, message is ${err.message}`);
-              //     return;
-              //   }
-              //   console.info('Invoke pushUrl succeeded.');
-              // });
             })
           })
         }

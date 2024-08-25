@@ -11,6 +11,8 @@ import SmallCircleText from '../../../view/SmallCircleText'
 @Component
 struct LatestRecordComponent {
 
+  @Consume('navPathStack') navPathStack:NavPathStack;
+
   @Prop title: string = ""
   @Prop infos: LatestRecordResponse[] = []
   @Prop userId: string = ""
@@ -60,19 +62,11 @@ struct LatestRecordComponent {
             .alignItems(HorizontalAlign.Start)
             .clickEffect(CommonStyles.itemClickEffect)
             .onClick(() => {
-              router.pushUrl({
-                url: 'pages/home/media/EmbyEpisodeDetail', // 目标url
-                params: {
-                  "userId": this.userId,
-                  "itemId": item.Id
-                }
-              }, router.RouterMode.Single, (err) => {
-                if (err) {
-                  console.error(`Invoke pushUrl failed, code is ${err.code}, message is ${err.message}`);
-                  return;
-                }
-                console.info('Invoke pushUrl succeeded.');
-              });
+              const params: Record<string, Object> = {
+                "itemId": item.Id,
+                "from": 'normal',
+              }
+              this.navPathStack?.pushPathByName('EmbyEpisodeDetail', params)
             })
           })
         }

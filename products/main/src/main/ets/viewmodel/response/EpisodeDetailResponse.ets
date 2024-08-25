@@ -11,7 +11,7 @@ export interface EpisodeDetailResponse {
   Container:               string;
   SortName:                string;
   ForcedSortName:          string;
-  PremiereDate:            String;
+  PremiereDate:            string;
   ExternalUrls:            ExternalURL[];
   MediaSources:            MediaSource[];
   Path:                    string;

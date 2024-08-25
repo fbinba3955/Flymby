@@ -1,13 +1,12 @@
 /**
  * 剧集详情信息页面
  */
-import router from '@ohos.router';
 import { Common } from '../../../api/Common';
-import { curves, LengthUnit } from '@kit.ArkUI'
+import { curves } from '@kit.ArkUI'
 import { MediaRequest } from '../../../api/emby/MediaRequest';
 import ResponseResult from '../../../api/ResponseResult';
 import UiUtils from '../../../utils/UiUtil';
-import { Item, ResumesResponse } from '../../../viewmodel/home/ResumesResponse';
+import { Item } from '../../../viewmodel/home/ResumesResponse';
 import { EpisodesRequest } from '../../../viewmodel/request/EpisodesRequest';
 import window from '@ohos.window';
 import { ShowsEpisodesRequest } from '../../../viewmodel/request/ShowsEpisodesRequest';
@@ -18,6 +17,14 @@ import { MediaStream, PlaybackResponse } from '../../../viewmodel/media/Playback
 import StringUtil from '../../../utils/StringUtil';
 import { Logger } from '@ohos/common';
 import DeviceUtil from '../../../utils/DeviceUtil';
+import { CommonStyles } from '../../../styles/CommonStyles';
+import { NextUpRequest } from '../../../viewmodel/request/NextUpRequest';
+import { NextUpResponse } from '../../../viewmodel/response/NextUpResponse';
+
+interface DoGetCurrentEpDetailParams {
+  forceRefreshSeries: boolean,
+  forceRefreshEpisodes: boolean
+}
 
 
 @Builder
@@ -27,14 +34,15 @@ export function EmbyEpisodeDetailBuilder(name: string, param: Object) {
 
 @Component
 export struct EmbyEpisodeDetail {
-  @Consume('navPathStack') navPathStack:NavPathStack;
+  @Consume('navPathStack') navPathStack: NavPathStack;
   curve = curves.interpolatingSpring(10, 1, 228, 30) //创建一个阶梯曲线
   param: Record<string, Object> = {}
   @State itemId: string | undefined = undefined
-  @State resumeInfo: Item | undefined = undefined
-  @State from: string = 'resume' // 从哪里来到这个页面
+  @State seasonId: string | undefined = undefined
+  @State seriesId: string | undefined = undefined
+  @State from: string = 'resume' // 从哪里来到这个页面 resume继续播放 normal整部
   @State mEpisodeDetail: EpisodeDetailResponse | undefined = undefined // 当前集数详情
-  @State mSeriesDetail: EpisodeDetailResponse | undefined = undefined // 当前剧集详情
+  @State mSeriesDetail: EpisodeDetailResponse | undefined = undefined // 当前整个剧集详情
   @State mEpisodesInfo: EpisodesResponse | undefined = undefined
   @State mPlaybackInfo: PlaybackResponse | undefined = undefined
   @State videoDuring: number = 0; // 视频时长 毫秒
@@ -42,25 +50,33 @@ export struct EmbyEpisodeDetail {
   @State showDetailContent: boolean = false; // 是否显示详情内容
   @State showTitle: boolean = false; // 是否显示标题
   episodeScroller: Scroller = new Scroller()
+  @State @Watch('changeCurrentEpisodeIndex') mCurrentEpisodeIndex: number = 0
+  @State mCurrentVideoType: string = ''; // video类
 
   aboutToAppear(): void {
     UiUtils.changeOrientation(getContext(this), true, window.Orientation.UNSPECIFIED)
-    this.itemId = this.param['itemId'] as string
-    this.resumeInfo = this.param['resumeInfo'] as Item
-    this.doGetCurrentEpDetail()
-    this.doGetShowsEpisodes()
-    this.getPlaybackInfo()
+    this.from = this.param['from'] as string || 'normal'
+    if (this.from === 'resume') {
+      this.itemId = this.param['itemId'] as string
+      this.doGetCurrentEpDetail()
+      this.getPlaybackInfo()
+    } else if (this.from === 'normal') {
+      this.seriesId = this.param['itemId'] as string
+      // 先获取NextUp
+      this.doGetNextUp()
+    }
   }
 
   aboutToDisappear(): void {
     UiUtils.changeOrientation(getContext(this), false, window.Orientation.UNSPECIFIED)
   }
 
+  // 获取集数信息
   async doGetShowsEpisodes() {
     const params: ShowsEpisodesRequest = {
       ItemId: this.itemId || '',
       UserId: Common.getUserId(),
-      SeasonId: this.resumeInfo?.SeasonId || '',
+      SeasonId: this.seasonId || '',
       EnableUserData: 'true'
     }
     const response: ResponseResult = await MediaRequest.getShowsEpisodes(params)
@@ -71,7 +87,12 @@ export struct EmbyEpisodeDetail {
     this.mEpisodesInfo = response?.data as EpisodesResponse
   }
 
-  async doGetCurrentEpDetail() {
+  // 获取当前集数详情
+  async doGetCurrentEpDetail(
+    DoGetCurrentEpDetailParams: DoGetCurrentEpDetailParams = {
+      forceRefreshSeries: false,
+      forceRefreshEpisodes: false
+    }) {
     const params: EpisodesRequest = {
       userId: Common.getUserId(),
       itemId: this.itemId || ''
@@ -82,14 +103,20 @@ export struct EmbyEpisodeDetail {
       return
     }
     this.mEpisodeDetail = response?.data as EpisodeDetailResponse
+    this.mCurrentEpisodeIndex = this.mEpisodeDetail?.IndexNumber
+    this.seasonId = this.mEpisodeDetail?.SeasonId
     setTimeout(() => {
       this.scrollToTargetEpisode()
     }, 500);
-    if (this.mEpisodeDetail?.SeriesId) {
+    if ((this.mEpisodeDetail?.SeriesId && !this.mSeriesDetail) || DoGetCurrentEpDetailParams.forceRefreshSeries) {
       this.doGetSeriesDetail(this.mEpisodeDetail?.SeriesId)
+    }
+    if ((this.seasonId && !this.mEpisodesInfo?.Items) || DoGetCurrentEpDetailParams.forceRefreshEpisodes) {
+      this.doGetShowsEpisodes()
     }
   }
 
+  // 获取整个剧集详情
   async doGetSeriesDetail(SeriesId: string) {
     const params: EpisodesRequest = {
       userId: Common.getUserId(),
@@ -103,6 +130,7 @@ export struct EmbyEpisodeDetail {
     this.mSeriesDetail = response?.data as EpisodeDetailResponse
   }
 
+  // 获取播放信息
   async getPlaybackInfo() {
     const response: ResponseResult = await MediaRequest.getPlaybackInfo(this.itemId || '')
     if (response.errorCode !== 0) {
@@ -112,13 +140,62 @@ export struct EmbyEpisodeDetail {
     this.mPlaybackInfo = response.data as PlaybackResponse
   }
 
+  // 把当前集数标记为已播放
+  async doChangePlayed(played: boolean) {
+    const response: ResponseResult = await MediaRequest.changeItemPlayed(played, Common.getUserId(), this.itemId || '')
+    if (response.errorCode !== 0) {
+      UiUtils.toast("标记播放状态失败")
+      return Error('标记播放状态失败')
+    }
+    return response
+  }
+
+  // 把当前集数标记为已播放
+  async doChangeFavorite(favorite: boolean) {
+    const response: ResponseResult =
+      await MediaRequest.changeItemFavorite(favorite, Common.getUserId(), this.itemId || '')
+    if (response.errorCode !== 0) {
+      UiUtils.toast("标记收藏状态失败")
+      return Error('标记收藏状态失败')
+    }
+    return response
+  }
+
+  async doGetNextUp() {
+    const params: NextUpRequest = {
+      SeriesId: this.seriesId || '',
+      EnableTotalRecordCount: false,
+      Limit: 1,
+      EnableUserData: true
+    }
+    const response: ResponseResult = await MediaRequest.getNextUp(params)
+    if (response.errorCode !== 0) {
+      UiUtils.toast("获取NextUp失败")
+      return
+    }
+    const nextUpResponse = response.data as NextUpResponse
+    if (nextUpResponse?.Items?.length > 0) {
+      this.itemId = nextUpResponse.Items[0].Id
+      this.doGetCurrentEpDetail()
+    }
+  }
+
+  // 跟踪当前选中集数变化
+  changeCurrentEpisodeIndex() {
+    this.scrollToTargetEpisode()
+  }
+
+  // 当前剧集是否存在播放进度
+  isCurrentEpisodeHasPlayPercent() {
+    return this.mEpisodeDetail?.UserData?.PlayedPercentage && this.mEpisodeDetail?.UserData?.PlayedPercentage > 0
+  }
+
   // 滚动剧集到指定为止
   // 页面初始化的时候，最好延迟执行以下
   scrollToTargetEpisode() {
-    const currentEpisodesIndex = this.mEpisodeDetail?.IndexNumber || 0
     // 从episodes中找到IndexNumber相同的条目，并获取其的index
     const indexInList = this.mEpisodesInfo?.Items?.findIndex(e => {
-      return e.IndexNumber === currentEpisodesIndex
+      return e.IndexNumber === this.mCurrentEpisodeIndex
     }) || 0
     this.episodeScroller?.scrollTo({
       xOffset: 170 * indexInList,
@@ -142,14 +219,16 @@ export struct EmbyEpisodeDetail {
         .width("100%")
       RelativeContainer() {
         Column() {
-          Text(this.mEpisodeDetail?.SeriesName)
+          Text(this.mEpisodeDetail?.SeriesName || this.mEpisodeDetail?.Name)// 电影使用Name,剧集使用SeriesName
             .fontColor($r('app.color.text_light'))
             .fontSize("20fp")
             .fontWeight(800)
-          Text(`S${this.mEpisodeDetail?.ParentIndexNumber}:E${this.mEpisodeDetail?.IndexNumber} - ${this.mEpisodeDetail?.Name}`)
-            .fontColor($r('app.color.text_light'))
-            .fontSize("12fp")
-            .margin({ top: "5vp" })
+          if (this.mEpisodeDetail?.SeriesName) { // 电影不显示集数
+            Text(`S${this.mEpisodeDetail?.ParentIndexNumber}:E${this.mCurrentEpisodeIndex} - ${this.mEpisodeDetail?.Name}`)
+              .fontColor($r('app.color.text_light'))
+              .fontSize("12fp")
+              .margin({ top: "5vp" })
+          }
         }
         .alignItems(HorizontalAlign.Start)
         .justifyContent(FlexAlign.End)
@@ -163,16 +242,19 @@ export struct EmbyEpisodeDetail {
         .backgroundImage($r('app.media.bg_gradient_trans_down_up'), ImageRepeat.NoRepeat)
         .backgroundImageSize({ width: '100%', height: '100%' })
 
-        Progress({ value: this.mEpisodeDetail?.UserData?.PlayedPercentage, total: 100, type: ProgressType.Ring })
-          .width("25vp")
-          .alignRules({
-            'bottom': { 'anchor': '__container__', 'align': VerticalAlign.Bottom },
-            'right': { 'anchor': '__container__', 'align': HorizontalAlign.End },
-          })
-          .color($r('app.color.main'))
-          .margin({ right: "15vp", bottom: '15vp' })
-          .backgroundColor($r('app.color.background_main'))
-          .style({ strokeWidth: 5 })
+        // 只有PlayedPercentage大于0的时候才显示进度条
+        if (this.isCurrentEpisodeHasPlayPercent()) {
+          Progress({ value: this.mEpisodeDetail?.UserData?.PlayedPercentage, total: 100, type: ProgressType.Ring })
+            .width("25vp")
+            .alignRules({
+              'bottom': { 'anchor': '__container__', 'align': VerticalAlign.Bottom },
+              'right': { 'anchor': '__container__', 'align': HorizontalAlign.End },
+            })
+            .color($r('app.color.main'))
+            .margin({ right: "15vp", bottom: '15vp' })
+            .backgroundColor($r('app.color.background_main'))
+            .style({ strokeWidth: 5 })
+        }
 
         SymbolGlyph($r('sys.symbol.arrow_left'))
           .fontColor([$r('app.color.text_light')])
@@ -210,7 +292,7 @@ export struct EmbyEpisodeDetail {
   detailContentSheet() {
     Row() {
       Image(CommonRequest.getImageUrl({
-        itemId: this.mEpisodeDetail?.SeriesId || '',
+        itemId: this.mEpisodeDetail?.SeriesId || this.mEpisodeDetail?.Id || '',
         maxWidth: 400,
         imageType: 'Primary'
       }))
@@ -221,13 +303,21 @@ export struct EmbyEpisodeDetail {
         .margin({ bottom: "5vp", right: "10vp" })
         .borderRadius("5vp")
       Column() {
-        Text(this.mEpisodeDetail?.SeriesName)
+        Text(this.mEpisodeDetail?.SeriesName || this.mEpisodeDetail?.Name)
           .fontColor($r('app.color.text_main'))
           .fontSize("14fp")
-        Text(`S${this.mEpisodeDetail?.ParentIndexNumber}:E${this.mEpisodeDetail?.IndexNumber} - ${this.mEpisodeDetail?.Name}`)
-          .fontColor($r('app.color.text_main'))
-          .fontSize("12fp")
-          .margin({ top: "5vp" })
+        if (this.mEpisodeDetail?.SeriesName) {
+          Text(`S${this.mEpisodeDetail?.ParentIndexNumber}:E${this.mCurrentEpisodeIndex} - ${this.mEpisodeDetail?.Name}`)
+            .fontColor($r('app.color.text_main'))
+            .fontSize("12fp")
+            .margin({ top: "5vp" })
+        } else {
+          Text(this.mEpisodeDetail?.Overview)
+            .fontSize("12fp")
+            .lineHeight("16fp")
+            .fontColor($r('app.color.text_tip'))
+            .margin({ top: "5vp" })
+        }
         Text(this.mEpisodeDetail?.Overview)
           .fontSize("12fp")
           .lineHeight("16fp")
@@ -280,7 +370,7 @@ export struct EmbyEpisodeDetail {
       this.Studio()
 
       // 播放按钮
-      this.PlayButton()
+      this.PlayButtonAndAction()
 
       // 简介
       this.Detail()
@@ -296,6 +386,9 @@ export struct EmbyEpisodeDetail {
 
       // 媒体信息
       this.MediaInfo()
+
+      // 媒体格式
+      this.MediaFormat()
     }.width("100%")
     .padding("10vp")
     .alignItems(HorizontalAlign.Start)
@@ -338,6 +431,101 @@ export struct EmbyEpisodeDetail {
   }
 
   @Builder
+  MediaFormat() {
+    Scroll() {
+      // 媒体格式
+      Row() {
+        if (this.mEpisodeDetail?.MediaStreams && this.mEpisodeDetail?.MediaStreams.length > 0) {
+          ForEach(this.mEpisodeDetail?.MediaStreams?.filter(e => {
+            return e.Type === 'Video' || e.Type === 'Audio'
+          }), (stream: MediaStream) => {
+            Column() {
+              if (stream.Type === 'Video') {
+                SymbolGlyph($r('sys.symbol.leica_effect_fill'))
+                  .fontSize("16fp")
+                  .fontColor([$r('app.color.main')])
+                  .margin({ bottom: "5vp" })
+              } else if (stream.Type === 'Audio') {
+                SymbolGlyph($r('sys.symbol.headphones_fill'))
+                  .fontSize("16fp")
+                  .fontColor([$r('app.color.main')])
+                  .margin({ bottom: "5vp" })
+              } else if (stream.Type === 'EmbeddedImage') {
+                SymbolGlyph($r('sys.symbol.info_circle_fill'))
+                  .fontSize("16fp")
+                  .fontColor([$r('app.color.main')])
+                  .margin({ bottom: "5vp" })
+              }
+              // 通用部分信息
+              Text("type: " + stream.Type)
+                .MediaFormatText()
+              // Codec
+              Text("Codec: " + stream.Codec)
+                .MediaFormatText()
+              // Video类型专有信息
+              if (stream.Type === 'Video') {
+                Text("Width: " + stream.Width)
+                  .MediaFormatText()
+                Text("Height: " + stream.Height)
+                  .MediaFormatText()
+                Text("AspectRatio: " + stream.AspectRatio)
+                  .MediaFormatText()
+                Text("BitRate: " + StringUtil.formatSize(stream.BitRate))
+                  .MediaFormatText()
+                Text("AverageFrameRate: " + stream.AverageFrameRate)
+                  .MediaFormatText()
+                Text("RealFrameRate: " + stream.RealFrameRate)
+                  .MediaFormatText()
+                Text("Profile: " + stream.Profile)
+                  .MediaFormatText()
+                Text("VideoRange: " + stream.VideoRange)
+                  .MediaFormatText()
+                Text("IsInterlaced: " + stream.IsInterlaced)
+                  .MediaFormatText()
+                Text("IsDefault: " + stream.IsDefault)
+                  .MediaFormatText()
+                Text("IsForced: " + stream.IsForced)
+                  .MediaFormatText()
+                Text("IsHearingImpaired: " + stream.IsHearingImpaired)
+                  .MediaFormatText()
+              } else if (stream.Type === 'Audio') {
+                Text("Language: " + stream.Language)
+                  .MediaFormatText()
+                Text("ChannelLayout: " + stream.ChannelLayout)
+                  .MediaFormatText()
+                Text("BitRate: " + StringUtil.formatSize(stream.BitRate))
+                  .MediaFormatText()
+                Text("Channels: " + stream.Channels)
+                  .MediaFormatText()
+                Text("SampleRate: " + stream.SampleRate)
+                  .MediaFormatText()
+                Text("IsDefault: " + stream.IsDefault)
+                  .MediaFormatText()
+                Text("IsForced: " + stream.IsForced)
+                  .MediaFormatText()
+                Text("IsHearingImpaired: " + stream.IsHearingImpaired)
+                  .MediaFormatText()
+                Text("Profile: " + stream.Profile)
+                  .MediaFormatText()
+                Text("Protocol: " + stream.Protocol)
+                  .MediaFormatText()
+              }
+            }
+            .borderRadius(10)
+            .backgroundColor($r('app.color.background_main_3'))
+            .padding(10)
+            .margin({ right: "10vp" })
+            .alignItems(HorizontalAlign.Start)
+          })
+        }
+      }
+      .margin({ top: 10 })
+      .alignItems(VerticalAlign.Top)
+    }.scrollable(ScrollDirection.Horizontal)
+    .scrollBar(BarState.Off)
+  }
+
+  @Builder
   RankAndTime() {
     // 评分 + 时间
     Row() {
@@ -356,13 +544,12 @@ export struct EmbyEpisodeDetail {
       }
       // 时间
       Row() {
-        Text(this.mEpisodeDetail?.ProductionYear + " - ")
+        Text(StringUtil.getYearFromISODate(this.mSeriesDetail?.PremiereDate))
           .normalText()
-        if (this.mEpisodeDetail?.EndDate) {
-          Text(StringUtil.getYearFromISODate(this.mEpisodeDetail?.EndDate))
-            .normalText()
-        } else {
-          Text($r('app.string.now'))
+        if (this.mSeriesDetail?.EndDate &&
+          StringUtil.getYearFromISODate(this.mSeriesDetail?.EndDate) !==
+          StringUtil.getYearFromISODate(this.mSeriesDetail?.PremiereDate)) {
+          Text(" - " + StringUtil.getYearFromISODate(this.mSeriesDetail?.EndDate))
             .normalText()
         }
       }.margin({ right: "10vp" })
@@ -413,7 +600,7 @@ export struct EmbyEpisodeDetail {
   }
 
   @Builder
-  PlayButton() {
+  PlayButtonAndAction() {
     // 播放按钮
     Row() {
       Button({ type: ButtonType.Normal }) {
@@ -423,7 +610,7 @@ export struct EmbyEpisodeDetail {
             .fontSize("16fp")
             .fontColor([$r('app.color.text_light')])
             .margin({ right: "5vp" })
-          Text($r('app.string.continue_play2'))
+          Text(this.isCurrentEpisodeHasPlayPercent() ? $r('app.string.continue_play2') : $r('app.string.start_play'))
             .fontSize("16fp")
             .fontWeight(800)
             .fontColor($r('app.color.text_light'))
@@ -439,6 +626,37 @@ export struct EmbyEpisodeDetail {
       .onClick(() => {
         UiUtils.toast('播放')
       })
+
+      Row() {
+        // 是否已观看
+        SymbolGlyph(this.mEpisodeDetail?.UserData?.Played ? $r('sys.symbol.checkmark_circle_fill') :
+        $r('sys.symbol.checkmark_circle'))
+          .fontSize("20fp")
+          .fontColor(this.mEpisodeDetail?.UserData?.Played ? [$r('app.color.main')] : [$r('app.color.text_main')])
+          .margin({ left: "10vp" })
+          .clickEffect(CommonStyles.itemClickEffect)
+          .onClick(async () => {
+            this.doChangePlayed(!this.mEpisodeDetail?.UserData?.Played).then(() => {
+              this.doGetCurrentEpDetail()
+              this.doGetShowsEpisodes()
+            })
+          })
+        // 是否收藏
+        SymbolGlyph(this.mEpisodeDetail?.UserData?.IsFavorite ? $r('sys.symbol.heart_fill') : $r('sys.symbol.heart'))
+          .fontSize("20fp")
+          .fontColor(this.mEpisodeDetail?.UserData?.IsFavorite ? [$r('app.color.main')] : [$r('app.color.text_main')])
+          .margin({ left: "10vp" })
+          .clickEffect(CommonStyles.itemClickEffect)
+          .onClick(async () => {
+            this.doChangeFavorite(!this.mEpisodeDetail?.UserData?.IsFavorite).then(() => {
+              this.doGetCurrentEpDetail()
+            })
+          })
+      }
+      .flexGrow(1)
+      .layoutWeight(1)
+      .alignItems(VerticalAlign.Center)
+      .justifyContent(FlexAlign.Start)
     }
     .normalContentRow()
     .margin({ top: "10vp" })
@@ -524,13 +742,14 @@ export struct EmbyEpisodeDetail {
                   .width("100%")
                   .height("100%")
                   .objectFit(ImageFit.Cover)
+                  .borderWidth(this.mCurrentEpisodeIndex === item.IndexNumber ? "2vp" : "0")
+                  .borderColor($r('app.color.main'))
                   .borderRadius("5vp");
-                if (this.mEpisodeDetail?.IndexNumber === item.IndexNumber &&
-                  this.mEpisodeDetail?.UserData?.PlayedPercentage &&
-                  this.mEpisodeDetail?.UserData?.PlayedPercentage > 0) {
+                if (item?.UserData?.PlayedPercentage &&
+                  item?.UserData?.PlayedPercentage > 0) {
                   Flex({ alignItems: ItemAlign.End, justifyContent: FlexAlign.End }) {
                     Progress({
-                      value: this.mEpisodeDetail?.UserData?.PlayedPercentage,
+                      value: item?.UserData?.PlayedPercentage,
                       total: 100,
                       type: ProgressType.Ring
                     })
@@ -541,12 +760,24 @@ export struct EmbyEpisodeDetail {
                       .style({ strokeWidth: 3 });
                   }.width("100%").height("100%");
                 }
-
+                if (item?.UserData?.Played) {
+                  Flex({ alignItems: ItemAlign.Start, justifyContent: FlexAlign.End }) {
+                    SymbolGlyph($r('sys.symbol.checkmark_circle_fill'))
+                      .fontSize("16fp")
+                      .fontColor([$r('app.color.main')])
+                      .margin({ right: "5vp", top: '5vp' });
+                  }.width("100%").height("100%");
+                }
               }
               .width("160vp")
               .height("90vp")
               .borderRadius("5vp")
-              .margin({ bottom: "5vp" });
+              .margin({ bottom: "5vp" })
+              .clickEffect(CommonStyles.itemClickEffect)
+              .onClick(() => {
+                this.itemId = item.Id
+                this.doGetCurrentEpDetail()
+              })
 
               Text(`${item.IndexNumber || '-'}.${item.Name}`)
                 .fontColor($r('app.color.text_main'))
@@ -606,11 +837,11 @@ export struct EmbyEpisodeDetail {
 
   @Builder
   ToolbarTitle() {
-    Flex({direction: FlexDirection.Column, alignItems: ItemAlign.Center, justifyContent: FlexAlign.End}) {
+    Flex({ direction: FlexDirection.Column, alignItems: ItemAlign.Center, justifyContent: FlexAlign.End }) {
       Row() {
         SymbolGlyph($r('sys.symbol.arrow_left'))
           .fontSize("20fp")
-          .margin({right: "20vp"})
+          .margin({ right: "20vp" })
           .clickEffect({
             scale: 0.5,
             level: ClickEffectLevel.LIGHT
@@ -624,7 +855,7 @@ export struct EmbyEpisodeDetail {
             .fontColor($r('app.color.text_main'))
             .fontWeight(800)
             .margin({ bottom: "2vp" })
-          Text(`S${this.mEpisodeDetail?.ParentIndexNumber}:E${this.mEpisodeDetail?.IndexNumber} - ${this.mEpisodeDetail?.Name}`)
+          Text(`S${this.mEpisodeDetail?.ParentIndexNumber}:E${this.mCurrentEpisodeIndex} - ${this.mEpisodeDetail?.Name}`)
             .fontSize("12vp")
             .fontColor($r('app.color.text_tip'))
         }.alignItems(HorizontalAlign.Start)
@@ -632,7 +863,13 @@ export struct EmbyEpisodeDetail {
       }
       .width("100%")
       .alignItems(VerticalAlign.Center)
-      .padding({top: "10vp", bottom: "10vp", left: "20vp", right: "20vp"})
+      .padding({
+        top: "10vp",
+        bottom: "10vp",
+        left: "20vp",
+        right: "20vp"
+      })
+
       Flex()
         .width("100%")
         .height("1px")
@@ -655,13 +892,15 @@ export struct EmbyEpisodeDetail {
           .alignItems(HorizontalAlign.Start)
           .justifyContent(FlexAlign.Start)
         }
+        .scrollable(ScrollDirection.Vertical)
+        .scrollBar(BarState.Off)
         .align(Alignment.Top)
         .width("100%")
         .height("100%")
         // 设置底部绘制延伸到导航条
         .expandSafeArea([SafeAreaType.SYSTEM], [SafeAreaEdge.BOTTOM])
         .alignSelf(ItemAlign.Start)
-        .padding({ bottom: '500vp' })
+        .padding({ bottom: '10vp' })
 
         if (this.showTitle) {
           this.ToolbarTitle()
@@ -672,6 +911,13 @@ export struct EmbyEpisodeDetail {
     }
     .hideTitleBar(true)
   }
+}
+
+@Extend(Text)
+function MediaFormatText() {
+  // DisplayTitle
+  .fontSize("10fp")
+  .margin({ bottom: "3vp" })
 }
 
 @Extend(Text)

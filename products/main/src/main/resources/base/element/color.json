@@ -21,6 +21,14 @@
       "value": "#FFFFFF"
     },
     {
+      "name": "background_main_2",
+      "value": "#FEFEFE"
+    },
+    {
+      "name": "background_main_3",
+      "value": "#EEEEEE"
+    },
+    {
       "name": "background_tip",
       "value": "#999"
     },
