@@ -28,7 +28,7 @@ struct Index {
 
   aboutToAppear(): void {
     this.init()
-    this.initWindowEvent()
+    // this.initWindowEvent() // 横竖屏切换，先不注册，监听事件有问题
   }
 
   init() {
@@ -44,7 +44,7 @@ struct Index {
     this.isScreenVertical = getContext().resourceManager.getConfigurationSync().direction  === resourceManager.Direction.DIRECTION_VERTICAL
     window.getLastWindow(getContext(this)).then(window => {
       window.on("windowSizeChange", size => {
-        Logger.info("windowSizeChange", size.width + ":" + size.height)
+        Logger.info("index windowSizeChange", size.width + ":" + size.height)
         if (size.width > size.height) { // 横屏
           this.isScreenVertical = false
         } else {

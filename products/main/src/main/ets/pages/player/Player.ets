@@ -1,6 +1,6 @@
 import { media } from '@kit.MediaKit';
 import { BusinessError } from '@kit.BasicServicesKit';
-import { router, window } from '@kit.ArkUI';
+import { mediaquery, router, window } from '@kit.ArkUI';
 import { ScreenUtil } from '../../utils/ScreenUtil';
 import { ScreenWidthHeightData } from '../../viewmodel/common/ScreenWidthHeightData';
 import UiUtils from '../../utils/UiUtil';
@@ -12,6 +12,12 @@ import { PlayUrlParams } from '../../viewmodel/media/PlayUrlParams';
 import { Item } from '../../viewmodel/home/ResumesResponse';
 import { Logger } from '@ohos/common';
 import StringUtil from '../../utils/StringUtil';
+import { ShowsEpisodesRequest } from '../../viewmodel/request/ShowsEpisodesRequest';
+import { EpisodesResponse } from '../../viewmodel/response/EpisodesResponse';
+import to from '../../utils/to';
+import { EpisodesRequest } from '../../viewmodel/request/EpisodesRequest';
+import { EpisodeDetailResponse } from '../../viewmodel/response/EpisodeDetailResponse';
+import { common } from '@kit.AbilityKit';
 
 // 横竖屏
 enum ScreenMode {
@@ -19,17 +25,26 @@ enum ScreenMode {
   Landscape
 }
 
-@Entry
+@Builder
+export function PlayerBuilder(name: string, param: Object) {
+  Player({ param: param as Record<string, Object> })
+}
+
 @Component
 struct Player {
+  param: Record<string, Object> = {}
+  @Consume('navPathStack') navPathStack: NavPathStack;
   xComController: XComponentController = new XComponentController()
+  listener: mediaquery.MediaQueryListener | undefined = undefined
   private surfaceID: string = ''; // surfaceID用于播放画面显示，具体的值需要通过Xcomponent接口获取，相关文档链接见上面Xcomponent创建方法
   avPlayer: media.AVPlayer | undefined = undefined
-  routerParams: Record<string, Object> = router.getParams() as Record<string, Object>; // 获取传递过来的参数对象
-  // @Prop mediaUrl: string = 'http://101.43.3.128:18888/files/thedouble05.mp4';
-  @State mediaUrl: string | undefined = undefined;
-  @State itemId: string = this.routerParams['itemId'] as string
-  @State resumeInfo: Item | undefined = this.routerParams['resumeInfo'] as Item
+  @State mediaUrl: string | undefined = undefined
+  @State itemId: string | undefined = undefined
+  @State seasonId: string | undefined = undefined
+  @State mEpisodesInfo: EpisodesResponse | undefined = undefined // 各集数的信息
+  @State mEpisodeDetail: EpisodeDetailResponse | undefined = undefined
+  @State mCurrentEpisodeInfo: Item | undefined = undefined // 各集数的信息
+  @State mCurrentIndex: number = 0
   // 播放信息
   @State playbackInfo: PlaybackResponse | undefined = undefined
   // 是否展示控制器面板
@@ -41,23 +56,19 @@ struct Player {
   @State videoDuring: number = 0; // 视频时长 毫秒
   @State playedDuring: number = 0; // 已播放时长
   seekOverPlay: boolean = false // seek完成后，开始播放
-  @State @Watch("changeScreenMode") screenMode: ScreenMode = ScreenMode.Portrait // 横竖屏
+  @State screenMode: ScreenMode = ScreenMode.Portrait // 横竖屏
   controlPanelShowEventId: number | undefined = undefined
   @State @Watch("changeSpeed") speed: string = '1x';
   videoWidth: number = 0
   videoHeight: number = 0
-  @State @Watch("autoFixVideoSize") windowWidth: number = 0
+  @State windowWidth: number = 0
   windowHeight: number = 0
+  mWindow: window.Window | undefined = undefined
 
-  // @Prop mediaUrl: string = 'http://home.881023.top:5244/d/quark_0265/%E6%9D%A5%E8%87%AA%EF%BC%9A%E5%88%86%E4%BA%AB/%E6%98%AF%E5%81%B6%E7%84%B6%E5%90%97/E01.mkv?sign=MRpQy-BkPBUGd4UpzXy5v_CeYGIQv7MXrk4ivCxA4wo=:0';
   aboutToAppear(): void {
     this.initWindowEvent()
-    this.changeScreenMode();
-    if (this.itemId) {
-      this.getPlaybackInfo()
-    } else {
-      UiUtils.toast("缺失itemId")
-    }
+    this.setOrientation(window.Orientation.USER_ROTATION_LANDSCAPE);
+    this.init()
   }
 
   aboutToDisappear(): void {
@@ -66,16 +77,97 @@ struct Player {
     if (this.avPlayer) {
       this.avPlayer.release()
     }
+    this.mWindow?.setWindowLayoutFullScreen(false)
     UiUtils.changeOrientation(getContext(this), false, window.Orientation.UNSPECIFIED)
   }
 
   initWindowEvent() {
-    window.getLastWindow(getContext(this)).then(window => {
-      window.on("windowSizeChange", size => {
-        this.windowWidth = size.width
-        this.windowHeight = size.height
-      })
+    let context = getContext(this) as common.UIAbilityContext;
+    let win = context.windowStage.getMainWindowSync();
+    this.mWindow = win
+    this.mWindow?.setWindowLayoutFullScreen(true)
+    this.mWindow?.on("windowSizeChange", size => {
+      this.windowWidth = size.width
+      this.windowHeight = size.height
+      if (this.windowWidth > this.windowHeight) {
+        this.screenMode = ScreenMode.Landscape
+      } else {
+        this.screenMode = ScreenMode.Portrait
+      }
+      this.autoFixVideoSize()
     })
+  }
+
+  onPortrait(mediaQueryResult: mediaquery.MediaQueryResult) {
+    if (mediaQueryResult.matches) {
+      Logger.info("mediaQueryResult.matches", "横屏")
+      // do something here
+    } else {
+      // do something here
+      Logger.info("mediaQueryResult.matches", "竖屏")
+    }
+  }
+
+  // 设置窗口方向
+  setOrientation(orientation: number) {
+    this.mWindow?.setPreferredOrientation(orientation).then((data) => {
+      console.log('setWindowOrientation: ' + orientation + ' Succeeded. Data: ' + JSON.stringify(data));
+    }).catch((err: string) => {
+      console.log('setWindowOrientation: Failed. Cause: ' + JSON.stringify(err));
+    });
+  }
+
+  async init() {
+    this.itemId = this.param['itemId'] as string
+    const data = await to(this.doGetCurrentEpDetail()).finally(() => {
+    })
+    if (data.error !== null) {
+      UiUtils.toast("获取当前集数详情失败")
+      return
+    }
+    this.mEpisodeDetail = data.result as EpisodeDetailResponse
+    this.seasonId = this.mEpisodeDetail?.SeasonId
+    const data2 = await to(this.doGetShowsEpisodes()).finally(() => {
+    })
+    if (data2.error !== null) {
+      UiUtils.toast("获取剧集集数失败")
+      return
+    }
+    this.mEpisodesInfo = data2.result as EpisodesResponse
+    this.mCurrentEpisodeInfo = this.mEpisodesInfo?.Items?.find(ele => ele.Id === this.itemId) as Item
+    if (this.mCurrentEpisodeInfo) {
+      this.getPlaybackInfo()
+    }
+  }
+
+  // 获取集数信息
+  async doGetShowsEpisodes() {
+    const params: ShowsEpisodesRequest = {
+      ItemId: this.itemId || '',
+      UserId: Common.getUserId(),
+      SeasonId: this.seasonId || '',
+      EnableUserData: 'true'
+    }
+    const response: ResponseResult = await MediaRequest.getShowsEpisodes(params)
+    if (response.errorCode !== 0) {
+      UiUtils.toast("获取剧集集数失败")
+      return
+    }
+    return response?.data as EpisodesResponse
+  }
+
+  // 获取当前集数详情
+  async doGetCurrentEpDetail() {
+    const params: EpisodesRequest = {
+      userId: Common.getUserId(),
+      itemId: this.itemId || ''
+    }
+    const response: ResponseResult = await MediaRequest.getEpisodeDetail(params)
+    if (response.errorCode !== 0) {
+      UiUtils.toast("获取当前集数详情失败")
+      return Error("获取当前集数详情失败")
+    }
+    return response?.data as EpisodeDetailResponse
   }
 
   destroyWindowEvent() {
@@ -94,8 +186,8 @@ struct Player {
       this.avPlayer?.prepare()
     } else if (this.playerState === 'prepared') {
       // 如果有resume数据，需要进行seek
-      if (this.resumeInfo) {
-        const userData = this.resumeInfo?.UserData
+      if (this.mCurrentEpisodeInfo) {
+        const userData = this.mCurrentEpisodeInfo?.UserData
         if (userData.PlayedPercentage && userData.PlayedPercentage > 0) { // 存在播放进度
           this.videoDuring = this.avPlayer?.duration || 0; // 视频时长，毫秒
           const currentPositionPercent = userData.PlayedPercentage
@@ -110,7 +202,7 @@ struct Player {
   }
 
   async getPlaybackInfo() {
-    const response: ResponseResult = await MediaRequest.getPlaybackInfo(this.itemId)
+    const response: ResponseResult = await MediaRequest.getPlaybackInfo(this.itemId || '')
     if (response.errorCode !== 0) {
       UiUtils.toast("获取播放信息失败")
       return
@@ -138,9 +230,9 @@ struct Player {
   // 横竖屏转换
   changeScreenMode() {
     if (this.screenMode === ScreenMode.Portrait) {
-      UiUtils.changeOrientation(getContext(this), true, window.Orientation.LANDSCAPE)
+      this.setOrientation(window.Orientation.USER_ROTATION_LANDSCAPE);
     } else if (this.screenMode === ScreenMode.Landscape) {
-      UiUtils.changeOrientation(getContext(this), true, window.Orientation.PORTRAIT)
+      this.setOrientation(window.Orientation.USER_ROTATION_PORTRAIT);
     }
   }
 
@@ -157,7 +249,7 @@ struct Player {
         case '2x':
           this.avPlayer.setSpeed(media.PlaybackSpeed.SPEED_FORWARD_2_00_X)
           break
-        default :
+        default:
           this.avPlayer.setSpeed(media.PlaybackSpeed.SPEED_FORWARD_1_00_X)
           break
       }
@@ -203,8 +295,7 @@ struct Player {
       displayWidth = screenWidth;
       displayHeight = screenWidth / videoAspectRatio;
     }
-    console.log(screenWidth + '', screenHeight + '', videoWidth + '', videoHeight + '', displayWidth + '',
-      displayHeight + '')
+    Logger.info("=========== autoFixVideoSize", screenWidth + ' ' + screenHeight + ' ' + videoWidth + ' ' + videoHeight + ' ' + displayWidth + " " + displayHeight)
     this.xComController.setXComponentSurfaceRect({ surfaceWidth: displayWidth, surfaceHeight: displayHeight });
   }
 
@@ -233,12 +324,11 @@ struct Player {
     // error回调监听函数,当avPlayer在操作过程中出现错误时调用reset接口触发重置流程
     avPlayer.on('error', (err: BusinessError) => {
       console.error(`Invoke avPlayer failed, code is ${err.code}, message is ${err.message}`);
+      UiUtils.toast(`视频播放失败:ode is ${err.code}, message is ${err.message}`)
       avPlayer.reset(); // 调用reset重置资源，触发idle状态
     })
     avPlayer.on('videoSizeChange', (width: number, height: number) => {
       Logger.info("videoSizeChange", width + '', height + '')
-      this.videoWidth = width
-      this.videoHeight = height
       // 获取当前屏幕尺寸
       const whData = ScreenUtil.getScreenSize() as ScreenWidthHeightData
       if (whData.error) {
@@ -448,11 +538,7 @@ struct Player {
               Image($r('app.media.ic_screen_switch'))
                 .controlRightImageStyle()
                 .onClick(() => {
-                  if (this.screenMode === ScreenMode.Portrait) {
-                    this.screenMode = ScreenMode.Landscape
-                  } else {
-                    this.screenMode = ScreenMode.Portrait
-                  }
+                  this.changeScreenMode()
                 })
             }
             .alignItems(VerticalAlign.Center)
@@ -498,27 +584,36 @@ struct Player {
   }
 
   build() {
-    Stack() {
-      XComponent({
-        id: 'videoXComponent',
-        type: 'surface',
-        controller: this.xComController
-      })
-        .onLoad(async () => {
-          this.xComController.setXComponentSurfaceRect({ surfaceWidth: 0, surfaceHeight: 0 }); // 设置的长宽不是最终的
-          this.surfaceID = this.xComController.getXComponentSurfaceId()
+    NavDestination() {
+      Stack() {
+        XComponent({
+          id: 'videoXComponent',
+          type: 'surface',
+          controller: this.xComController
         })
-        .onClick(() => {
-          Logger.info("click player");
-          this.showAndRefreshControlPanel()
-        })
-      if (this.showControlPanel) {
-        this.controlPanelView()
+          .onLoad(async () => {
+            this.xComController.setXComponentSurfaceRect({ surfaceWidth: 0, surfaceHeight: 0 }); // 设置的长宽不是最终的
+            this.surfaceID = this.xComController.getXComponentSurfaceId()
+          })
+          .onClick(() => {
+            Logger.info("click player");
+            this.showAndRefreshControlPanel()
+          })
+        if (this.showControlPanel) {
+          this.controlPanelView()
+        }
       }
-    }
-    .width("100%")
-    .height("100%")
-    .backgroundColor($r('app.color.background_dark'))
+      .width("100%")
+      .height("100%")
+      .backgroundColor($r('app.color.background_dark'))
+    }.hideTitleBar(true)
+    .onWillAppear(() => {
+      this.listener = mediaquery.matchMediaSync('(orientation: landscape)'); // 监听横屏事件
+      this.listener?.on('change', this.onPortrait) // 注册回调
+    })
+    .onWillDisappear(() => {
+      this.listener?.off('change', this.onPortrait) // 取消注册回调
+    })
   }
 }
 

@@ -20,6 +20,7 @@ import DeviceUtil from '../../../utils/DeviceUtil';
 import { CommonStyles } from '../../../styles/CommonStyles';
 import { NextUpRequest } from '../../../viewmodel/request/NextUpRequest';
 import { NextUpResponse } from '../../../viewmodel/response/NextUpResponse';
+import to from '../../../utils/to';
 
 interface DoGetCurrentEpDetailParams {
   forceRefreshSeries: boolean,
@@ -37,14 +38,14 @@ export struct EmbyEpisodeDetail {
   @Consume('navPathStack') navPathStack: NavPathStack;
   curve = curves.interpolatingSpring(10, 1, 228, 30) //创建一个阶梯曲线
   param: Record<string, Object> = {}
-  @State itemId: string | undefined = undefined
-  @State seasonId: string | undefined = undefined
-  @State seriesId: string | undefined = undefined
+  @State itemId: string | undefined = undefined // 当前具体剧集Id
+  @State seasonId: string | undefined = undefined // 当前季数Id
+  @State seriesId: string | undefined = undefined // 当前剧集Id
   @State from: string = 'resume' // 从哪里来到这个页面 resume继续播放 normal整部
   @State mEpisodeDetail: EpisodeDetailResponse | undefined = undefined // 当前集数详情
   @State mSeriesDetail: EpisodeDetailResponse | undefined = undefined // 当前整个剧集详情
-  @State mEpisodesInfo: EpisodesResponse | undefined = undefined
-  @State mPlaybackInfo: PlaybackResponse | undefined = undefined
+  @State mEpisodesInfo: EpisodesResponse | undefined = undefined // 当前剧集的所有集数
+  @State mPlaybackInfo: PlaybackResponse | undefined = undefined // 当前剧集的播放信息
   @State videoDuring: number = 0; // 视频时长 毫秒
   @State playedDuring: number = 0; // 已播放时长
   @State showDetailContent: boolean = false; // 是否显示详情内容
@@ -55,6 +56,14 @@ export struct EmbyEpisodeDetail {
 
   aboutToAppear(): void {
     UiUtils.changeOrientation(getContext(this), true, window.Orientation.UNSPECIFIED)
+    this.init()
+  }
+
+  aboutToDisappear(): void {
+    UiUtils.changeOrientation(getContext(this), false, window.Orientation.UNSPECIFIED)
+  }
+
+  async init() {
     this.from = this.param['from'] as string || 'normal'
     if (this.from === 'resume') {
       this.itemId = this.param['itemId'] as string
@@ -63,12 +72,16 @@ export struct EmbyEpisodeDetail {
     } else if (this.from === 'normal') {
       this.seriesId = this.param['itemId'] as string
       // 先获取NextUp
-      this.doGetNextUp()
+      const result = await to(this.doGetNextUp()).finally(() => {});
+      if (result.error != null) {
+        return
+      }
+      const nextUpResponse = result.result as NextUpResponse
+      if (nextUpResponse?.Items?.length > 0) {
+        this.itemId = nextUpResponse.Items[0].Id
+        this.doGetCurrentEpDetail()
+      }
     }
-  }
-
-  aboutToDisappear(): void {
-    UiUtils.changeOrientation(getContext(this), false, window.Orientation.UNSPECIFIED)
   }
 
   // 获取集数信息
@@ -171,13 +184,10 @@ export struct EmbyEpisodeDetail {
     const response: ResponseResult = await MediaRequest.getNextUp(params)
     if (response.errorCode !== 0) {
       UiUtils.toast("获取NextUp失败")
-      return
+      return Error('获取NextUp失败')
     }
     const nextUpResponse = response.data as NextUpResponse
-    if (nextUpResponse?.Items?.length > 0) {
-      this.itemId = nextUpResponse.Items[0].Id
-      this.doGetCurrentEpDetail()
-    }
+    return nextUpResponse
   }
 
   // 跟踪当前选中集数变化
@@ -202,6 +212,14 @@ export struct EmbyEpisodeDetail {
       yOffset: 0,
       animation: { duration: 1000, curve: this.curve }
     })
+  }
+
+  // 去播放影片
+  gotoPlay() {
+    const params: Record<string, Object> = {
+      "itemId": this.itemId || '',
+    }
+    this.navPathStack?.pushPathByName('Player', params)
   }
 
   // 头部布局
@@ -375,7 +393,7 @@ export struct EmbyEpisodeDetail {
       // 简介
       this.Detail()
 
-      // 第几季
+      // 季
       this.Season()
 
       // 剧集列表
@@ -624,7 +642,7 @@ export struct EmbyEpisodeDetail {
       .buttonStyle(ButtonStyleMode.EMPHASIZED)
       .borderRadius("8vp")
       .onClick(() => {
-        UiUtils.toast('播放')
+        this.gotoPlay()
       })
 
       Row() {

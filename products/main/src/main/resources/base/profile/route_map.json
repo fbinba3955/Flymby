@@ -5,7 +5,15 @@
       "pageSourceFile": "src/main/ets/pages/home/media/EmbyEpisodeDetail.ets",
       "buildFunction": "EmbyEpisodeDetailBuilder",
       "data": {
-        "description": "this is EmbyEpisodeDetail"
+        "description": "EmbyEpisodeDetail"
+      }
+    },
+    {
+      "name": "Player",
+      "pageSourceFile": "src/main/ets/pages/player/Player.ets",
+      "buildFunction": "PlayerBuilder",
+      "data": {
+        "description": "Player"
       }
     }
   ]
