@@ -21,6 +21,7 @@ import { CommonStyles } from '../../../styles/CommonStyles';
 import { NextUpRequest } from '../../../viewmodel/request/NextUpRequest';
 import { NextUpResponse } from '../../../viewmodel/response/NextUpResponse';
 import to from '../../../utils/to';
+import { common } from '@kit.AbilityKit';
 
 interface DoGetCurrentEpDetailParams {
   forceRefreshSeries: boolean,
@@ -53,15 +54,7 @@ export struct EmbyEpisodeDetail {
   episodeScroller: Scroller = new Scroller()
   @State @Watch('changeCurrentEpisodeIndex') mCurrentEpisodeIndex: number = 0
   @State mCurrentVideoType: string = ''; // video类
-
-  aboutToAppear(): void {
-    UiUtils.changeOrientation(getContext(this), true, window.Orientation.UNSPECIFIED)
-    this.init()
-  }
-
-  aboutToDisappear(): void {
-    UiUtils.changeOrientation(getContext(this), false, window.Orientation.UNSPECIFIED)
-  }
+  mWindow: window.Window | undefined = undefined
 
   async init() {
     this.from = this.param['from'] as string || 'normal'
@@ -928,6 +921,25 @@ export struct EmbyEpisodeDetail {
       .height("100%")
     }
     .hideTitleBar(true)
+    .onWillAppear(() => {
+      let context = getContext(this) as common.UIAbilityContext
+      this.mWindow = context.windowStage.getMainWindowSync()
+    })
+    .onAppear(() => {
+      this.init()
+    })
+    .onShown(() => {
+      this.mWindow?.setWindowLayoutFullScreen(false)
+      this.mWindow?.setPreferredOrientation(window.Orientation.UNSPECIFIED)
+      this.mWindow?.setSpecificSystemBarEnabled("navigationIndicator", true)
+      this.mWindow?.setSpecificSystemBarEnabled("status", false)
+    })
+    .onDisAppear(() => {
+      this.mWindow?.setWindowLayoutFullScreen(false)
+      this.mWindow?.setPreferredOrientation(window.Orientation.UNSPECIFIED)
+      this.mWindow?.setSpecificSystemBarEnabled("navigationIndicator", true)
+      this.mWindow?.setSpecificSystemBarEnabled("status", true)
+    })
   }
 }
 

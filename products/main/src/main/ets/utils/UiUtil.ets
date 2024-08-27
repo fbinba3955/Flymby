@@ -39,6 +39,15 @@ const changeOrientation = (context: Context, isFullScreen: boolean, orientation:
   });
 }
 
+// 设置窗口方向
+const setOrientation = (window: window.Window, orientation: number) => {
+  window?.setPreferredOrientation(orientation).then((data) => {
+    console.log('setWindowOrientation: ' + orientation + ' Succeeded. Data: ' + JSON.stringify(data));
+  }).catch((err: string) => {
+    console.log('setWindowOrientation: Failed. Cause: ' + JSON.stringify(err));
+  });
+}
+
 
 const UiUtils: UiUtilsInterface = {
   toast: toast,

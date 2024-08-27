@@ -8,6 +8,7 @@ import Home from './home/fragment/Home'
 import { Logger } from '@ohos/common'
 import { resourceManager } from '@kit.LocalizationKit'
 import DeviceUtil from '../utils/DeviceUtil'
+import { common } from '@kit.AbilityKit'
 
 interface tabItem {
   value: string,
@@ -29,6 +30,14 @@ struct Index {
   aboutToAppear(): void {
     this.init()
     // this.initWindowEvent() // 横竖屏切换，先不注册，监听事件有问题
+  }
+
+  onPageShow(): void {
+    Logger.info("Index onPageShow", "onPageShow")
+    let context = getContext(this) as common.UIAbilityContext
+    let mWindow = context.windowStage.getMainWindowSync()
+    mWindow.setWindowLayoutFullScreen(false)
+    mWindow.setPreferredOrientation(window.Orientation.UNSPECIFIED)
   }
 
   init() {

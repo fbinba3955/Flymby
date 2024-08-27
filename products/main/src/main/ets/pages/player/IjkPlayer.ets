@@ -43,12 +43,6 @@ let PROGRESS_MAX_VALUE: number = 100;
 //单例模式
 let mIjkMediaPlayer = IjkMediaPlayer.getInstance();
 
-// 横竖屏
-enum ScreenMode {
-  Portrait,
-  Landscape
-}
-
 @Builder
 export function IjkPlayerBuilder(name: string, param: Object) {
   IjkPlayer({ param: param as Record<string, Object> })
@@ -76,7 +70,7 @@ export struct IjkPlayer {
   // 是否展示控制器面板
   @State showControlPanel: boolean = false
   seekOverPlay: boolean = false // seek完成后，开始播放
-  @State screenMode: ScreenMode = ScreenMode.Portrait // 横竖屏
+  @State screenMode: window.Orientation = window.Orientation.USER_ROTATION_LANDSCAPE // 横竖屏,默认横屏
   controlPanelShowEventId: number | undefined = undefined
   @State @Watch("changeSpeed") speed: string = '1f';
   videoWidth: number = 0
@@ -100,7 +94,6 @@ export struct IjkPlayer {
 
   aboutToAppear(): void {
     this.initWindowEvent()
-    this.setOrientation(window.Orientation.USER_ROTATION_LANDSCAPE);
     this.init()
   }
 
@@ -113,8 +106,6 @@ export struct IjkPlayer {
     if (this.playerType === 'ijkPlayer') {
       this.stop()
     }
-    this.mWindow?.setWindowLayoutFullScreen(false)
-    UiUtils.changeOrientation(getContext(this), false, window.Orientation.UNSPECIFIED)
   }
 
   initWindowEvent() {
@@ -126,9 +117,9 @@ export struct IjkPlayer {
       this.windowWidth = size.width
       this.windowHeight = size.height
       if (this.windowWidth > this.windowHeight) {
-        this.screenMode = ScreenMode.Landscape
+        this.screenMode = window.Orientation.USER_ROTATION_LANDSCAPE
       } else {
-        this.screenMode = ScreenMode.Portrait
+        this.screenMode = window.Orientation.USER_ROTATION_PORTRAIT
       }
       this.autoFixVideoSize()
     })
@@ -232,9 +223,9 @@ export struct IjkPlayer {
 
   // 横竖屏转换
   changeScreenMode() {
-    if (this.screenMode === ScreenMode.Portrait) {
-      this.setOrientation(window.Orientation.USER_ROTATION_LANDSCAPE);
-    } else if (this.screenMode === ScreenMode.Landscape) {
+    if (this.screenMode === window.Orientation.USER_ROTATION_LANDSCAPE) {
+      this.setOrientation(window.Orientation.USER_ROTATION_PORTRAIT);
+    } else if (this.screenMode === window.Orientation.USER_ROTATION_PORTRAIT) {
       this.setOrientation(window.Orientation.USER_ROTATION_PORTRAIT);
     }
   }
@@ -627,6 +618,9 @@ export struct IjkPlayer {
       .height("100%")
       .backgroundColor($r('app.color.background_dark'))
     }.hideTitleBar(true)
+    .onShown(() => {
+      this.setOrientation(this.screenMode);
+    })
     .onWillAppear(() => {
     })
     .onWillDisappear(() => {
