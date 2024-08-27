@@ -101,6 +101,19 @@ export default class StringUtil {
     }
   }
 
+  // 格式化网速
+  static formatSpeed(speed: number): string {
+    if (speed < 1024) {
+      return speed + 'B/s'
+    } else if (speed < 1024 * 1024) {
+      return (speed / 1024).toFixed(2) + 'KB/s'
+    } else if (speed < 1024 * 1024 * 1024) {
+      return (speed / 1024 / 1024).toFixed(2) + 'MB/s'
+    } else {
+      return (speed / 1024 / 1024 / 1024).toFixed(2) + 'GB/s'
+    }
+  }
+
   // 计算影片时长，展示为几天几小时几分几秒
   static formatTime(time: number): string {
     // 将RunTimeTicks转换为秒
@@ -138,15 +151,4 @@ export default class StringUtil {
     return result;
   }
 
-  static formatFileSize = (sizeInBytes: number): string => {
-    if (sizeInBytes >= 1_073_741_824) { // 1 GB = 1024^3 bytes
-      return (sizeInBytes / 1_073_741_824).toFixed(2) + 'G';
-    } else if (sizeInBytes >= 1_048_576) { // 1 MB = 1024^2 bytes
-      return (sizeInBytes / 1_048_576).toFixed(2) + 'M';
-    } else if (sizeInBytes >= 1024) { // 1 KB = 1024^1 bytes
-      return (sizeInBytes / 1024).toFixed(2) + 'k';
-    } else {
-      return sizeInBytes + 'B';
-    }
-  };
 }

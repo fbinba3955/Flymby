@@ -8,7 +8,7 @@ import Home from './home/fragment/Home'
 import { Logger } from '@ohos/common'
 import { resourceManager } from '@kit.LocalizationKit'
 import DeviceUtil from '../utils/DeviceUtil'
-import { common } from '@kit.AbilityKit'
+import { bundleManager, common } from '@kit.AbilityKit'
 
 interface tabItem {
   value: string,
@@ -20,6 +20,7 @@ interface tabItem {
 struct Index {
 
   @Provide('navPathStack') navPathStack:NavPathStack = new NavPathStack();
+  @Provide('bundleInfo') bundleInfo: bundleManager.BundleInfo | undefined = undefined
 
   @State currentIndex: number = 0
   @State isScreenVertical: boolean = true; // 竖屏
@@ -42,6 +43,7 @@ struct Index {
 
   init() {
     DeviceUtil.getWindowCutoutAvoidArea(getContext(this))
+    this.bundleInfo = bundleManager.getBundleInfoForSelfSync(bundleManager.BundleFlag.GET_BUNDLE_INFO_WITH_APPLICATION)
   }
 
   changeTabIndex: (tabIndex: number) => void =

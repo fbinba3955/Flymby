@@ -1,8 +1,5 @@
 import { media } from '@kit.MediaKit';
-import { BusinessError } from '@kit.BasicServicesKit';
 import { mediaquery, router, window } from '@kit.ArkUI';
-import { ScreenUtil } from '../../utils/ScreenUtil';
-import { ScreenWidthHeightData } from '../../viewmodel/common/ScreenWidthHeightData';
 import UiUtils from '../../utils/UiUtil';
 import { MediaSource, PlaybackResponse } from '../../viewmodel/media/PlaybackResponse';
 import ResponseResult from '../../api/ResponseResult';
@@ -17,7 +14,8 @@ import { EpisodesResponse } from '../../viewmodel/response/EpisodesResponse';
 import to from '../../utils/to';
 import { EpisodesRequest } from '../../viewmodel/request/EpisodesRequest';
 import { EpisodeDetailResponse } from '../../viewmodel/response/EpisodeDetailResponse';
-import { common } from '@kit.AbilityKit';
+import { bundleManager, common } from '@kit.AbilityKit';
+import { statistics } from '@kit.NetworkKit';
 import {
   IjkMediaPlayer,
   LogUtils,
@@ -29,6 +27,8 @@ import {
   OnSeekCompleteListener,
   OnVideoSizeChangedListener
 } from '@ohos/ijkplayer';
+import LoadingDialogView from '../../view/Dialog/LoadingDialogView';
+import { BusinessError } from '@kit.BasicServicesKit';
 
 enum PlayStatus {
   INIT,
@@ -51,9 +51,10 @@ export function IjkPlayerBuilder(name: string, param: Object) {
 @Component
 export struct IjkPlayer {
   param: Record<string, Object> = {}
-  @Consume('navPathStack') navPathStack: NavPathStack;
+  @Consume('navPathStack') navPathStack: NavPathStack
+  @Consume('bundleInfo') bundleInfo: bundleManager.BundleInfo
   @State playerType: string = 'ijkPlayer' // 播放器类型 avPlayer ijkPlayer
-  @State mContext: object | undefined = undefined;
+  @State mContext: object | undefined = undefined
   xComController: XComponentController = new XComponentController()
   listener: mediaquery.MediaQueryListener | undefined = undefined
   private surfaceID: string = ''; // surfaceID用于播放画面显示，具体的值需要通过Xcomponent接口获取，相关文档链接见上面Xcomponent创建方法
@@ -91,6 +92,16 @@ export struct IjkPlayer {
   @State oldSeconds: number = 0;
   @State isSeekTo: boolean = false;
   @State isCurrentTime: boolean = false;
+  // 网速
+  @State currentNetDxSpeed: string = '0KB/s';
+  // 前一次的流量
+  lastRxBytes: number = -1;
+  isWatchSpeed: boolean = false
+  loadingController: CustomDialogController = new CustomDialogController({
+    builder: LoadingDialogView({loadingText: this.currentNetDxSpeed}),
+    autoCancel: true,
+    customStyle: true,
+  })
 
   aboutToAppear(): void {
     this.initWindowEvent()
@@ -98,6 +109,7 @@ export struct IjkPlayer {
   }
 
   aboutToDisappear(): void {
+    this.hideLoadingWithSpeed()
     this.destroyWindowEvent()
     // 销毁播放器
     if (this.avPlayer) {
@@ -106,6 +118,37 @@ export struct IjkPlayer {
     if (this.playerType === 'ijkPlayer') {
       this.stop()
     }
+  }
+
+  showLoadingWithSpeed() {
+    this.loadingController.open()
+    this.isWatchSpeed = true
+    this.startWatchSpeed()
+  }
+
+  hideLoadingWithSpeed() {
+    this.isWatchSpeed = false
+    this.loadingController.close()
+  }
+
+  // 开始监控网速
+  async startWatchSpeed() {
+    if (!this.isWatchSpeed) {
+      return
+    }
+    Logger.info("this.bundleInfo?.appInfo?.uid", this.bundleInfo?.appInfo?.uid + "")
+    statistics.getAllRxBytes((error: BusinessError, stats: number) => {
+      Logger.info("startWatchSpeed", "getUidRxBytes stats:" + stats + " error:" + error.code)
+      if (!error) {
+        if (this.lastRxBytes >= 0) {
+          this.speed = StringUtil.formatSpeed(stats - this.lastRxBytes)
+        }
+        this.lastRxBytes = stats
+      }
+    })
+    setTimeout(() => {
+      this.startWatchSpeed()
+    }, 1000)
   }
 
   initWindowEvent() {
@@ -405,6 +448,7 @@ export struct IjkPlayer {
         LogUtils.getInstance().LOGI("setOnPreparedListener-->go");
         // 准备完成，获取视频总时长
         that.totalTime = mIjkMediaPlayer.getDuration();
+        that.hideLoadingWithSpeed()
       }
     }
     mIjkMediaPlayer.setOnPreparedListener(mOnPreparedListener);
@@ -451,6 +495,7 @@ export struct IjkPlayer {
 
     mIjkMediaPlayer.setMessageListener();
 
+    this.showLoadingWithSpeed()
     mIjkMediaPlayer.prepareAsync();
 
     mIjkMediaPlayer.start();
