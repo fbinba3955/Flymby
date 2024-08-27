@@ -2,7 +2,8 @@
   "modelVersion": "5.0.0",
   "description": "Please describe the basic information.",
   "dependencies": {
-    "@ohos/pulltorefresh": "^2.0.6"
+    "@ohos/pulltorefresh": "^2.0.6",
+    "@ohos/ijkplayer": "^2.0.4"
   },
   "devDependencies": {
     "@ohos/hypium": "1.0.18",

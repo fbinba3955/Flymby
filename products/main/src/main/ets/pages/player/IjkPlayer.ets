@@ -1,0 +1,659 @@
+import { media } from '@kit.MediaKit';
+import { BusinessError } from '@kit.BasicServicesKit';
+import { mediaquery, router, window } from '@kit.ArkUI';
+import { ScreenUtil } from '../../utils/ScreenUtil';
+import { ScreenWidthHeightData } from '../../viewmodel/common/ScreenWidthHeightData';
+import UiUtils from '../../utils/UiUtil';
+import { MediaSource, PlaybackResponse } from '../../viewmodel/media/PlaybackResponse';
+import ResponseResult from '../../api/ResponseResult';
+import { MediaRequest } from '../../api/emby/MediaRequest';
+import { Common } from '../../api/Common';
+import { PlayUrlParams } from '../../viewmodel/media/PlayUrlParams';
+import { Item } from '../../viewmodel/home/ResumesResponse';
+import { Logger } from '@ohos/common';
+import StringUtil from '../../utils/StringUtil';
+import { ShowsEpisodesRequest } from '../../viewmodel/request/ShowsEpisodesRequest';
+import { EpisodesResponse } from '../../viewmodel/response/EpisodesResponse';
+import to from '../../utils/to';
+import { EpisodesRequest } from '../../viewmodel/request/EpisodesRequest';
+import { EpisodeDetailResponse } from '../../viewmodel/response/EpisodeDetailResponse';
+import { common } from '@kit.AbilityKit';
+import {
+  IjkMediaPlayer,
+  LogUtils,
+  OnBufferingUpdateListener,
+  OnCompletionListener,
+  OnErrorListener,
+  OnInfoListener,
+  OnPreparedListener,
+  OnSeekCompleteListener,
+  OnVideoSizeChangedListener
+} from '@ohos/ijkplayer';
+
+enum PlayStatus {
+  INIT,
+  PLAY,
+  PAUSE,
+  DONE
+}
+
+let updateProgressTimer: number = 0;
+let PROGRESS_MAX_VALUE: number = 100;
+
+//单例模式
+let mIjkMediaPlayer = IjkMediaPlayer.getInstance();
+
+// 横竖屏
+enum ScreenMode {
+  Portrait,
+  Landscape
+}
+
+@Builder
+export function IjkPlayerBuilder(name: string, param: Object) {
+  IjkPlayer({ param: param as Record<string, Object> })
+}
+
+@Component
+export struct IjkPlayer {
+  param: Record<string, Object> = {}
+  @Consume('navPathStack') navPathStack: NavPathStack;
+  @State playerType: string = 'ijkPlayer' // 播放器类型 avPlayer ijkPlayer
+  @State mContext: object | undefined = undefined;
+  xComController: XComponentController = new XComponentController()
+  listener: mediaquery.MediaQueryListener | undefined = undefined
+  private surfaceID: string = ''; // surfaceID用于播放画面显示，具体的值需要通过Xcomponent接口获取，相关文档链接见上面Xcomponent创建方法
+  avPlayer: media.AVPlayer | undefined = undefined
+  @State mediaUrl: string | undefined = undefined
+  @State itemId: string | undefined = undefined
+  @State seasonId: string | undefined = undefined
+  @State mEpisodesInfo: EpisodesResponse | undefined = undefined // 各集数的信息
+  @State mEpisodeDetail: EpisodeDetailResponse | undefined = undefined
+  @State mCurrentEpisodeInfo: Item | undefined = undefined // 各集数的信息
+  @State mCurrentIndex: number = 0
+  // 播放信息
+  @State playbackInfo: PlaybackResponse | undefined = undefined
+  // 是否展示控制器面板
+  @State showControlPanel: boolean = false
+  seekOverPlay: boolean = false // seek完成后，开始播放
+  @State screenMode: ScreenMode = ScreenMode.Portrait // 横竖屏
+  controlPanelShowEventId: number | undefined = undefined
+  @State @Watch("changeSpeed") speed: string = '1f';
+  videoWidth: number = 0
+  videoHeight: number = 0
+  @State windowWidth: number = 0
+  windowHeight: number = 0
+  mWindow: window.Window | undefined = undefined
+  // ijk
+  @State CONTROL_PlayStatus: PlayStatus = PlayStatus.INIT;
+  @State mDestroyPage: boolean = false;
+  @State progressValue: number = 0;
+  @State currentTime: number = 0;
+  @State totalTime: number = 0;
+  @State slideEnable: boolean = false;
+  @State loadingVisible: Visibility = Visibility.None;
+  @State replayVisible: Visibility = Visibility.None;
+  @State aspRatio: number = 0.5;
+  @State oldSeconds: number = 0;
+  @State isSeekTo: boolean = false;
+  @State isCurrentTime: boolean = false;
+
+  aboutToAppear(): void {
+    this.initWindowEvent()
+    this.setOrientation(window.Orientation.USER_ROTATION_LANDSCAPE);
+    this.init()
+  }
+
+  aboutToDisappear(): void {
+    this.destroyWindowEvent()
+    // 销毁播放器
+    if (this.avPlayer) {
+      this.avPlayer.release()
+    }
+    if (this.playerType === 'ijkPlayer') {
+      this.stop()
+    }
+    this.mWindow?.setWindowLayoutFullScreen(false)
+    UiUtils.changeOrientation(getContext(this), false, window.Orientation.UNSPECIFIED)
+  }
+
+  initWindowEvent() {
+    let context = getContext(this) as common.UIAbilityContext;
+    let win = context.windowStage.getMainWindowSync();
+    this.mWindow = win
+    this.mWindow?.setWindowLayoutFullScreen(true)
+    this.mWindow?.on("windowSizeChange", size => {
+      this.windowWidth = size.width
+      this.windowHeight = size.height
+      if (this.windowWidth > this.windowHeight) {
+        this.screenMode = ScreenMode.Landscape
+      } else {
+        this.screenMode = ScreenMode.Portrait
+      }
+      this.autoFixVideoSize()
+    })
+  }
+
+  // 设置窗口方向
+  setOrientation(orientation: number) {
+    this.mWindow?.setPreferredOrientation(orientation).then((data) => {
+      console.log('setWindowOrientation: ' + orientation + ' Succeeded. Data: ' + JSON.stringify(data));
+    }).catch((err: string) => {
+      console.log('setWindowOrientation: Failed. Cause: ' + JSON.stringify(err));
+    });
+  }
+
+  async init() {
+    this.itemId = this.param['itemId'] as string
+    const data = await to(this.doGetCurrentEpDetail()).finally(() => {
+    })
+    if (data.error !== null) {
+      UiUtils.toast("获取当前集数详情失败")
+      return
+    }
+    this.mEpisodeDetail = data.result as EpisodeDetailResponse
+    this.seasonId = this.mEpisodeDetail?.SeasonId
+    const data2 = await to(this.doGetShowsEpisodes()).finally(() => {
+    })
+    if (data2.error !== null) {
+      UiUtils.toast("获取剧集集数失败")
+      return
+    }
+    this.mEpisodesInfo = data2.result as EpisodesResponse
+    this.mCurrentEpisodeInfo = this.mEpisodesInfo?.Items?.find(ele => ele.Id === this.itemId) as Item
+    if (this.mCurrentEpisodeInfo) {
+      this.getPlaybackInfo()
+    }
+  }
+
+  // 获取集数信息
+  async doGetShowsEpisodes() {
+    const params: ShowsEpisodesRequest = {
+      ItemId: this.itemId || '',
+      UserId: Common.getUserId(),
+      SeasonId: this.seasonId || '',
+      EnableUserData: 'true'
+    }
+    const response: ResponseResult = await MediaRequest.getShowsEpisodes(params)
+    if (response.errorCode !== 0) {
+      UiUtils.toast("获取剧集集数失败")
+      return
+    }
+    return response?.data as EpisodesResponse
+  }
+
+  // 获取当前集数详情
+  async doGetCurrentEpDetail() {
+    const params: EpisodesRequest = {
+      userId: Common.getUserId(),
+      itemId: this.itemId || ''
+    }
+    const response: ResponseResult = await MediaRequest.getEpisodeDetail(params)
+    if (response.errorCode !== 0) {
+      UiUtils.toast("获取当前集数详情失败")
+      return Error("获取当前集数详情失败")
+    }
+    return response?.data as EpisodeDetailResponse
+  }
+
+  // 获取播放信息
+  async getPlaybackInfo() {
+    const response: ResponseResult = await MediaRequest.getPlaybackInfo(this.itemId || '')
+    if (response.errorCode !== 0) {
+      UiUtils.toast("获取播放信息失败")
+      return
+    }
+    this.playbackInfo = response.data as PlaybackResponse
+    if (this.playbackInfo?.MediaSources?.length > 0) {
+      const firstMediaSource: MediaSource = this.playbackInfo.MediaSources[0]
+      const playUrlParam: PlayUrlParams = {
+        PlaySessionId: this.playbackInfo?.PlaySessionId,
+        api_key: Common.embyAccessToken,
+        MediaSourceId: firstMediaSource.Id,
+        ItemId: this.itemId,
+        DeviceId: Common.embyDeviceId,
+        Container: firstMediaSource.Container
+      }
+      this.mediaUrl = MediaRequest.getPlayUrl(playUrlParam)
+      console.log("============= getPlaybackInfo", this.playbackInfo, this.mediaUrl)
+      // this.setPlayUrl()
+      this.startPlayOrResumePlay()
+    } else {
+      UiUtils.toast("无可播放资源")
+      return
+    }
+  }
+
+  destroyWindowEvent() {
+    window.getLastWindow(getContext(this)).then(window => {
+      window.off("windowSizeChange")
+    })
+  }
+
+  // 横竖屏转换
+  changeScreenMode() {
+    if (this.screenMode === ScreenMode.Portrait) {
+      this.setOrientation(window.Orientation.USER_ROTATION_LANDSCAPE);
+    } else if (this.screenMode === ScreenMode.Landscape) {
+      this.setOrientation(window.Orientation.USER_ROTATION_PORTRAIT);
+    }
+  }
+
+  // 设置播放速度
+  changeSpeed() {
+    mIjkMediaPlayer.setSpeed(this.speed)
+  }
+
+  // 展示控制面板或者刷新控制面板
+  showAndRefreshControlPanel() {
+    Logger.info("showAndRefreshControlPanel");
+    // 如果倒计时器在执行中时再次点击，清理原有的倒计时器
+    if (this.controlPanelShowEventId) {
+      clearTimeout(this.controlPanelShowEventId)
+    }
+    this.showControlPanel = true
+    this.controlPanelShowEventId = setTimeout(() => {
+      this.showControlPanel = false
+      this.controlPanelShowEventId = undefined
+    }, 5000);
+  }
+
+  // 重新计算播放器宽高
+  autoFixVideoSize() {
+    // if (StringUtil.isNullStr(this.surfaceID)) {
+    //   return
+    // }
+    // 计算视频展示区域
+    const screenWidth = this.windowWidth
+    const screenHeight = this.windowHeight
+    const videoWidth = this.videoWidth
+    const videoHeight = this.videoHeight
+    // 计算视频的宽高比
+    const videoAspectRatio = videoWidth / videoHeight;
+
+    // 根据屏幕宽高比和视频宽高比，确定展示组件的宽高
+    let displayWidth: number, displayHeight: number;
+
+    // 屏幕宽高比大于视频宽高比时，以屏幕高度为基准计算宽度
+    if (screenWidth / screenHeight > videoAspectRatio) {
+      displayHeight = screenHeight;
+      displayWidth = screenHeight * videoAspectRatio;
+    } else {
+      // 屏幕宽高比小于视频宽高比时，以屏幕宽度为基准计算高度
+      displayWidth = screenWidth;
+      displayHeight = screenWidth / videoAspectRatio;
+    }
+    Logger.info("=========== autoFixVideoSize",
+      screenWidth + ' ' + screenHeight + ' ' + videoWidth + ' ' + videoHeight + ' ' + displayWidth + " " +
+        displayHeight)
+    this.xComController.setXComponentSurfaceRect({ surfaceWidth: displayWidth, surfaceHeight: displayHeight });
+    // this.xComController.setXComponentSurfaceRect({ surfaceWidth: 1600, surfaceHeight: 900 });
+  }
+
+  private startPlayOrResumePlay() {
+    this.mDestroyPage = false;
+    LogUtils.getInstance().LOGI("startPlayOrResumePlay start CONTROL_PlayStatus:" + this.CONTROL_PlayStatus)
+    if (this.CONTROL_PlayStatus == PlayStatus.INIT) {
+      this.stopProgressTask();
+      this.startProgressTask();
+      this.play();
+    }
+    if (this.CONTROL_PlayStatus == PlayStatus.PAUSE) {
+      mIjkMediaPlayer.start();
+      this.setProgress()
+    }
+    this.CONTROL_PlayStatus = PlayStatus.PLAY;
+  }
+
+  private startProgressTask() {
+    let that = this;
+    updateProgressTimer = setInterval(() => {
+      LogUtils.getInstance().LOGI("startProgressTask");
+      if (!that.mDestroyPage) {
+        that.setProgress();
+      }
+    }, 300);
+  }
+
+  private stopProgressTask() {
+    LogUtils.getInstance().LOGI("stopProgressTask");
+    clearInterval(updateProgressTimer);
+  }
+
+  private setProgress() {
+    let position = mIjkMediaPlayer.getCurrentPosition();
+    let duration = mIjkMediaPlayer.getDuration();
+    let pos = 0;
+    if (duration > 0) {
+      this.slideEnable = true;
+      let curPercent = position / duration;
+      pos = curPercent * 100;
+      this.progressValue = pos;
+    }
+    LogUtils.getInstance()
+      .LOGI("setProgress position:" + position + ",duration:" + duration + ",progressValue:" + pos);
+    this.totalTime = duration;
+    if (position > duration) {
+      position = duration;
+    }
+    this.isCurrentTime = true;
+    this.currentTime = position;
+    this.isCurrentTime = false
+  }
+
+  stop() {
+    this.CONTROL_PlayStatus = PlayStatus.INIT;
+    mIjkMediaPlayer.stop();
+    mIjkMediaPlayer.release();
+    this.stopProgressTask();
+  }
+
+  play() {
+    let that = this;
+    // 如果播放视频，调用setContext接口，参数1为XComponent回调的context， 可选参数2为XComponent的id属性值
+    mIjkMediaPlayer.setContext(this.mContext, "xcomponentId");
+    // 如果只播放音频，则调用setAudioId接口，参数为音频对象的id
+    // mIjkMediaPlayer.setAudioId('audioIjkId');
+    // 设置debug模式
+    mIjkMediaPlayer.setDebug(false);
+    // 初始化配置
+    mIjkMediaPlayer.native_setup();
+    // 设置视频源
+    mIjkMediaPlayer.setDataSource(this.mediaUrl);
+    // 设置视频源http请求头
+    // let headers = new Map([
+    //   ["user_agent", "Mozilla/5.0 BiliDroid/7.30.0 (bbcallen@gmail.com)"],
+    //   ["referer", "https://www.bilibili.com"]
+    // ]);
+    // mIjkMediaPlayer.setDataSourceHeader(headers);
+    // 使用精确寻帧 例如，拖动播放后，会寻找最近的关键帧进行播放，很有可能关键帧的位置不是拖动后的位置，而是较前的位置.可以设置这个参数来解决问题
+    mIjkMediaPlayer.setOption(IjkMediaPlayer.OPT_CATEGORY_PLAYER, "enable-accurate-seek", "1");
+    // 预读数据的缓冲区大小
+    mIjkMediaPlayer.setOption(IjkMediaPlayer.OPT_CATEGORY_PLAYER, "max-buffer-size", "102400");
+    // 停止预读的最小帧数
+    mIjkMediaPlayer.setOption(IjkMediaPlayer.OPT_CATEGORY_PLAYER, "min-frames", "100");
+    // 启动预加载
+    mIjkMediaPlayer.setOption(IjkMediaPlayer.OPT_CATEGORY_PLAYER, "start-on-prepared", "1");
+    // 设置无缓冲，这是播放器的缓冲区，有数据就播放
+    mIjkMediaPlayer.setOption(IjkMediaPlayer.OPT_CATEGORY_PLAYER, "packet-buffering", "0");
+    // 跳帧处理,放CPU处理较慢时，进行跳帧处理，保证播放流程，画面和声音同步
+    mIjkMediaPlayer.setOption(IjkMediaPlayer.OPT_CATEGORY_PLAYER, "framedrop", "5");
+    // 最大缓冲cache是3s， 有时候网络波动，会突然在短时间内收到好几秒的数据
+    // 因此需要播放器丢包，才不会累积延时
+    // 这个和第三个参数packet-buffering无关。
+    mIjkMediaPlayer.setOption(IjkMediaPlayer.OPT_CATEGORY_PLAYER, "max_cached_duration", "3000");
+    // 无限制收流
+    mIjkMediaPlayer.setOption(IjkMediaPlayer.OPT_CATEGORY_PLAYER, "infbuf", "1");
+    // 屏幕常亮
+    mIjkMediaPlayer.setScreenOnWhilePlaying(true);
+    // 设置超时
+    mIjkMediaPlayer.setOption(IjkMediaPlayer.OPT_CATEGORY_FORMAT, "timeout", "10000000");
+    mIjkMediaPlayer.setOption(IjkMediaPlayer.OPT_CATEGORY_FORMAT, "connect_timeout", "10000000");
+    mIjkMediaPlayer.setOption(IjkMediaPlayer.OPT_CATEGORY_FORMAT, "listen_timeout", "10000000");
+    mIjkMediaPlayer.setOption(IjkMediaPlayer.OPT_CATEGORY_FORMAT, "addrinfo_timeout", "10000000");
+    mIjkMediaPlayer.setOption(IjkMediaPlayer.OPT_CATEGORY_FORMAT, "dns_cache_timeout", "10000000");
+
+    // 倍速播放
+    mIjkMediaPlayer.setOption(IjkMediaPlayer.OPT_CATEGORY_PLAYER, "soundtouch", "1");
+    mIjkMediaPlayer.setSpeed("1f");
+
+    let mOnVideoSizeChangedListener: OnVideoSizeChangedListener = {
+      onVideoSizeChanged(width: number, height: number, sar_num: number, sar_den: number) {
+        that.aspRatio = width / height;
+        LogUtils.getInstance()
+          .LOGI("setOnVideoSizeChangedListener-->go:" + width + "," + height + "," + sar_num + "," + sar_den)
+        that.videoWidth = width
+        that.videoHeight = height
+        that.autoFixVideoSize()
+      }
+    }
+    mIjkMediaPlayer.setOnVideoSizeChangedListener(mOnVideoSizeChangedListener);
+
+    let mOnPreparedListener: OnPreparedListener = {
+      onPrepared() {
+        LogUtils.getInstance().LOGI("setOnPreparedListener-->go");
+        // 准备完成，获取视频总时长
+        that.totalTime = mIjkMediaPlayer.getDuration();
+      }
+    }
+    mIjkMediaPlayer.setOnPreparedListener(mOnPreparedListener);
+
+    let mOnCompletionListener: OnCompletionListener = {
+      onCompletion() {
+        LogUtils.getInstance().LOGI("OnCompletionListener-->go")
+        that.currentTime = mIjkMediaPlayer.getDuration();
+        that.progressValue = PROGRESS_MAX_VALUE;
+        that.stop();
+      }
+    }
+    mIjkMediaPlayer.setOnCompletionListener(mOnCompletionListener);
+
+    let mOnBufferingUpdateListener: OnBufferingUpdateListener = {
+      onBufferingUpdate(percent: number) {
+        LogUtils.getInstance().LOGI("OnBufferingUpdateListener-->go:" + percent)
+      }
+    }
+    mIjkMediaPlayer.setOnBufferingUpdateListener(mOnBufferingUpdateListener);
+
+    let mOnSeekCompleteListener: OnSeekCompleteListener = {
+      onSeekComplete() {
+        LogUtils.getInstance().LOGI("OnSeekCompleteListener-->go")
+        that.startPlayOrResumePlay();
+      }
+    }
+    mIjkMediaPlayer.setOnSeekCompleteListener(mOnSeekCompleteListener);
+
+    let mOnInfoListener: OnInfoListener = {
+      onInfo(what: number, extra: number) {
+        LogUtils.getInstance().LOGI("OnInfoListener-->go:" + what + "===" + extra)
+      }
+    }
+    mIjkMediaPlayer.setOnInfoListener(mOnInfoListener);
+
+    let mOnErrorListener: OnErrorListener = {
+      onError(what: number, extra: number) {
+        LogUtils.getInstance().LOGI("OnErrorListener-->go:" + what + "===" + extra)
+        UiUtils.toast("亲，视频播放异常，系统开小差咯");
+      }
+    }
+    mIjkMediaPlayer.setOnErrorListener(mOnErrorListener);
+
+    mIjkMediaPlayer.setMessageListener();
+
+    mIjkMediaPlayer.prepareAsync();
+
+    mIjkMediaPlayer.start();
+  }
+
+  pause() {
+    if (mIjkMediaPlayer?.isPlaying()) {
+      mIjkMediaPlayer?.pause()
+      this.CONTROL_PlayStatus = PlayStatus.PAUSE;
+    }
+  }
+
+  fastForward(seekTime: number = 20 * 1000) {
+    mIjkMediaPlayer?.seekTo((mIjkMediaPlayer.getCurrentPosition() + seekTime).toString())
+  }
+
+  backForward(seekTime: number = 10 * 1000) {
+    mIjkMediaPlayer?.seekTo((mIjkMediaPlayer.getCurrentPosition() - seekTime).toString())
+  }
+
+  @Builder
+  controlPanelView() {
+    RelativeContainer() {
+      // 底部控制条
+      Stack() {
+        Column()
+          .width("90%")
+          .height("100%")
+          .backgroundColor($r('app.color.background_dark'))
+          .opacity(0.3)
+          .borderRadius("10vp")
+        Column() {
+          Row() {
+            Row() {
+              Image($r('app.media.ic_player_fast_rewind'))
+                .controlLeftImageStyle()
+                .onClick(() => this.backForward())
+              Image($r('app.media.ic_player_last'))
+                .controlLeftImageStyle()
+              if (this.CONTROL_PlayStatus === PlayStatus.PLAY) {
+                Image($r('app.media.ic_player_pause'))
+                  .controlLeftImageStyle()
+                  .onClick(() => this.pause())
+              } else {
+                Image($r('app.media.ic_player_play'))
+                  .controlLeftImageStyle()
+                  .onClick(() => this.startPlayOrResumePlay())
+              }
+              Image($r('app.media.ic_player_next'))
+                .controlLeftImageStyle()
+              Image($r('app.media.ic_player_fast_forward'))
+                .controlLeftImageStyle()
+                .onClick(() => this.fastForward())
+            }
+
+            Row() {
+              Text(this.speed.replace("f", "x"))
+                .fontSize("12fp")
+                .margin({ left: "20vp" })
+                .clickEffect({
+                  scale: 0.5,
+                  level: ClickEffectLevel.LIGHT
+                })
+                .fontColor($r('app.color.text_light'))
+                .bindMenu([
+                  {
+                    value: '0.5x',
+                    action: () => {
+                      this.speed = '0.5f'
+                    }
+                  },
+                  {
+                    value: '1x',
+                    action: () => {
+                      this.speed = '1f'
+                    }
+                  },
+                  {
+                    value: '2x',
+                    action: () => {
+                      this.speed = '2f'
+                    }
+                  },
+                ])
+              Image($r('app.media.ic_screen_switch'))
+                .controlRightImageStyle()
+                .onClick(() => {
+                  this.changeScreenMode()
+                })
+            }
+            .alignItems(VerticalAlign.Center)
+            .justifyContent(FlexAlign.End)
+            .layoutWeight(1)
+          }
+          .width("100%")
+          .padding({ left: "10vp", right: "10vp" })
+          .alignItems(VerticalAlign.Center)
+          .margin({ bottom: "25vp" })
+
+          Row() {
+            Text(StringUtil.number2time(this.currentTime))
+              .fontSize("10vp")
+              .fontColor($r("app.color.text_light"))
+            Progress({ value: this.currentTime, total: this.totalTime || 100, type: ProgressType.Linear })
+              .style({ strokeWidth: 3, enableSmoothEffect: false })
+              .margin({ left: "10vp", right: "10vp" })
+              .layoutWeight(1)
+            Text(StringUtil.number2time(this.totalTime))
+              .fontSize("10vp")
+              .fontColor($r("app.color.text_light"))
+          }
+          .alignItems(VerticalAlign.Center)
+          .justifyContent(FlexAlign.Center)
+        }
+        .alignItems(HorizontalAlign.Center)
+        .justifyContent(FlexAlign.Center)
+        .padding({ left: "20vp", right: "20vp" })
+        .width("90%")
+        .height("100%")
+      }
+      .alignRules({
+        'bottom': { 'anchor': '__container__', 'align': VerticalAlign.Bottom },
+      })
+      .height("100vp")
+      .width("100%")
+      .margin({ bottom: "50vp" })
+    }.width("100%").height("100%")
+    .onClick(() => {
+      this.showAndRefreshControlPanel()
+    })
+  }
+
+  build() {
+    NavDestination() {
+      Stack() {
+        XComponent({
+          id: 'xcomponentId',
+          type: 'surface',
+          libraryname: 'ijkplayer_napi',
+          controller: this.xComController
+        }).onLoad((event?: object) => {
+          this.surfaceID = this.xComController.getXComponentSurfaceId()
+          if (!!event) {
+            this.mContext = event
+          }
+        })
+          .width("100%")
+          .aspectRatio(this.aspRatio)
+          .onClick(() => {
+            Logger.info("click player");
+            this.showAndRefreshControlPanel()
+          })
+        Stack()
+          .width("100%")
+          .height("100%")
+          .onClick(() => {
+            Logger.info("click player 22");
+            this.showAndRefreshControlPanel()
+          })
+        if (this.showControlPanel) {
+          this.controlPanelView()
+        }
+      }
+      .width("100%")
+      .height("100%")
+      .backgroundColor($r('app.color.background_dark'))
+    }.hideTitleBar(true)
+    .onWillAppear(() => {
+    })
+    .onWillDisappear(() => {
+    })
+  }
+}
+
+@Extend(Image)
+function controlLeftImageStyle() {
+  .height("12vp")
+  // .width("12vp")
+  .objectFit(ImageFit.Cover)
+  .margin({ right: "20vp" })
+  .clickEffect({
+    scale: 0.5,
+    level: ClickEffectLevel.LIGHT
+  })
+}
+
+@Extend(Image)
+function controlRightImageStyle() {
+  .height("12vp")
+  .width("12vp")
+  .objectFit(ImageFit.Cover)
+  .margin({ left: "20vp" })
+  .clickEffect({
+    scale: 0.5,
+    level: ClickEffectLevel.LIGHT
+  })
+}

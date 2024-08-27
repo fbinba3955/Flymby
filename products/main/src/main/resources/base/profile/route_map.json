@@ -13,7 +13,15 @@
       "pageSourceFile": "src/main/ets/pages/player/Player.ets",
       "buildFunction": "PlayerBuilder",
       "data": {
-        "description": "Player"
+        "description": "AvPlayer"
+      }
+    },
+    {
+      "name": "IjkPlayer",
+      "pageSourceFile": "src/main/ets/pages/player/IjkPlayer.ets",
+      "buildFunction": "IjkPlayerBuilder",
+      "data": {
+        "description": "IjkPlayer"
       }
     }
   ]

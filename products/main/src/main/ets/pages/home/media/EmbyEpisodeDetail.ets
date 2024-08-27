@@ -219,7 +219,7 @@ export struct EmbyEpisodeDetail {
     const params: Record<string, Object> = {
       "itemId": this.itemId || '',
     }
-    this.navPathStack?.pushPathByName('Player', params)
+    this.navPathStack?.pushPathByName('IjkPlayer', params)
   }
 
   // 头部布局
