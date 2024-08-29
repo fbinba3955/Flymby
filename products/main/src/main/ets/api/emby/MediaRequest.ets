@@ -8,6 +8,11 @@ import { PlayUrlParams } from '../../viewmodel/media/PlayUrlParams';
 import { EpisodesRequest } from '../../viewmodel/request/EpisodesRequest';
 import { ShowsEpisodesRequest } from '../../viewmodel/request/ShowsEpisodesRequest';
 import { NextUpRequest } from '../../viewmodel/request/NextUpRequest';
+import { ReportProgressRequest } from '../../viewmodel/request/ReportProgressRequest';
+import { ReportPlayingRequest } from '../../viewmodel/request/ReportPlayingRequest';
+import { ReportStopRequest } from '../../viewmodel/request/ReportStopRequest';
+import { ItemsBySortRequest } from '../../viewmodel/request/ItemsBySortRequest';
+import { SortType } from '../../viewmodel/enum/SortType';
 
 export class MediaRequest {
   // 获取Emby基础地址
@@ -21,6 +26,15 @@ export class MediaRequest {
   // 获取剧集集数信息地址
   static getEmbyShowsEpisodesUrl = (itemId: string) => {
     return `${this.getEmbyBaseUrl()}/Shows/${itemId}/Episodes`
+  }
+  // 获取视频播放地址
+  static getPlayUrl = (params: PlayUrlParams): string => {
+    const baseUrl = Common.getWholeUrl(Global.currentServerInfo)
+    const playUrlPart1 =
+      `${baseUrl}${Constants.slash}${Constants.EMBY}/videos/${params.ItemId}/original.${params.Container}?`
+    const playUrlPart2 =
+      `MediaSourceId=${params.MediaSourceId}&api_key=${params.api_key}&PlaySessionId=${params.PlaySessionId}&DeviceId=${params.DeviceId}`
+    return playUrlPart1 + playUrlPart2
   }
   // 获取媒体分类
   static getMediaSort = (requestParams: Record<string, Object> = {}): Promise<ResponseResult> => {
@@ -100,13 +114,61 @@ export class MediaRequest {
       return httpRequestDelete(requestUrl, undefined)
     }
   }
-  // 获取视频播放地址
-  static getPlayUrl = (params: PlayUrlParams): string => {
-    const baseUrl = Common.getWholeUrl(Global.currentServerInfo)
-    const playUrlPart1 =
-      `${baseUrl}${Constants.slash}${Constants.EMBY}/videos/${params.ItemId}/original.${params.Container}?`
-    const playUrlPart2 =
-      `MediaSourceId=${params.MediaSourceId}&api_key=${params.api_key}&PlaySessionId=${params.PlaySessionId}&DeviceId=${params.DeviceId}`
-    return playUrlPart1 + playUrlPart2
+  // 更新影片播放进度
+  // Reports playback progress within a session
+  static reportProgress = (params: ReportProgressRequest): Promise<ResponseResult> => {
+    const requestUrl = `${this.getEmbyBaseUrl()}/Sessions/Playing/Progress`
+    const requestParams: Record<string, Object> = {}
+    requestParams['VolumeLevel'] = params.VolumeLevel || 100
+    requestParams['IsMuted'] = params.IsMuted || false
+    requestParams['IsPaused'] = params.IsPaused || false
+    requestParams['RepeatMode'] = params.RepeatMode || 'RepeatNone'
+    requestParams['PositionTicks'] = params.PositionTicks || 0
+    requestParams['SubtitleStreamIndex'] = params.SubtitleStreamIndex || 0
+    requestParams['AudioStreamIndex'] = params.AudioStreamIndex || 0
+    requestParams['PlayMethod'] = params.PlayMethod || 'DirectStream'
+    requestParams['PlaySessionId'] = params.PlaySessionId || ''
+    requestParams['MediaSourceId'] = params.MediaSourceId || ''
+    requestParams['CanSeek'] = params.CanSeek || true
+    requestParams['ItemId'] = params.ItemId || ''
+    return httpRequestPost(requestUrl, requestParams)
+  }
+  // 报告播放开始
+  // Reports playback has started within a session
+  static reportPlaybackStart = (params: ReportPlayingRequest): Promise<ResponseResult> => {
+    const requestUrl = `${this.getEmbyBaseUrl()}/Sessions/Playing`
+    const requestParams: Record<string, Object> = {}
+    requestParams['VolumeLevel'] = params.VolumeLevel || 100
+    requestParams['NowPlayingQueue'] = params.NowPlayingQueue || []
+    requestParams['IsMuted'] = params.IsMuted || false
+    requestParams['IsPaused'] = params.IsPaused || false
+    requestParams['RepeatMode'] = params.RepeatMode || 'RepeatNone'
+    requestParams['PlaybackStartTimeTicks'] = params.PlaybackStartTimeTicks || 0
+    requestParams['PositionTicks'] = params.PositionTicks || 0
+    requestParams['SubtitleStreamIndex'] = params.SubtitleStreamIndex || 0
+    requestParams['AudioStreamIndex'] = params.AudioStreamIndex || 0
+    requestParams['PlayMethod'] = params.PlayMethod || 'DirectStream'
+    requestParams['PlaySessionId'] = params.PlaySessionId || ''
+    requestParams['MediaSourceId'] = params.MediaSourceId || ''
+    requestParams['CanSeek'] = params.CanSeek || true
+    requestParams['ItemId'] = params.ItemId || ''
+    return httpRequestPost(requestUrl, requestParams)
+  }
+  // 报告播放结束
+  // Reports playback has stopped within a session
+  static reportPlaybackStopped = (params: ReportStopRequest): Promise<ResponseResult> => {
+    const requestUrl = `${this.getEmbyBaseUrl()}/Sessions/Playing/Stopped`
+    const requestParams: Record<string, Object> = {}
+    requestParams['NowPlayingQueue'] = params.NowPlayingQueue || []
+    requestParams['PositionTicks'] = params.PositionTicks || 0
+    requestParams['PlaySessionId'] = params.PlaySessionId || ''
+    requestParams['MediaSourceId'] = params.MediaSourceId || ''
+    requestParams['ItemId'] = params.ItemId || ''
+    return httpRequestPost(requestUrl, requestParams)
+  }
+  // 获取item,带参数
+  static getItemsByOption = (requestParams: Record<string, string>): Promise<ResponseResult> => {
+    const requestUrl = `${this.getEmbyBaseUrl()}/Users/${Common.getUserId()}/Items`
+    return httpRequestGet(requestUrl, requestParams)
   }
 }

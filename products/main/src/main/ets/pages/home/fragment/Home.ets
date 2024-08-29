@@ -178,6 +178,7 @@ struct Home {
           }
           .width("100%")
         }.width("100%")
+        .scrollBar(BarState.Off)
       } else {
         this.noContentView()
       }

@@ -79,6 +79,7 @@ export struct IjkPlayer {
   @State windowWidth: number = 0
   windowHeight: number = 0
   mWindow: window.Window | undefined = undefined
+  reportProgressListener: number = 0
   // ijk
   @State CONTROL_PlayStatus: PlayStatus = PlayStatus.INIT;
   @State mDestroyPage: boolean = false;
@@ -98,7 +99,7 @@ export struct IjkPlayer {
   lastRxBytes: number = -1;
   isWatchSpeed: boolean = false
   loadingController: CustomDialogController = new CustomDialogController({
-    builder: LoadingDialogView({loadingText: this.currentNetDxSpeed}),
+    builder: LoadingDialogView({ loadingText: this.currentNetDxSpeed }),
     autoCancel: true,
     customStyle: true,
   })
@@ -258,6 +259,74 @@ export struct IjkPlayer {
     }
   }
 
+  // 开始播放时，报告给服务器
+  async doReportPlay() {
+    if (this.playbackInfo?.MediaSources[0]) {
+      const firstMediaSource: MediaSource = this.playbackInfo?.MediaSources[0]
+      const response: ResponseResult = await MediaRequest.reportPlaybackStart({
+        ItemId: this.itemId,
+        PlaySessionId: this.playbackInfo?.PlaySessionId,
+        MediaSourceId: firstMediaSource.Id,
+        PositionTicks: this.mEpisodeDetail?.UserData.PlaybackPositionTicks || 0,
+      })
+      if (response.errorCode !== 0) {
+        Logger.warn("报告播放失败")
+        return
+      }
+    }
+  }
+
+  // 播放中，更新播放进度
+  async doReportProgress() {
+    if (this.playbackInfo?.MediaSources[0]) {
+      const firstMediaSource: MediaSource = this.playbackInfo?.MediaSources[0]
+      const response: ResponseResult = await MediaRequest.reportProgress({
+        ItemId: this.itemId,
+        PlaySessionId: this.playbackInfo?.PlaySessionId,
+        MediaSourceId: firstMediaSource.Id,
+        PositionTicks: this.currentTime * 10000,
+        IsPaused: this.CONTROL_PlayStatus === PlayStatus.PAUSE,
+        VolumeLevel: 100,
+        CanSeek: true
+      })
+      if (response.errorCode !== 0) {
+        Logger.warn("报告播放进度失败")
+        return
+      }
+    }
+  }
+  // 报告播放结束
+  async doReportStop() {
+    if (this.playbackInfo?.MediaSources[0]) {
+      const firstMediaSource: MediaSource = this.playbackInfo?.MediaSources[0]
+      const response: ResponseResult = await MediaRequest.reportPlaybackStopped({
+        ItemId: this.itemId,
+        PlaySessionId: this.playbackInfo?.PlaySessionId,
+        MediaSourceId: firstMediaSource.Id,
+        PositionTicks: this.currentTime * 10000,
+      })
+      if (response.errorCode !== 0) {
+        Logger.warn("报告播放结束失败")
+        return
+      }
+    }
+  }
+
+  // 开始定时轮训上报播放进度
+  startReportProgress() {
+    let that = this;
+    clearInterval(this.reportProgressListener)
+    this.reportProgressListener = setInterval(() => {
+      if (that.CONTROL_PlayStatus === PlayStatus.PLAY) {
+        that.doReportProgress();
+      }
+    }, 15 * 1000);
+  }
+
+  stopReportProgress() {
+    clearInterval(this.reportProgressListener)
+  }
+
   destroyWindowEvent() {
     window.getLastWindow(getContext(this)).then(window => {
       window.off("windowSizeChange")
@@ -269,7 +338,7 @@ export struct IjkPlayer {
     if (this.screenMode === window.Orientation.USER_ROTATION_LANDSCAPE) {
       this.setOrientation(window.Orientation.USER_ROTATION_PORTRAIT);
     } else if (this.screenMode === window.Orientation.USER_ROTATION_PORTRAIT) {
-      this.setOrientation(window.Orientation.USER_ROTATION_PORTRAIT);
+      this.setOrientation(window.Orientation.USER_ROTATION_LANDSCAPE);
     }
   }
 
@@ -448,6 +517,16 @@ export struct IjkPlayer {
         LogUtils.getInstance().LOGI("setOnPreparedListener-->go");
         // 准备完成，获取视频总时长
         that.totalTime = mIjkMediaPlayer.getDuration();
+        // 定位到上次播放位置
+        if (that.mEpisodeDetail?.UserData?.PlayedPercentage) {
+          that.currentTime = that.totalTime * that.mEpisodeDetail?.UserData?.PlayedPercentage / 100
+          mIjkMediaPlayer.seekTo(that.currentTime + "");
+        }
+        // 报告开始播放
+        that.doReportPlay()
+        // 开始循环上报播放进度
+        that.startReportProgress()
+        // 隐藏加载对话框
         that.hideLoadingWithSpeed()
       }
     }
@@ -465,29 +544,30 @@ export struct IjkPlayer {
 
     let mOnBufferingUpdateListener: OnBufferingUpdateListener = {
       onBufferingUpdate(percent: number) {
-        LogUtils.getInstance().LOGI("OnBufferingUpdateListener-->go:" + percent)
+        Logger.info("OnBufferingUpdateListener:", percent + "")
       }
     }
     mIjkMediaPlayer.setOnBufferingUpdateListener(mOnBufferingUpdateListener);
 
     let mOnSeekCompleteListener: OnSeekCompleteListener = {
       onSeekComplete() {
-        LogUtils.getInstance().LOGI("OnSeekCompleteListener-->go")
-        that.startPlayOrResumePlay();
+        Logger.info("OnSeekCompleteListener-->go", "")
+        // that.startPlayOrResumePlay();
       }
     }
     mIjkMediaPlayer.setOnSeekCompleteListener(mOnSeekCompleteListener);
 
     let mOnInfoListener: OnInfoListener = {
       onInfo(what: number, extra: number) {
-        LogUtils.getInstance().LOGI("OnInfoListener-->go:" + what + "===" + extra)
+        Logger.info("OnInfoListener-->go:", what + "===" + extra)
       }
     }
     mIjkMediaPlayer.setOnInfoListener(mOnInfoListener);
 
     let mOnErrorListener: OnErrorListener = {
       onError(what: number, extra: number) {
-        LogUtils.getInstance().LOGI("OnErrorListener-->go:" + what + "===" + extra)
+        Logger.warn("OnErrorListener-->go:", what + "===" + extra)
+        that.hideLoadingWithSpeed()
         UiUtils.toast("亲，视频播放异常，系统开小差咯");
       }
     }
@@ -669,6 +749,9 @@ export struct IjkPlayer {
     .onWillAppear(() => {
     })
     .onWillDisappear(() => {
+    })
+    .onDisAppear(() => {
+      this.stopReportProgress()
     })
   }
 }

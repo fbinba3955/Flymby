@@ -3,7 +3,7 @@ struct LoadingDialogView {
 
   controller?: CustomDialogController
 
-  @State loadingText: string = "Loading..."
+  @State loadingText: string | undefined = undefined
 
   build() {
     Column() {

@@ -42,7 +42,11 @@ struct MediaSortComponent {
             .alignItems(HorizontalAlign.Start)
             .clickEffect(CommonStyles.itemClickEffect)
             .onClick(() => {
-
+              const params: Record<string, Object> = {
+                "ParentId": item.Id + "",
+                "ParentName": item.Name,
+              }
+              this.navPathStack?.pushPathByName('MediaStorePage', params)
             })
           })
         }

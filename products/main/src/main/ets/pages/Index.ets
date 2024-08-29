@@ -30,7 +30,7 @@ struct Index {
 
   aboutToAppear(): void {
     this.init()
-    // this.initWindowEvent() // 横竖屏切换，先不注册，监听事件有问题
+    this.initWindowEvent() // 横竖屏切换，先不注册，监听事件有问题
   }
 
   onPageShow(): void {
@@ -136,6 +136,7 @@ struct Index {
       .hideTitleBar(true)
       .hideBackButton(true)
       .mode(NavigationMode.Stack)
+      .navBarWidth(700)
     }
     .width("100%")
     .height("100%")

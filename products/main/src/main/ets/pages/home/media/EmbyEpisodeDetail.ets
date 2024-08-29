@@ -726,10 +726,12 @@ export struct EmbyEpisodeDetail {
           }
           .alignItems(VerticalAlign.Center)
           .justifyContent(FlexAlign.Start)
-          .margin({ bottom: "5vp" });
+          .margin({ bottom: "5vp" })
+          .width("100%")
         }
         .scrollable(ScrollDirection.Horizontal)
-        .scrollBar(BarState.Off);
+        .scrollBar(BarState.Off)
+        .width("100%")
       }.width("100%")
       .margin({ top: "10vp" });
     }
@@ -926,13 +928,14 @@ export struct EmbyEpisodeDetail {
       this.mWindow = context.windowStage.getMainWindowSync()
     })
     .onAppear(() => {
-      this.init()
+
     })
     .onShown(() => {
       this.mWindow?.setWindowLayoutFullScreen(false)
       this.mWindow?.setPreferredOrientation(window.Orientation.UNSPECIFIED)
       this.mWindow?.setSpecificSystemBarEnabled("navigationIndicator", true)
       this.mWindow?.setSpecificSystemBarEnabled("status", false)
+      this.init()
     })
     .onDisAppear(() => {
       this.mWindow?.setWindowLayoutFullScreen(false)
