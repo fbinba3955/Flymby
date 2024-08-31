@@ -1,6 +1,7 @@
 import { Logger } from '@ohos/common';
 import Constants from '../../constants/Constants';
 import { GetImageUrlByIdRequestData } from '../../viewmodel/common/GetImageUrlByIdRequestData';
+import { ImageType } from '../../viewmodel/enum/ImageEnum';
 import { Common } from '../Common';
 
 interface GetImageUrlParams {
@@ -22,7 +23,7 @@ export class CommonRequest {
   }
   // 获取图片url
   static getImageUrlById = (requestParams: GetImageUrlByIdRequestData): string => {
-    let methodPath = `${Constants.EMBY}/Items/${requestParams.itemId}/Images/${requestParams.imageType || 'Primary'}`
+    let methodPath = `${Constants.EMBY}/Items/${requestParams.itemId}/Images/${requestParams.imageType || ImageType.主要图片}`
     let params = requestParams.params || {}
     if (Object.entries(params).length > 0) {
       methodPath += '?';

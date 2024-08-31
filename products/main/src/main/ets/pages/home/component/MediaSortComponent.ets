@@ -15,7 +15,7 @@ struct MediaSortComponent {
     const getImageParams: GetImageUrlByIdRequestData = {
       itemId: itemId,
       params: {
-        "MaxWidth": 400,
+        "MaxWidth": 200,
       }
     };
     return getImageParams;

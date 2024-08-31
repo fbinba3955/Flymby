@@ -21,7 +21,7 @@ struct LatestRecordComponent {
     const getImageParams: GetImageUrlByIdRequestData = {
       itemId: itemId,
       params: {
-        "MaxWidth": 400,
+        "MaxWidth": 200,
       }
     };
     return getImageParams;
@@ -63,8 +63,7 @@ struct LatestRecordComponent {
             .clickEffect(CommonStyles.itemClickEffect)
             .onClick(() => {
               const params: Record<string, Object> = {
-                "itemId": item.Id,
-                "from": 'normal',
+                "seriesId": item.Id,
               }
               this.navPathStack?.pushPathByName('EmbyEpisodeDetail', params)
             })

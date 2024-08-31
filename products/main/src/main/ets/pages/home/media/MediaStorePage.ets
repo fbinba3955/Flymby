@@ -1,9 +1,9 @@
-import { MediaRequest } from '../../../api/emby/MediaRequest'
-import ResponseResult from '../../../api/ResponseResult'
-import UiUtils from '../../../utils/UiUtil'
+
 import LoadingDialogView from '../../../view/Dialog/LoadingDialogView'
-import { SortType } from '../../../viewmodel/enum/SortType'
-import { Item, ItemsResponse } from '../../../viewmodel/response/ItemsResponse'
+import MediaStoreAllComponent from '../component/MediaStoreAllComponent'
+import MediaStoreCollectionComponent from '../component/MediaStoreCollectionComponent'
+import MediaStoreFolderComponent from '../component/MediaStoreFolderComponent'
+import MediaStoreTypeComponent from '../component/MediaStoreTypeComponent'
 
 @Builder
 export function MediaStorePageBuilder(name: string, param: Object) {
@@ -17,10 +17,44 @@ struct MediaStorePage {
   build() {
     NavDestination(){
       Column() {
-        Text('MediaStorePage')
-        Text('ParentId: ' + this.mParentId)
-        Text('ParentName: ' + this.mTitle)
+        Tabs({ barPosition: BarPosition.Start, index: this.currentTabIndex, controller: this.controller }) {
+          TabContent() {
+            MediaStoreAllComponent({
+              mParentId: this.mParentId,
+            })
+          }.tabBar(this.tabBuilder(0, '全部'))
+          TabContent() {
+            MediaStoreCollectionComponent({
+              mParentId: this.mParentId,
+            })
+          }.tabBar(this.tabBuilder(1, '合集'))
+          TabContent() {
+            MediaStoreTypeComponent({
+              mParentId: this.mParentId,
+            })
+          }.tabBar(this.tabBuilder(2, '类型'))
+          TabContent() {
+            MediaStoreFolderComponent({
+              mParentId: this.mParentId,
+            })
+          }.tabBar(this.tabBuilder(3, '文件夹'))
+        }
+        .barWidth('100%')
+        .barHeight(40)
+        .width('100%')
+        .height("100%")
+        .divider({
+          strokeWidth: '1px'
+        })
+        .backgroundColor($r('app.color.background_main'))
+        .onChange((index: number) => {
+          this.currentTabIndex = index  // 监听索引index的变化，实现页签内容的切换。
+        })
+        .animationMode(AnimationMode.ACTION_FIRST)
+        .animationDuration(300)
       }
+      .width("100%")
+      .height("100%")
     }
     .title(this.mTitle)
     .onWillAppear(() => {
@@ -32,13 +66,31 @@ struct MediaStorePage {
     })
   }
 
-
+  @Builder
+  tabBuilder(index: number, name: string) {
+    Column() {
+      Column(){
+        Text(name)
+          .fontSize(14)
+          .fontColor(this.currentTabIndex === index ? $r('app.color.main') : $r('app.color.text_main'))
+          .fontWeight(this.currentTabIndex === index ? 500 : 100)
+          .id(index.toString())
+          .margin({bottom: 5})
+        Divider()
+          .strokeWidth(2)
+          .color($r('app.color.main'))
+          .opacity(this.currentTabIndex === index ? 1 : 0)
+          .width(20)
+      }
+    }.width('100%')
+    .alignItems(HorizontalAlign.Center)
+  }
 
   param: Record<string, Object> = {}
-  @State mPageStartIndex: number  = 0
-  @State mParentId: string = ''
-  @State mItems: Item[] | undefined = undefined
   @State mTitle: string = ''
+  @State mParentId: string = ''
+  @State currentTabIndex: number = 0
+  private controller: TabsController = new TabsController()
 
   loadingController: CustomDialogController = new CustomDialogController({
     builder: LoadingDialogView(),
@@ -47,29 +99,5 @@ struct MediaStorePage {
   })
 
   init() {
-    this.doGetItems()
-  }
-
-  async doGetItems() {
-    this.loadingController.open()
-    const requestParams: Record<string, string> = {}
-    requestParams['SortBy'] = SortType.DateLastContentAdded.toString()
-    requestParams['SortOrder'] = 'Descending'
-    requestParams['ParentId'] = this.mParentId || ''
-    requestParams['Limit'] = 30 + ""
-    requestParams['Recursive'] = true + ""
-    requestParams['Fields'] = 'BasicSyncInfo,CanDelete,CanDownload,Container,PrimaryImageAspectRatio,ProductionYear,CommunityRating,OfficialRating'
-    requestParams['StartIndex'] = this.mPageStartIndex + ""
-    requestParams['EnableImageTypes'] = 'Primary,Backdrop,Thumb,Banner'
-    requestParams['EnableUserData'] = true + ""
-    requestParams['ImageTypeLimit'] = "1"
-    requestParams['IncludeItemTypes'] = 'Movie,Series'
-    const response: ResponseResult = await MediaRequest.getItemsByOption(requestParams)
-    this.loadingController.close()
-    if (response.errorCode !== 0) {
-      UiUtils.toast("获取剧集集数失败")
-      throw new Error("获取剧集集数失败")
-    }
-    return (response?.data as ItemsResponse)?.Items
   }
 }

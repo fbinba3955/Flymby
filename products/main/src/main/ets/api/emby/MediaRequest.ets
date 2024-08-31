@@ -74,7 +74,7 @@ export class MediaRequest {
     requestParams['SeasonId'] = params.SeasonId
     requestParams['Fields'] = params.Fields || defaultFields
     requestParams['EnableUserData'] = params.EnableUserData
-    const requestUrl = `${this.getEmbyShowsEpisodesUrl(params.ItemId)}`
+    const requestUrl = `${this.getEmbyShowsEpisodesUrl(params.SeasonId)}`
     return httpRequestGet(requestUrl, requestParams)
   }
   // 获取剧集详细信息
@@ -95,6 +95,16 @@ export class MediaRequest {
     requestParams['Limit'] = params.Limit
     requestParams['EnableUserData'] = params.EnableUserData
     return httpRequestGet(requestUrl, requestParams)
+  }
+  // 获取季相关信息
+  static getSeasons = (itemId: string): Promise<ResponseResult> => {
+    const params: Record<string, string> = {}
+    params['userId'] = Common.getUserId()
+    params['EnableImages'] = 'true'
+    params['Fields'] = 'BasicSyncInfo,CanDelete,CanDownload,Container,PrimaryImageAspectRatio,ProductionYear,CommunityRating,OfficialRating'
+    params['EnableTotalRecordCount'] = 'false'
+    const requestUrl = `${this.getEmbyBaseUrl()}/Shows/${itemId}/Seasons`
+    return httpRequestGet(requestUrl, params)
   }
   // 修改某个项目的已播放状态
   static changeItemPlayed = (played: boolean, userId: string, itemId: string): Promise<ResponseResult> => {

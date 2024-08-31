@@ -17,6 +17,7 @@ import LatestRecordComponent from '../component/LatestRecordComponent';
 import { LoadingDialog } from '@ohos.arkui.advanced.Dialog';
 import UiUtils from '../../../utils/UiUtil';
 import { PreferencesManager } from '../../../utils/PreferencesManager';
+import { ImageType } from '../../../viewmodel/enum/ImageEnum';
 
 /**
  * 首页
@@ -106,7 +107,7 @@ struct Home {
       const userId = this.mUserId || ""
       const param: LatestRequestParam = {}
       param.ParentId = id
-      param.EnableImageTypes = "Primary"
+      param.EnableImageTypes = ImageType.主要图片
       param.Fields = "PrimaryImageAspectRatio"
       param.Limit = 15
       param.GroupItems = true

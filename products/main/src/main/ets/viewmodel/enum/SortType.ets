@@ -15,4 +15,8 @@ export enum SortType {
   CriticRating = 'CriticRating',
   // 播放日期
   SeriesDatePlayed = 'SeriesDatePlayed',
+
+  // 升降序
+  升序 = 'Ascending',
+  降序 = 'Descending',
 }

@@ -110,6 +110,7 @@ export struct IjkPlayer {
   }
 
   aboutToDisappear(): void {
+    this.doReportStop()
     this.hideLoadingWithSpeed()
     this.destroyWindowEvent()
     // 销毁播放器
@@ -204,7 +205,6 @@ export struct IjkPlayer {
   // 获取集数信息
   async doGetShowsEpisodes() {
     const params: ShowsEpisodesRequest = {
-      ItemId: this.itemId || '',
       UserId: Common.getUserId(),
       SeasonId: this.seasonId || '',
       EnableUserData: 'true'
@@ -284,7 +284,7 @@ export struct IjkPlayer {
         ItemId: this.itemId,
         PlaySessionId: this.playbackInfo?.PlaySessionId,
         MediaSourceId: firstMediaSource.Id,
-        PositionTicks: this.currentTime * 10000,
+        PositionTicks: StringUtil.ms2Ticks(this.currentTime),
         IsPaused: this.CONTROL_PlayStatus === PlayStatus.PAUSE,
         VolumeLevel: 100,
         CanSeek: true
@@ -303,7 +303,7 @@ export struct IjkPlayer {
         ItemId: this.itemId,
         PlaySessionId: this.playbackInfo?.PlaySessionId,
         MediaSourceId: firstMediaSource.Id,
-        PositionTicks: this.currentTime * 10000,
+        PositionTicks: StringUtil.ms2Ticks(this.currentTime),
       })
       if (response.errorCode !== 0) {
         Logger.warn("报告播放结束失败")
@@ -495,6 +495,11 @@ export struct IjkPlayer {
     mIjkMediaPlayer.setOption(IjkMediaPlayer.OPT_CATEGORY_FORMAT, "listen_timeout", "10000000");
     mIjkMediaPlayer.setOption(IjkMediaPlayer.OPT_CATEGORY_FORMAT, "addrinfo_timeout", "10000000");
     mIjkMediaPlayer.setOption(IjkMediaPlayer.OPT_CATEGORY_FORMAT, "dns_cache_timeout", "10000000");
+
+    // mIjkMediaPlayer.setOption(IjkMediaPlayer.OPT_CATEGORY_PLAYER, "sync", "audio");  // 同步到音频
+    // mIjkMediaPlayer.setOption(IjkMediaPlayer.OPT_CATEGORY_PLAYER, "max-fps", '30');  // 设置为30帧/秒
+    // 启用 audio-sync 参数可以强制音频同步
+    mIjkMediaPlayer.setOption(IjkMediaPlayer.OPT_CATEGORY_PLAYER, "audio-sync", "1");
 
     // 倍速播放
     mIjkMediaPlayer.setOption(IjkMediaPlayer.OPT_CATEGORY_PLAYER, "soundtouch", "1");

@@ -22,6 +22,8 @@ import { NextUpRequest } from '../../../viewmodel/request/NextUpRequest';
 import { NextUpResponse } from '../../../viewmodel/response/NextUpResponse';
 import to from '../../../utils/to';
 import { common } from '@kit.AbilityKit';
+import { SeasonResponse, SeasonResponseItem } from '../../../viewmodel/response/SeasonResponse';
+import { ImageType } from '../../../viewmodel/enum/ImageEnum';
 
 interface DoGetCurrentEpDetailParams {
   forceRefreshSeries: boolean,
@@ -34,16 +36,25 @@ export function EmbyEpisodeDetailBuilder(name: string, param: Object) {
   EmbyEpisodeDetail({ param: param as Record<string, Object> })
 }
 
+interface MenuItem {
+  value: string,
+}
+
 @Component
 export struct EmbyEpisodeDetail {
   @Consume('navPathStack') navPathStack: NavPathStack;
   curve = curves.interpolatingSpring(10, 1, 228, 30) //创建一个阶梯曲线
   param: Record<string, Object> = {}
+  @State videoType: string = 'series' // 影片类型 series: 剧集, movie: 电影
   @State itemId: string | undefined = undefined // 当前具体剧集Id
+  @State itemName: string | undefined = undefined // 当前具体剧集名称
   @State seasonId: string | undefined = undefined // 当前季数Id
+  @State seasonName: string | undefined = undefined // 当前季数名称
   @State seriesId: string | undefined = undefined // 当前剧集Id
-  @State from: string = 'resume' // 从哪里来到这个页面 resume继续播放 normal整部
+  @State seriesName: string | undefined = undefined // 当前剧集名称
   @State mEpisodeDetail: EpisodeDetailResponse | undefined = undefined // 当前集数详情
+  @State mSeasons: SeasonResponse | undefined = undefined // 当前所有季详信息
+  @State mSeasonDetail: EpisodeDetailResponse | undefined = undefined // 当前季详情
   @State mSeriesDetail: EpisodeDetailResponse | undefined = undefined // 当前整个剧集详情
   @State mEpisodesInfo: EpisodesResponse | undefined = undefined // 当前剧集的所有集数
   @State mPlaybackInfo: PlaybackResponse | undefined = undefined // 当前剧集的播放信息
@@ -57,30 +68,92 @@ export struct EmbyEpisodeDetail {
   mWindow: window.Window | undefined = undefined
 
   async init() {
-    this.from = this.param['from'] as string || 'normal'
-    if (this.from === 'resume') {
-      this.itemId = this.param['itemId'] as string
-      this.doGetCurrentEpDetail()
-      this.getPlaybackInfo()
-    } else if (this.from === 'normal') {
-      this.seriesId = this.param['itemId'] as string
+    this.videoType = this.param['videoType'] as string || 'series'
+    if (this.videoType === 'series') {
+      await this.initSeries()
+    } else if (this.videoType === 'movie') {
+
+    }
+  }
+
+  // 初始化剧集信息
+  async initSeries() {
+    this.itemId = this.param['itemId'] as string
+    this.seasonId = this.param['seasonId'] as string
+    this.seriesId = this.param['seriesId'] as string
+    if (this.itemId) { // 通过具体某一集加载页面
+      this.itemName = this.param['itemName'] as string
+      this.initVideoInfoFromItemId()
+    }
+    else if (this.seasonId) { // 通过季信息加载页面
+
+    }
+    else if (this.seriesId) { // 通过剧集信息加载页面
+      this.seriesName = this.param['seriesName'] as string
       // 先获取NextUp
-      const result = await to(this.doGetNextUp()).finally(() => {});
+      const result = await to(this.doGetNextUp()).finally(() => {
+      });
       if (result.error != null) {
         return
       }
       const nextUpResponse = result.result as NextUpResponse
       if (nextUpResponse?.Items?.length > 0) {
         this.itemId = nextUpResponse.Items[0].Id
-        this.doGetCurrentEpDetail()
+        this.initVideoInfoFromItemId()
+      } else { // 没有后续播放内容
+        // 获取剧集整体信息
+        await this.doGetSeriesDetail()
+        // 获取所有季信息
+        await this.doGetSeasons()
+        if (this.mSeasons?.Items && this.mSeasons.Items?.length > 0) {
+          const _season = this.mSeasons.Items[0] as SeasonResponseItem
+          this.seasonId = _season.Id
+          this.seasonName = _season.Name
+          // 获取单季下剧集信息
+          await this.doGetShowsEpisodes()
+          if (this.mEpisodesInfo?.Items && this.mEpisodesInfo?.Items?.length > 0) {
+            const _episode = this.mEpisodesInfo.Items[0]
+            this.itemId = _episode.Id
+            this.itemName = _episode.Name
+            this.doGetCurrentEpDetail()
+            // 获取播放信息
+            await this.getPlaybackInfo()
+          }
+        }
       }
     }
   }
 
+  // 初始化电影
+  async initMovie() {
+    this.itemId = this.param['itemId'] as string
+    this.itemName = this.param['itemName'] as string
+    this.doGetCurrentEpDetail()
+  }
+
+  // 从itemId初始化视频信息
+  async initVideoInfoFromItemId() {
+    // 根据id获取当前集数详情
+    await this.doGetCurrentEpDetail()
+    // 根据当前itemId，获取当前季详情
+    await this.doGetSeasons()
+    // 获取剧集整体信息
+    await this.doGetSeriesDetail()
+    // 获取集数信息
+    await this.doGetShowsEpisodes()
+    // 获取播放信息
+    await this.getPlaybackInfo()
+    setTimeout(() => {
+      this.scrollToTargetEpisode()
+    }, 300);
+  }
+
   // 获取集数信息
   async doGetShowsEpisodes() {
+    if (!this.seasonId) {
+      throw Error('seasonId is null')
+    }
     const params: ShowsEpisodesRequest = {
-      ItemId: this.itemId || '',
       UserId: Common.getUserId(),
       SeasonId: this.seasonId || '',
       EnableUserData: 'true'
@@ -88,17 +161,32 @@ export struct EmbyEpisodeDetail {
     const response: ResponseResult = await MediaRequest.getShowsEpisodes(params)
     if (response.errorCode !== 0) {
       UiUtils.toast("获取剧集集数失败")
-      return
+      throw Error('获取剧集集数失败')
     }
     this.mEpisodesInfo = response?.data as EpisodesResponse
+    return this.mEpisodesInfo
+  }
+
+  // 获取季信息
+  async doGetSeasons() {
+    if (!this.seriesId) {
+      throw Error('seriesId is null')
+    }
+    const response: ResponseResult = await MediaRequest.getSeasons(this.seriesId || '')
+    if (response.errorCode !== 0) {
+      UiUtils.toast("获取季信息失败")
+      throw Error('获取季信息失败')
+    }
+    const data = response.data as SeasonResponse
+    this.mSeasons = data
+    return this.mSeasons
   }
 
   // 获取当前集数详情
-  async doGetCurrentEpDetail(
-    DoGetCurrentEpDetailParams: DoGetCurrentEpDetailParams = {
-      forceRefreshSeries: false,
-      forceRefreshEpisodes: false
-    }) {
+  async doGetCurrentEpDetail() {
+    if (!this.itemId) {
+      throw Error('itemId is null')
+    }
     const params: EpisodesRequest = {
       userId: Common.getUserId(),
       itemId: this.itemId || ''
@@ -106,44 +194,65 @@ export struct EmbyEpisodeDetail {
     const response: ResponseResult = await MediaRequest.getEpisodeDetail(params)
     if (response.errorCode !== 0) {
       UiUtils.toast("获取当前集数详情失败")
-      return
+      throw Error('获取当前集数详情失败')
     }
     this.mEpisodeDetail = response?.data as EpisodeDetailResponse
     this.mCurrentEpisodeIndex = this.mEpisodeDetail?.IndexNumber
     this.seasonId = this.mEpisodeDetail?.SeasonId
-    setTimeout(() => {
-      this.scrollToTargetEpisode()
-    }, 500);
-    if ((this.mEpisodeDetail?.SeriesId && !this.mSeriesDetail) || DoGetCurrentEpDetailParams.forceRefreshSeries) {
-      this.doGetSeriesDetail(this.mEpisodeDetail?.SeriesId)
-    }
-    if ((this.seasonId && !this.mEpisodesInfo?.Items) || DoGetCurrentEpDetailParams.forceRefreshEpisodes) {
-      this.doGetShowsEpisodes()
-    }
+    this.seasonName = this.mEpisodeDetail?.SeasonName
+    this.seriesId = this.mEpisodeDetail?.SeriesId
+    this.seriesName = this.mEpisodeDetail?.SeriesName
+    return this.mEpisodeDetail
   }
 
   // 获取整个剧集详情
-  async doGetSeriesDetail(SeriesId: string) {
+  async doGetSeriesDetail() {
+    if (!this.seriesId) {
+      throw Error('seriesId is null')
+    }
     const params: EpisodesRequest = {
       userId: Common.getUserId(),
-      itemId: SeriesId
+      itemId: this.seriesId || ''
     }
     const response: ResponseResult = await MediaRequest.getEpisodeDetail(params)
     if (response.errorCode !== 0) {
       UiUtils.toast("获取剧集详情失败")
-      return
+      throw Error('获取剧集详情失败')
     }
     this.mSeriesDetail = response?.data as EpisodeDetailResponse
+    return this.mSeriesDetail
   }
 
   // 获取播放信息
   async getPlaybackInfo() {
+    if (!this.itemId) {
+      throw Error('itemId is null')
+    }
     const response: ResponseResult = await MediaRequest.getPlaybackInfo(this.itemId || '')
     if (response.errorCode !== 0) {
       UiUtils.toast("获取播放信息失败")
-      return
+      throw Error('获取播放信息失败')
     }
     this.mPlaybackInfo = response.data as PlaybackResponse
+  }
+
+  async doGetNextUp() {
+    if (!this.seriesId) {
+      throw Error('seriesId is null')
+    }
+    const params: NextUpRequest = {
+      SeriesId: this.seriesId || '',
+      EnableTotalRecordCount: false,
+      Limit: 1,
+      EnableUserData: true
+    }
+    const response: ResponseResult = await MediaRequest.getNextUp(params)
+    if (response.errorCode !== 0) {
+      UiUtils.toast("获取NextUp失败")
+      throw Error('获取NextUp失败')
+    }
+    const nextUpResponse = response.data as NextUpResponse
+    return nextUpResponse
   }
 
   // 把当前集数标记为已播放
@@ -151,7 +260,7 @@ export struct EmbyEpisodeDetail {
     const response: ResponseResult = await MediaRequest.changeItemPlayed(played, Common.getUserId(), this.itemId || '')
     if (response.errorCode !== 0) {
       UiUtils.toast("标记播放状态失败")
-      return Error('标记播放状态失败')
+      throw Error('标记播放状态失败')
     }
     return response
   }
@@ -162,25 +271,9 @@ export struct EmbyEpisodeDetail {
       await MediaRequest.changeItemFavorite(favorite, Common.getUserId(), this.itemId || '')
     if (response.errorCode !== 0) {
       UiUtils.toast("标记收藏状态失败")
-      return Error('标记收藏状态失败')
+      throw Error('标记收藏状态失败')
     }
     return response
-  }
-
-  async doGetNextUp() {
-    const params: NextUpRequest = {
-      SeriesId: this.seriesId || '',
-      EnableTotalRecordCount: false,
-      Limit: 1,
-      EnableUserData: true
-    }
-    const response: ResponseResult = await MediaRequest.getNextUp(params)
-    if (response.errorCode !== 0) {
-      UiUtils.toast("获取NextUp失败")
-      return Error('获取NextUp失败')
-    }
-    const nextUpResponse = response.data as NextUpResponse
-    return nextUpResponse
   }
 
   // 跟踪当前选中集数变化
@@ -201,7 +294,7 @@ export struct EmbyEpisodeDetail {
       return e.IndexNumber === this.mCurrentEpisodeIndex
     }) || 0
     this.episodeScroller?.scrollTo({
-      xOffset: 170 * indexInList,
+      xOffset: 170 * indexInList - 5,
       yOffset: 0,
       animation: { duration: 1000, curve: this.curve }
     })
@@ -220,9 +313,9 @@ export struct EmbyEpisodeDetail {
   headerView() {
     Stack() {
       Image(CommonRequest.getImageUrl({
-        itemId: this.mEpisodeDetail?.Id || '',
+        itemId: this.mSeriesDetail?.Id || '',
         maxWidth: 800,
-        imageType: 'Primary'
+        imageType: ImageType.主要图片
       }))
         .objectFit(ImageFit.Cover)
         .alt($r('app.media.ic_no_image_16_9'))
@@ -304,8 +397,8 @@ export struct EmbyEpisodeDetail {
     Row() {
       Image(CommonRequest.getImageUrl({
         itemId: this.mEpisodeDetail?.SeriesId || this.mEpisodeDetail?.Id || '',
-        maxWidth: 400,
-        imageType: 'Primary'
+        maxWidth: 200,
+        imageType: ImageType.主要图片
       }))
         .width("90vp")
         .height("120vp")
@@ -334,11 +427,12 @@ export struct EmbyEpisodeDetail {
           .lineHeight("16fp")
           .fontColor($r('app.color.text_tip'))
           .margin({ top: "5vp" })
-      }.flexGrow(1)
+      }
+      .flexGrow(1)
       .layoutWeight(1)
       .alignItems(HorizontalAlign.Start)
       .justifyContent(FlexAlign.Start)
-
+      .padding({ bottom: 20 }) // 避开导航条
     }.width("100%")
     .padding("10vp")
     .alignItems(VerticalAlign.Top)
@@ -695,7 +789,7 @@ export struct EmbyEpisodeDetail {
                 Image(CommonRequest.getImageUrl({
                   itemId: person.Id || '',
                   maxWidth: 200,
-                  imageType: 'Primary'
+                  imageType: ImageType.主要图片
                 }))
                   .width("90vp")
                   .height("120vp")
@@ -706,7 +800,7 @@ export struct EmbyEpisodeDetail {
                 Text(person.Name)
                   .fontColor($r('app.color.text_main'))
                   .fontSize("12vp")
-                  .fontWeight(400)
+                  .fontWeight(200)
                   .margin({ bottom: "5vp" })
                   .width("90vp")
                   .textAlign(TextAlign.Center)
@@ -721,18 +815,18 @@ export struct EmbyEpisodeDetail {
                   .textOverflow({ overflow: TextOverflow.Ellipsis });
               }
               .margin({ right: "10vp" })
-              .alignItems(HorizontalAlign.Center);
+              .alignItems(HorizontalAlign.Start);
             });
           }
-          .alignItems(VerticalAlign.Center)
+          .alignItems(VerticalAlign.Top)
           .justifyContent(FlexAlign.Start)
           .margin({ bottom: "5vp" })
-          .width("100%")
         }
         .scrollable(ScrollDirection.Horizontal)
         .scrollBar(BarState.Off)
         .width("100%")
       }.width("100%")
+      .alignItems(HorizontalAlign.Start)
       .margin({ top: "10vp" });
     }
   }
@@ -748,8 +842,8 @@ export struct EmbyEpisodeDetail {
               Stack() {
                 Image(CommonRequest.getImageUrl({
                   itemId: item.Id || '',
-                  maxWidth: 400,
-                  imageType: 'Primary'
+                  maxWidth: 200,
+                  imageType: ImageType.主要图片
                 }))
                   .alt($r('app.media.ic_no_image_16_9'))
                   .width("100%")
@@ -798,9 +892,9 @@ export struct EmbyEpisodeDetail {
                 .padding({ left: '2vp' })
                 .maxLines(1)
                 .textOverflow({ overflow: TextOverflow.Ellipsis })
-                .width("160vp");
+                .width(160);
             }
-            .margin({ right: "10vp" })
+            .margin({ right: 10 })
             .alignItems(HorizontalAlign.Start);
           });
         }
@@ -818,11 +912,42 @@ export struct EmbyEpisodeDetail {
   Season() {
     // 第几季
     Row() {
-      if (this.mEpisodeDetail?.SeasonName) {
-        Text(this.mEpisodeDetail?.SeasonName)
-          .fontSize("16fp")
+      if (this.mSeasons?.Items && this.mSeasons.Items?.length > 0) {
+        Select(this.mSeasons?.Items?.map<MenuItem>(item => {
+          return {
+            value: item.Name || ''
+          }
+        }))
+          .controlSize(ControlSize.SMALL)
+          .selected(this.mSeasons?.Items?.findIndex(item => {
+            return this.seasonId === item.Id
+          }))
+          .value(this.mSeasons?.Items?.find((item) => {
+            return this.seasonId === item.Id
+          })?.Name || '')
+          .font({ size: 16, weight: 800 })
           .fontColor($r('app.color.text_main'))
-          .fontWeight(800);
+          .selectedOptionFont({ size: 12, weight: 200 })
+          .optionFont({ size: 12, weight: 200 })
+          .space(2)
+          .arrowPosition(ArrowPosition.END)
+          .menuAlign(MenuAlignType.START, { dx: 0, dy: 0 })
+          .optionWidth(150)
+          .onSelect(async (index: number, text?: string | undefined) => {
+            this.seasonId = this.mSeasons?.Items && this.mSeasons?.Items[index]?.Id
+            // 获取单季下剧集信息
+            await this.doGetShowsEpisodes()
+            if (this.mEpisodesInfo?.Items && this.mEpisodesInfo?.Items?.length > 0) {
+              const _episode = this.mEpisodesInfo.Items[0]
+              this.itemId = _episode.Id
+              this.itemName = _episode.Name
+              this.doGetCurrentEpDetail()
+              // 获取播放信息
+              await this.getPlaybackInfo()
+            }
+
+          })
+          .margin({ left: 0 })
       }
     }
     .normalContentRow()

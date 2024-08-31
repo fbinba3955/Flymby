@@ -28,7 +28,7 @@ struct ResumesRecordComponent {
     const getImageParams: GetImageUrlByIdRequestData = {
       itemId: itemId,
       params: {
-        "MaxWidth": 400,
+        "MaxWidth": 200,
       }
     };
     return getImageParams;
@@ -92,7 +92,6 @@ struct ResumesRecordComponent {
             .onClick(async () => {
               const params: Record<string, Object> = {
                 "itemId": item.Id,
-                "from": 'resume',
               }
               this.navPathStack?.pushPathByName('EmbyEpisodeDetail', params)
             })

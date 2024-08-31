@@ -151,4 +151,9 @@ export default class StringUtil {
     return result;
   }
 
+  // ms转化为ticks
+  static ms2Ticks(timeMs: number): number {
+    return timeMs * 10000;
+  }
+
 }

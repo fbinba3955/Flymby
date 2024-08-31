@@ -143,7 +143,6 @@ struct Player {
   // 获取集数信息
   async doGetShowsEpisodes() {
     const params: ShowsEpisodesRequest = {
-      ItemId: this.itemId || '',
       UserId: Common.getUserId(),
       SeasonId: this.seasonId || '',
       EnableUserData: 'true'

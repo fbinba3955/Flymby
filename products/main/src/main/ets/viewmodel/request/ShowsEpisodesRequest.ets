@@ -8,7 +8,6 @@
  * HTTP/1.1
  */
 export interface ShowsEpisodesRequest {
-  ItemId: string
   UserId: string
   SeasonId: string
   Fields?: string
