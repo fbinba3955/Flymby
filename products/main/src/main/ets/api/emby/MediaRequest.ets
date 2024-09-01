@@ -181,4 +181,9 @@ export class MediaRequest {
     const requestUrl = `${this.getEmbyBaseUrl()}/Users/${Common.getUserId()}/Items`
     return httpRequestGet(requestUrl, requestParams)
   }
+  // 获取item
+  static getOneUserItem = (itemId: string): Promise<ResponseResult> => {
+    const requestUrl = `${this.getEmbyBaseUrl()}/Users/${Common.getUserId()}/Items/${itemId}`
+    return httpRequestGet(requestUrl, {})
+  }
 }

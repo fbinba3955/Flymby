@@ -815,8 +815,14 @@ export struct EmbyEpisodeDetail {
                   .textOverflow({ overflow: TextOverflow.Ellipsis });
               }
               .margin({ right: "10vp" })
-              .alignItems(HorizontalAlign.Start);
-            });
+              .alignItems(HorizontalAlign.Start)
+              .onClick(() => {
+                const params: Record<string, Object> = {
+                  "personId": person?.Id + "",
+                }
+                this.navPathStack?.pushPathByName('PersonDetailPage', params)
+              })
+            })
           }
           .alignItems(VerticalAlign.Top)
           .justifyContent(FlexAlign.Start)
@@ -827,7 +833,8 @@ export struct EmbyEpisodeDetail {
         .width("100%")
       }.width("100%")
       .alignItems(HorizontalAlign.Start)
-      .margin({ top: "10vp" });
+      .margin({ top: "10vp" })
+      .clickEffect(CommonStyles.itemClickEffect)
     }
   }
 
@@ -896,7 +903,7 @@ export struct EmbyEpisodeDetail {
             }
             .margin({ right: 10 })
             .alignItems(HorizontalAlign.Start);
-          });
+          })
         }
         .alignItems(VerticalAlign.Top)
         .justifyContent(FlexAlign.Start)

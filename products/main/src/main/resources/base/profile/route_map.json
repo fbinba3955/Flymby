@@ -31,6 +31,14 @@
       "data": {
         "description": "MediaStorePage"
       }
+    },
+    {
+      "name": "PersonDetailPage",
+      "pageSourceFile": "src/main/ets/pages/home/media/PersonDetailPage.ets",
+      "buildFunction": "PersonDetailPageBuilder",
+      "data": {
+        "description": "PersonDetailPage"
+      }
     }
   ]
 }

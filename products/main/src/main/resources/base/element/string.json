@@ -176,6 +176,18 @@
     {
       "name": "media_info",
       "value": "媒体信息"
+    },
+    {
+      "name": "series",
+      "value": "剧集"
+    },
+    {
+      "name": "movie",
+      "value": "电影"
+    },
+    {
+      "name": "episode",
+      "value": "集"
     }
   ]
 }
