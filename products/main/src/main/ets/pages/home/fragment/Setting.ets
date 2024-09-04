@@ -9,6 +9,8 @@ interface ArrObject {
 @Component
 struct Setting {
 
+  @Consume('navPathStack') navPathStack: NavPathStack
+
   contentDialog: CustomDialogController = new CustomDialogController({
     builder: AlertDialog({
       primaryTitle: '这是一个Emby视频播放器',
@@ -62,7 +64,10 @@ struct Setting {
         }
         ListItemGroup({ style: ListItemGroupStyle.CARD }) {
           this.SettingListItem('分享', $r('sys.symbol.share'), () => {
-            UiUtil.toast('敬请期待');
+            const params: Record<string, Object> = {
+              "url": "www.wzhi.top",
+            }
+            this.navPathStack?.pushPathByName('WebViewPage', params)
           })
           this.SettingListItem('关于', $r('sys.symbol.info_circle'), () => {
             this.contentDialog.open();

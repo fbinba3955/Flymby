@@ -501,6 +501,9 @@ export struct IjkPlayer {
     // 启用 audio-sync 参数可以强制音频同步
     mIjkMediaPlayer.setOption(IjkMediaPlayer.OPT_CATEGORY_PLAYER, "audio-sync", "1");
 
+    // 开启硬件解码
+    mIjkMediaPlayer.setOption(IjkMediaPlayer.OPT_CATEGORY_PLAYER, "mediacodec_all_videos", "1");
+
     // 倍速播放
     mIjkMediaPlayer.setOption(IjkMediaPlayer.OPT_CATEGORY_PLAYER, "soundtouch", "1");
     mIjkMediaPlayer.setSpeed("1f");

@@ -39,6 +39,14 @@
       "data": {
         "description": "PersonDetailPage"
       }
+    },
+    {
+      "name": "WebViewPage",
+      "pageSourceFile": "src/main/ets/pages/webview/WebViewPage.ets",
+      "buildFunction": "WebViewPageBuilder",
+      "data": {
+        "description": "WebViewPage"
+      }
     }
   ]
 }
