@@ -13,6 +13,8 @@ import { ReportPlayingRequest } from '../../viewmodel/request/ReportPlayingReque
 import { ReportStopRequest } from '../../viewmodel/request/ReportStopRequest';
 import { ItemsBySortRequest } from '../../viewmodel/request/ItemsBySortRequest';
 import { SortType } from '../../viewmodel/enum/SortType';
+import { GenresRequest } from '../../viewmodel/request/GenresRequest';
+import { CommonRequest } from './CommonRequest';
 
 export class MediaRequest {
   // 获取Emby基础地址
@@ -101,7 +103,8 @@ export class MediaRequest {
     const params: Record<string, string> = {}
     params['userId'] = Common.getUserId()
     params['EnableImages'] = 'true'
-    params['Fields'] = 'BasicSyncInfo,CanDelete,CanDownload,Container,PrimaryImageAspectRatio,ProductionYear,CommunityRating,OfficialRating'
+    params['Fields'] =
+      'BasicSyncInfo,CanDelete,CanDownload,Container,PrimaryImageAspectRatio,ProductionYear,CommunityRating,OfficialRating'
     params['EnableTotalRecordCount'] = 'false'
     const requestUrl = `${this.getEmbyBaseUrl()}/Shows/${itemId}/Seasons`
     return httpRequestGet(requestUrl, params)
@@ -163,6 +166,23 @@ export class MediaRequest {
     requestParams['CanSeek'] = params.CanSeek || true
     requestParams['ItemId'] = params.ItemId || ''
     return httpRequestPost(requestUrl, requestParams)
+  }
+  // 查找某一媒体库下面的所有的Genres
+  static getGenres = (params: GenresRequest): Promise<ResponseResult> => {
+    const requestParams: Record<string, Object> = {}
+    requestParams['SortBy'] = params.SortBy || 'SortName'
+    requestParams['SortOrder'] = params.SortOrder || 'Ascending'
+    requestParams['ParentId'] = params.ParentId || ''
+    requestParams['Limit'] = params.Limit || 30
+    requestParams['Recursive'] = params.Recursive || true
+    requestParams['userId'] = params.userId || Common.getUserId()
+    requestParams['IncludeItemTypes'] = params.IncludeItemTypes || 'Movie,Series'
+    requestParams['Fields'] = params.Fields || 'BasicSyncInfo,CanDelete,Container,PrimaryImageAspectRatio,ProductionYear,CommunityRating,OfficialRating,Prefix'
+    requestParams['StartIndex'] = params.StartIndex || 0
+    requestParams['EnableImageTypes'] = params.EnableImageTypes || 'Primary,Backdrop,Thumb'
+    requestParams['ImageTypeLimit'] = params.ImageTypeLimit || '1'
+    const requestUrl = `${this.getEmbyBaseUrl()}/Genres`
+    return httpRequestGet(requestUrl, requestParams)
   }
   // 报告播放结束
   // Reports playback has stopped within a session

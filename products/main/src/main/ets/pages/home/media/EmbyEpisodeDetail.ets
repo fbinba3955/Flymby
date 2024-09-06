@@ -416,13 +416,13 @@ export struct EmbyEpisodeDetail {
             .fontSize("12fp")
             .margin({ top: "5vp" })
         } else {
-          Text(this.mEpisodeDetail?.Overview)
+          Text(this.mEpisodeDetail?.Overview || this.mSeriesDetail?.Overview)
             .fontSize("12fp")
             .lineHeight("16fp")
             .fontColor($r('app.color.text_tip'))
             .margin({ top: "5vp" })
         }
-        Text(this.mEpisodeDetail?.Overview)
+        Text(this.mEpisodeDetail?.Overview || this.mSeriesDetail?.Overview)
           .fontSize("12fp")
           .lineHeight("16fp")
           .fontColor($r('app.color.text_tip'))
@@ -965,8 +965,8 @@ export struct EmbyEpisodeDetail {
   Detail() {
     // 简介
     Row() {
-      if (this.mEpisodeDetail?.Overview) {
-        Text(this.mEpisodeDetail?.Overview)
+      if (this.mEpisodeDetail?.Overview || this.mSeriesDetail?.Overview) {
+        Text(this.mEpisodeDetail?.Overview || this.mSeriesDetail?.Overview)
           .fontSize("12fp")
           .fontColor($r('app.color.text_main'))
           .lineHeight("20vp")

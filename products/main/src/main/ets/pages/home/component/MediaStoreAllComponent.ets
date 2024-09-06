@@ -205,7 +205,7 @@ struct MediaStoreAllComponent {
 
   // 加载下一页
   async loadNextPage() {
-    if (this.mItemStartIndex < this.mTotalCount) {
+    if (this.mItemStartIndex + 30 < this.mTotalCount) {
       this.mItemStartIndex = this.mItemStartIndex + 30
       await this.init(true)
     } else {
