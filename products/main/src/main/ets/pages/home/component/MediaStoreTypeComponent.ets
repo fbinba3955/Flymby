@@ -73,7 +73,7 @@ struct MediaStoreTypeComponent{
           .margin({ bottom: "5vp" })
       }
 
-      Text(item.Name && item.Name?.length > 6 ? item.Name.substring(0, 6) + '…' : item.Name)
+      Text(item.Name)
         .fontSize("10fp")
         .fontColor($r('app.color.text_main'))
         .width("90pv")
@@ -83,9 +83,11 @@ struct MediaStoreTypeComponent{
     .clickEffect(CommonStyles.itemClickEffect)
     .onClick(() => {
       const params: Record<string, Object> = {
-        "seriesId": item.Id + ""
+        "ParentId": this.mParentId + "",
+        "Title": item.Name + "",
+        "genresIds": item.Id + ''
       }
-      this.navPathStack?.pushPathByName('EmbyEpisodeDetail', params)
+      this.navPathStack?.pushPathByName('OneGenresDetailPage', params)
     })
   }
 
@@ -118,6 +120,7 @@ struct MediaStoreTypeComponent{
     const requestParams: GenresRequest = {}
     requestParams.ParentId = this.mParentId
     requestParams.IncludeItemTypes = 'Movie,Series'
+    requestParams.Limit = 100
     const response = await MediaRequest.getGenres(requestParams)
     if (response.errorCode !== 0) {
       UiUtils.toast("获取类型列表失败")

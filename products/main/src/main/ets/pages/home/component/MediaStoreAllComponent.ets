@@ -2,6 +2,7 @@ import { CommonRequest } from '../../../api/emby/CommonRequest'
 import { MediaRequest } from '../../../api/emby/MediaRequest'
 import ResponseResult from '../../../api/ResponseResult'
 import { CommonStyles } from '../../../styles/CommonStyles'
+import StringUtil from '../../../utils/StringUtil'
 import to from '../../../utils/to'
 import UiUtils from '../../../utils/UiUtil'
 import SmallCircleText from '../../../view/SmallCircleText'
@@ -150,9 +151,10 @@ struct MediaStoreAllComponent {
   @Prop mParentId: string = ''
   @State mItems: Item[] | undefined = undefined
   @State mSortByIndex: number = 0
-  @State mSortBy: SortType = SortType.DateLastContentAdded // 初始的排序类型，后面需要做成持久化存储
+  @State mSortBy: SortType = SortType.DateCreated // 初始的排序类型，后面需要做成持久化存储
   @State mSortOrderIndex: number = 0
   @State mSortOrder: SortType = SortType.降序
+  @Prop genresIds: string = ''
   loadingController: CustomDialogController | undefined = undefined
   scroller: Scroller = new Scroller()
 
@@ -189,9 +191,13 @@ struct MediaStoreAllComponent {
       'BasicSyncInfo,CanDelete,CanDownload,Container,PrimaryImageAspectRatio,ProductionYear,CommunityRating,OfficialRating'
     requestParams['StartIndex'] = this.mItemStartIndex + ""
     requestParams['EnableImageTypes'] = 'Primary,Backdrop,Thumb,Banner'
-    requestParams['EnableUserData'] = true + ""
     requestParams['ImageTypeLimit'] = "1"
     requestParams['IncludeItemTypes'] = 'Movie,Series'
+    requestParams['EnableUserData'] = true + ""
+    requestParams['EnableImages'] = "true"
+    if (!StringUtil.isNullStr(this.genresIds)) {
+      requestParams['GenreIds'] = this.genresIds
+    }
     const response: ResponseResult = await MediaRequest.getItemsByOption(requestParams)
     this.loadingController?.close()
     if (response.errorCode !== 0) {

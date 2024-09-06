@@ -47,6 +47,14 @@
       "data": {
         "description": "WebViewPage"
       }
+    },
+    {
+      "name": "OneGenresDetailPage",
+      "pageSourceFile": "src/main/ets/pages/home/media/OneGenresDetailPage.ets",
+      "buildFunction": "OneGenresDetailPageBuilder",
+      "data": {
+        "description": "OneGenresDetailPage"
+      }
     }
   ]
 }
