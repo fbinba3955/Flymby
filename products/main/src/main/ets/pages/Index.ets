@@ -27,18 +27,23 @@ struct Index {
   private controller: TabsController = new TabsController()
   private homeController: HomeController = new HomeController()
 
+  mWindow: window.Window | undefined = undefined
+
 
   aboutToAppear(): void {
+    let context = getContext(this) as common.UIAbilityContext
+    this.mWindow = context.windowStage.getMainWindowSync()
     this.init()
     this.initWindowEvent() // 横竖屏切换，先不注册，监听事件有问题
   }
 
-  onPageShow(): void {
-    Logger.info("Index onPageShow", "onPageShow")
-    let context = getContext(this) as common.UIAbilityContext
-    let mWindow = context.windowStage.getMainWindowSync()
-    mWindow.setWindowLayoutFullScreen(false)
-    mWindow.setPreferredOrientation(window.Orientation.UNSPECIFIED)
+  onPageDisplay(visible: boolean): void {
+    if (visible) {
+      this.mWindow?.setWindowLayoutFullScreen(false)
+      this.mWindow?.setPreferredOrientation(window.Orientation.UNSPECIFIED)
+      this.mWindow?.setSpecificSystemBarEnabled("navigationIndicator", true)
+      this.mWindow?.setSpecificSystemBarEnabled("status", true)
+    }
   }
 
   init() {
@@ -137,6 +142,10 @@ struct Index {
       .hideBackButton(true)
       .mode(NavigationMode.Stack)
       .navBarWidth(700)
+      .onNavBarStateChange(visible => {
+        // 用这个方法来监听首页展示与隐藏
+        this.onPageDisplay(visible)
+      })
     }
     .width("100%")
     .height("100%")

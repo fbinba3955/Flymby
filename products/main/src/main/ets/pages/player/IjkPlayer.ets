@@ -104,24 +104,6 @@ export struct IjkPlayer {
     customStyle: true,
   })
 
-  aboutToAppear(): void {
-    this.initWindowEvent()
-    this.init()
-  }
-
-  aboutToDisappear(): void {
-    this.doReportStop()
-    this.hideLoadingWithSpeed()
-    this.destroyWindowEvent()
-    // 销毁播放器
-    if (this.avPlayer) {
-      this.avPlayer.release()
-    }
-    if (this.playerType === 'ijkPlayer') {
-      this.stop()
-    }
-  }
-
   showLoadingWithSpeed() {
     this.loadingController.open()
     this.isWatchSpeed = true
@@ -755,11 +737,25 @@ export struct IjkPlayer {
       this.setOrientation(this.screenMode);
     })
     .onWillAppear(() => {
+      this.initWindowEvent()
+    })
+    .onAppear(() => {
+      this.init()
     })
     .onWillDisappear(() => {
+      this.stopReportProgress()
+      this.doReportStop()
+      this.hideLoadingWithSpeed()
+      // 销毁播放器
+      if (this.avPlayer) {
+        this.avPlayer.release()
+      }
+      if (this.playerType === 'ijkPlayer') {
+        this.stop()
+      }
     })
     .onDisAppear(() => {
-      this.stopReportProgress()
+      this.destroyWindowEvent()
     })
   }
 }

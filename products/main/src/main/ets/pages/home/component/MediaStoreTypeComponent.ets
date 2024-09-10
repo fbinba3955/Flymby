@@ -108,7 +108,10 @@ struct MediaStoreTypeComponent{
 
   async init() {
     this.loadingController?.open()
-    const result = await to(this.doGetGenres()).finally(() => {})
+    const result = await to(this.doGetGenres()).finally(() => {
+      this.loadingController?.close()
+      this.refreshing = false
+    })
     if (!result.error) {
       this.mGenresItems = result.result as Item[]
       this.mTotalCount = this.mGenresItems.length

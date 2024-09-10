@@ -816,6 +816,7 @@ export struct EmbyEpisodeDetail {
               }
               .margin({ right: "10vp" })
               .alignItems(HorizontalAlign.Start)
+              .clickEffect(CommonStyles.itemClickEffect)
               .onClick(() => {
                 const params: Record<string, Object> = {
                   "personId": person?.Id + "",
@@ -834,7 +835,6 @@ export struct EmbyEpisodeDetail {
       }.width("100%")
       .alignItems(HorizontalAlign.Start)
       .margin({ top: "10vp" })
-      .clickEffect(CommonStyles.itemClickEffect)
     }
   }
 
@@ -1062,6 +1062,8 @@ export struct EmbyEpisodeDetail {
     .onAppear(() => {
 
     })
+    .onHidden(() => {
+    })
     .onShown(() => {
       this.mWindow?.setWindowLayoutFullScreen(false)
       this.mWindow?.setPreferredOrientation(window.Orientation.UNSPECIFIED)
@@ -1070,10 +1072,6 @@ export struct EmbyEpisodeDetail {
       this.init()
     })
     .onDisAppear(() => {
-      this.mWindow?.setWindowLayoutFullScreen(false)
-      this.mWindow?.setPreferredOrientation(window.Orientation.UNSPECIFIED)
-      this.mWindow?.setSpecificSystemBarEnabled("navigationIndicator", true)
-      this.mWindow?.setSpecificSystemBarEnabled("status", true)
     })
   }
 }
