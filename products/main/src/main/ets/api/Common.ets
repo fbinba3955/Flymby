@@ -55,7 +55,7 @@ export class Common {
     return Common.getWholeUrl(currentServerInfo)
   }
 
-  static getWholeUrl(serverInfo: ServerInfoData): string {
-    return (serverInfo.isHttps ? "https" : "http") + "://" + serverInfo.addr + ":" + serverInfo.port
+  static getWholeUrl(serverInfo?: ServerInfoData): string {
+    return (serverInfo?.isHttps ? "https" : "http") + "://" + serverInfo?.addr + ":" + serverInfo?.port
   }
 }

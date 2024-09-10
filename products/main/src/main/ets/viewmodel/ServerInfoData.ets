@@ -12,6 +12,7 @@ export class ServerInfoData {
   password?: string | Resource = ''
   isHttps?: boolean = false
   loginInfo?: AuthenticateByNameResponse
+  accessToken?: string
 
   constructor(mediaFlag: string | Resource, remark: string | Resource, addr: string | Resource, port: string | Resource,
     username: string | Resource, password: string | Resource, isHttps: boolean) {

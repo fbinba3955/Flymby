@@ -4,6 +4,9 @@ import MediaStoreAllComponent from '../component/MediaStoreAllComponent'
 import MediaStoreCollectionComponent from '../component/MediaStoreCollectionComponent'
 import MediaStoreFolderComponent from '../component/MediaStoreFolderComponent'
 import MediaStoreTypeComponent from '../component/MediaStoreTypeComponent'
+import { window } from '@kit.ArkUI'
+import { common } from '@kit.AbilityKit'
+import UiUtils from '../../../utils/UiUtil'
 
 @Builder
 export function MediaStorePageBuilder(name: string, param: Object) {
@@ -57,7 +60,11 @@ struct MediaStorePage {
       .height("100%")
     }
     .title(this.mTitle)
+    .onShown(() => {
+      UiUtils.setWindowNormal(this.mWindow)
+    })
     .onWillAppear(() => {
+      this.mWindow = UiUtils.getCurrentWindow(getContext(this))
       this.mParentId = this.param['ParentId'] as string
       this.mTitle = this.param['ParentName'] as string
     })
@@ -86,6 +93,7 @@ struct MediaStorePage {
     .alignItems(HorizontalAlign.Center)
   }
 
+  mWindow: window.Window | undefined = undefined
   param: Record<string, Object> = {}
   @State mTitle: string = ''
   @State mParentId: string = ''

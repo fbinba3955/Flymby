@@ -13,6 +13,7 @@ import { Common } from '../../../api/Common';
 import { PreferencesManager } from '../../../utils/PreferencesManager';
 import { JSON } from '@kit.ArkTS';
 import { AuthenticateByNameResponse } from '../../../viewmodel/response/AuthenticateByNameResponse';
+import { TipsDialog } from '@kit.ArkUI';
 
 @Component
 export default struct Servers {
@@ -27,7 +28,42 @@ export default struct Servers {
   @State isHttps: boolean = false;
   @State serverList: ServerInfoData[] = [];
   @State isConfirmLoading: boolean = false
+  @State deletingServerInfo: ServerInfoData | undefined = undefined // 正在处理的服务器信息
   private preferencesManager?: PreferencesManager
+  private confirmDialog: CustomDialogController = new CustomDialogController({
+    builder: TipsDialog({
+      title: '确定要删除此服务器信息吗？',
+      primaryButton: {
+        value: '删除',
+        role: ButtonRole.ERROR,
+        action: () => {
+          // 删除服务器信息
+          this.serverList = this.serverList.filter(item => item.remark !== this.deletingServerInfo?.remark)
+          // 把服务器列表存入Preference中
+          this.preferencesManager?.put("serverList", JSON.stringify(this.serverList))
+          this.preferencesManager?.flush()
+          if (this.deletingServerInfo?.accessToken === Common.embyAccessToken) {
+            Common.embyAccessToken = ''
+            Global.currentServerInfo = undefined
+            // 把当前使用的ServerInfo存入Preference
+            this.preferencesManager?.put("currentServer", "")
+            this.preferencesManager?.flush()
+          }
+          this.deletingServerInfo = undefined
+          this.confirmDialog.close()
+        },
+      },
+      secondaryButton: {
+        value: '取消',
+        action: () => {
+          this.confirmDialog.close()
+        }
+      },
+      onCheckedChange: () => {
+        console.info('Callback when the checkbox is clicked')
+      }
+    }),
+  })
 
   aboutToAppear(): void {
     this.preferencesManager = new PreferencesManager(getContext())
@@ -43,6 +79,9 @@ export default struct Servers {
 
   // 去首页
   gotoHome: () => void = () => {
+  }
+  // 刷新首页数据
+  refreshHome: () => void = () => {
   }
   sheetOption: SheetOptions = {
     height: SheetSize.MEDIUM,
@@ -78,6 +117,12 @@ export default struct Servers {
     if (!StringUtil.isNullStr(this.serverName) || !StringUtil.isNullStr(this.serverAddr) ||
       !StringUtil.isNullStr(this.serverPort) || !StringUtil.isNullStr(this.serverUserName)
     ) {
+      // 去重判断
+      const existIndex = this.serverList.findIndex(item => item.remark === this.serverName)
+      if (existIndex !== -1) {
+        UiUtils.toast("同名服务器已存在")
+        return
+      }
       let serverInfo = new ServerInfoData(
         'emby',
         this.serverName,
@@ -104,9 +149,11 @@ export default struct Servers {
         if (!StringUtil.isNullStr(accessToken)) {
           // 把登录结果相关数据也存进去
           serverInfo.loginInfo = loginData
+          serverInfo.accessToken = accessToken
           this.serverList.push(serverInfo)
           // 把服务器列表存入Preference中
           this.preferencesManager?.put("serverList", JSON.stringify(this.serverList))
+          this.preferencesManager?.flush()
           this.showAdd = false
           this.clearCurrentServerInfo()
         } else {
@@ -258,20 +305,14 @@ export default struct Servers {
   }
 
   @Builder
-  itemEnd() {
+  itemEnd(serverInfoData: ServerInfoData) {
     Row() {
-      SymbolGlyph($r('sys.symbol.square_and_pencil_fill'))
-        .fontSize("28fp")
-        .fontColor([$r('app.color.main')])
-        .margin({ right: "20vp" })
-        .onClick(() => {
-          UiUtils.toast("编辑操作")
-        })
       SymbolGlyph($r('sys.symbol.trash_fill'))
         .fontSize("28fp")
         .fontColor([Color.Red])
         .onClick(() => {
-          UiUtils.toast("删除操作")
+          this.deletingServerInfo = serverInfoData
+          this.confirmDialog.open()
         })
     }.padding("4vp").justifyContent(FlexAlign.SpaceEvenly)
   }
@@ -307,7 +348,7 @@ export default struct Servers {
     .swipeAction({
       end: {
         builder: () => {
-          this.itemEnd()
+          this.itemEnd(serverInfo)
         },
         onAction: () => {
           animateTo({ duration: 1000 }, () => {

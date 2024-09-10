@@ -1,8 +1,11 @@
-import { promptAction, window } from '@kit.ArkUI';
+import { promptAction, TipsDialog, window } from '@kit.ArkUI';
+import { common } from '@kit.AbilityKit';
 
 interface UiUtilsInterface {
   toast: Function,
   changeOrientation: Function
+  setWindowNormal: Function
+  getCurrentWindow: Function
 }
 
 // 通用的toast提示
@@ -39,19 +42,26 @@ const changeOrientation = (context: Context, isFullScreen: boolean, orientation:
   });
 }
 
-// 设置窗口方向
-const setOrientation = (window: window.Window, orientation: number) => {
-  window?.setPreferredOrientation(orientation).then((data) => {
-    console.log('setWindowOrientation: ' + orientation + ' Succeeded. Data: ' + JSON.stringify(data));
-  }).catch((err: string) => {
-    console.log('setWindowOrientation: Failed. Cause: ' + JSON.stringify(err));
-  });
+// 设置窗口为普通模式，有任务栏导航栏
+const setWindowNormal = (currentWindow: window.Window) => {
+  currentWindow?.setWindowLayoutFullScreen(false)
+  currentWindow?.setPreferredOrientation(window.Orientation.UNSPECIFIED)
+  currentWindow?.setSpecificSystemBarEnabled("navigationIndicator", true)
+  currentWindow?.setSpecificSystemBarEnabled("status", true)
+}
+
+const getCurrentWindow = (context: Context) => {
+  const windowContext = context as common.UIAbilityContext
+  return windowContext.windowStage.getMainWindowSync()
 }
 
 
 const UiUtils: UiUtilsInterface = {
   toast: toast,
   changeOrientation: changeOrientation,
+  setWindowNormal: setWindowNormal,
+  getCurrentWindow: getCurrentWindow
 }
+
 
 export default UiUtils;

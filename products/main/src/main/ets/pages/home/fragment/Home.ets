@@ -33,7 +33,7 @@ struct Home {
   // token
   @State accessToken: string = ""
   // 选中的服务器信息
-  @State serverInfo: ServerInfoData = Global.currentServerInfo
+  @State serverInfo: ServerInfoData | undefined = Global.currentServerInfo
   // 媒体分类数据
   @State mediaSortResult: MediaSortResponse | null = null
   // 继续观看数据
@@ -72,11 +72,15 @@ struct Home {
   refreshAll: () => void = async () => {
     this.serverInfo = Global.currentServerInfo
     if (!this.serverInfo) {
+      this.accessToken = ""
+      this.refreshing = false
       return
     }
     if (Common.embyAccessToken) {
       this.accessToken = Common.embyAccessToken
     } else {
+      this.accessToken = ""
+      this.refreshing = false
       return
     }
     this.title = this.serverInfo.remark as string || $r('app.string.welcome_use')

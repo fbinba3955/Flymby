@@ -106,6 +106,9 @@ struct Index {
                 gotoHome: () => {
                   this.currentIndex = 0;
                   this.homeController.refreshAll()
+                },
+                refreshHome: () => {
+                  this.homeController.refreshAll()
                 }
               })
             }.tabBar(this.tabBuilder(1, '服务器', $r('sys.symbol.discover_fill')))
