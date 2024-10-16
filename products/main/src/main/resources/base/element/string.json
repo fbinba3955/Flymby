@@ -52,7 +52,10 @@
       "name": "no_media_sever",
       "value": "没有影音服务器"
     },
-
+    {
+      "name": "collection",
+      "value": "收藏"
+    },
     {
       "name": "no_collection",
       "value": "没有收藏"

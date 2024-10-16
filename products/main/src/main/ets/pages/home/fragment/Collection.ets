@@ -8,6 +8,20 @@ struct Collection {
 
   build() {
     Column(){
+      Row() {
+        Text(this.title)
+          .fontWeight(600)
+          .fontSize(18)
+          .flexGrow(1)
+      }
+      .width("100%")
+      .height("60vp")
+      .padding("10vp")
+      .justifyContent(FlexAlign.Start)
+      .backgroundColor($r('app.color.background_main'))
+
+      Divider()
+        .height(1)
       Column() {
         Image($r('app.media.ic_no_image_16_9'))
           .width("128pv")
@@ -44,6 +58,9 @@ struct Collection {
     .width('100%')
     .height('100%')
   }
+
+  // 标题
+  @State title: Resource | string = $r('app.string.collection')
 }
 
 export default Collection;

@@ -20,11 +20,11 @@ export default struct Servers {
   @State title: string | Resource = $r('app.string.media_server');
   @State showAdd: boolean = false;
   serverNameController: TextInputController = new TextInputController()
-  @State serverName: string | Resource = 'sjt';
-  @State serverAddr: string | Resource = 'home.881023.top';
-  @State serverPort: string | Resource = '8096';
-  @State serverUserName: string | Resource = 'ssss';
-  @State serverPassword: string | Resource = '0000';
+  @State serverName: string | Resource = '';
+  @State serverAddr: string | Resource = '';
+  @State serverPort: string | Resource = '';
+  @State serverUserName: string | Resource = '';
+  @State serverPassword: string | Resource = '';
   @State isHttps: boolean = false;
   @State serverList: ServerInfoData[] = [];
   @State isConfirmLoading: boolean = false
@@ -356,7 +356,7 @@ export default struct Servers {
             // this.serverList.splice(index, 1)
           })
         },
-        actionAreaDistance: 56,
+        actionAreaDistance: 0,
         onEnterActionArea: () => {
 
         },

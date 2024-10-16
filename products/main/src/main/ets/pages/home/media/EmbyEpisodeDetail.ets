@@ -68,11 +68,11 @@ export struct EmbyEpisodeDetail {
   mWindow: window.Window | undefined = undefined
 
   async init() {
-    this.videoType = this.param['videoType'] as string || 'series'
-    if (this.videoType === 'series') {
+    this.videoType = this.param['videoType'] as string || 'Series'
+    if (this.videoType === 'Series') {
       await this.initSeries()
-    } else if (this.videoType === 'movie') {
-
+    } else if (this.videoType === 'Movie') {
+      await this.initMovie()
     }
   }
 
@@ -126,9 +126,10 @@ export struct EmbyEpisodeDetail {
 
   // 初始化电影
   async initMovie() {
-    this.itemId = this.param['itemId'] as string
+    this.itemId = this.param['movieId'] as string
     this.itemName = this.param['itemName'] as string
-    this.doGetCurrentEpDetail()
+    await this.doGetCurrentEpDetail()
+    await this.getPlaybackInfo()
   }
 
   // 从itemId初始化视频信息
