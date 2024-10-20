@@ -1,11 +1,13 @@
 import { promptAction, TipsDialog, window } from '@kit.ArkUI';
 import { common } from '@kit.AbilityKit';
+import { resourceManager } from '@kit.LocalizationKit';
 
 interface UiUtilsInterface {
   toast: Function,
   changeOrientation: Function
   setWindowNormal: Function
-  getCurrentWindow: Function
+  getCurrentWindow: Function,
+  isHorizontal: Function
 }
 
 // 通用的toast提示
@@ -55,12 +57,18 @@ const getCurrentWindow = (context: Context) => {
   return windowContext.windowStage.getMainWindowSync()
 }
 
+// 是否是横屏
+const isHorizontal = (context: Context) => {
+  return context.resourceManager.getConfigurationSync().direction  === resourceManager.Direction.DIRECTION_VERTICAL
+}
+
 
 const UiUtils: UiUtilsInterface = {
   toast: toast,
   changeOrientation: changeOrientation,
   setWindowNormal: setWindowNormal,
-  getCurrentWindow: getCurrentWindow
+  getCurrentWindow: getCurrentWindow,
+  isHorizontal: isHorizontal
 }
 
 

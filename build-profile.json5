@@ -5,13 +5,13 @@
         "name": "default",
         "type": "HarmonyOS",
         "material": {
-          "certpath": "./keys/default_flymby_o0epYAEoIgv4r0vYcLv8byp8EfIqLFwxu8UuNe6TLx8=.cer",
-          "storePassword": "00000019202C2E2539563F1152606AC5EA364F43F9B956ED4CAABC494E9B521E31260B7F6E0BCD6CA8",
+          "certpath": "/Users/shijianting/.ohos/config/default_flymby_9UKaUIc7-Q3FsmJOvQxK_UNNOuw0sLqxOcTiLfDn25I=.cer",
+          "storePassword": "0000001BC9554C982EEE4354EE1AE1027E87BEC2AAED34530BE5231B0BD4CC2BD261ED8A317967680792CD",
           "keyAlias": "debugKey",
-          "keyPassword": "00000019A76187339E89568D116FEA619274D48F46BC2FEF29538B2AFC92B735E9D6A5D88DA4AE05BB",
-          "profile": "./keys/default_flymby_o0epYAEoIgv4r0vYcLv8byp8EfIqLFwxu8UuNe6TLx8=.p7b",
+          "keyPassword": "0000001B4204EB91643EA67FFF1056591BE4E2E101DE61DFDC98F95F758088BEC4F421859CF1B6DB04C585",
+          "profile": "/Users/shijianting/.ohos/config/default_flymby_9UKaUIc7-Q3FsmJOvQxK_UNNOuw0sLqxOcTiLfDn25I=.p7b",
           "signAlg": "SHA256withECDSA",
-          "storeFile": "./keys/default_flymby_o0epYAEoIgv4r0vYcLv8byp8EfIqLFwxu8UuNe6TLx8=.p12"
+          "storeFile": "/Users/shijianting/.ohos/config/default_flymby_9UKaUIc7-Q3FsmJOvQxK_UNNOuw0sLqxOcTiLfDn25I=.p12"
         }
       }
     ],

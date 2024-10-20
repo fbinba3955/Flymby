@@ -10,6 +10,7 @@ interface ArrObject {
 struct Setting {
 
   @Consume('navPathStack') navPathStack: NavPathStack
+  @State isHorizontal: boolean = false
 
   contentDialog: CustomDialogController = new CustomDialogController({
     builder: AlertDialog({
@@ -24,6 +25,10 @@ struct Setting {
       },
     }),
   });
+
+  aboutToAppear(): void {
+    this.isHorizontal = UiUtil.isHorizontal(getContext())
+  }
 
   @Builder
   SettingListItem(title: string, icon: Resource, onClick: Function = () => {}) {
@@ -48,11 +53,15 @@ struct Setting {
   build() {
     Column(){
       Column(){
-        Image($r('app.media.background'))
-          .padding("10vp")
-          .width("100%")
-          .height(200)
-          .borderRadius("20vp")
+        if (this.isHorizontal) {
+          Image($r('app.media.ic_mine_circle'))
+            .padding("20vp")
+            .width("25%")
+        } else {
+          Image($r('app.media.ic_mine_circle'))
+            .padding("20vp")
+            .height("55%")
+        }
       }
       .width("100%")
 

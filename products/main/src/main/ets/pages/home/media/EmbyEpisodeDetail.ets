@@ -314,7 +314,7 @@ export struct EmbyEpisodeDetail {
   headerView() {
     Stack() {
       Image(CommonRequest.getImageUrl({
-        itemId: this.mSeriesDetail?.Id || '',
+        itemId: this.mSeriesDetail?.Id || this.mEpisodeDetail?.Id || '',
         maxWidth: 800,
         imageType: ImageType.主要图片
       }))
@@ -832,7 +832,6 @@ export struct EmbyEpisodeDetail {
         }
         .scrollable(ScrollDirection.Horizontal)
         .scrollBar(BarState.Off)
-        .width("100%")
       }.width("100%")
       .alignItems(HorizontalAlign.Start)
       .margin({ top: "10vp" })

@@ -117,15 +117,13 @@ export struct IjkPlayer {
 
   // 开始监控网速
   async startWatchSpeed() {
-    if (!this.isWatchSpeed) {
-      return
-    }
     Logger.info("this.bundleInfo?.appInfo?.uid", this.bundleInfo?.appInfo?.uid + "")
     statistics.getAllRxBytes((error: BusinessError, stats: number) => {
-      Logger.info("startWatchSpeed", "getUidRxBytes stats:" + stats + " error:" + error.code)
+      Logger.info("startWatchSpeed" + " - getUidRxBytes stats:" + stats + " error:" + error?.code)
       if (!error) {
         if (this.lastRxBytes >= 0) {
-          this.speed = StringUtil.formatSpeed(stats - this.lastRxBytes)
+          this.currentNetDxSpeed = StringUtil.formatSpeed(stats - this.lastRxBytes)
+          Logger.info("currentNetSpeed:" + this.currentNetDxSpeed)
         }
         this.lastRxBytes = stats
       }
@@ -277,6 +275,7 @@ export struct IjkPlayer {
       }
     }
   }
+
   // 报告播放结束
   async doReportStop() {
     if (this.playbackInfo?.MediaSources[0]) {
@@ -331,16 +330,17 @@ export struct IjkPlayer {
 
   // 展示控制面板或者刷新控制面板
   showAndRefreshControlPanel() {
-    Logger.info("showAndRefreshControlPanel");
-    // 如果倒计时器在执行中时再次点击，清理原有的倒计时器
-    if (this.controlPanelShowEventId) {
-      clearTimeout(this.controlPanelShowEventId)
-    }
-    this.showControlPanel = true
-    this.controlPanelShowEventId = setTimeout(() => {
+    Logger.info("showAndRefreshControlPanel")
+    clearTimeout(this.controlPanelShowEventId)
+    if (this.showControlPanel) {
       this.showControlPanel = false
-      this.controlPanelShowEventId = undefined
-    }, 5000);
+    } else {
+      this.showControlPanel = true
+      this.controlPanelShowEventId = setTimeout(() => {
+        this.showControlPanel = false
+        this.controlPanelShowEventId = undefined
+      }, 5000);
+    }
   }
 
   // 重新计算播放器宽高
@@ -623,8 +623,8 @@ export struct IjkPlayer {
 
             Row() {
               Text(this.speed.replace("f", "x"))
-                .fontSize("12fp")
-                .margin({ left: "20vp" })
+                .fontSize(15)
+                .margin({ right: 30 })
                 .clickEffect({
                   scale: 0.5,
                   level: ClickEffectLevel.LIGHT
@@ -644,14 +644,39 @@ export struct IjkPlayer {
                     }
                   },
                   {
+                    value: '1.25x',
+                    action: () => {
+                      this.speed = '1.25f'
+                    }
+                  },
+                  {
+                    value: '1.5x',
+                    action: () => {
+                      this.speed = '1.5f'
+                    }
+                  },
+                  {
+                    value: '1.75x',
+                    action: () => {
+                      this.speed = '1.75f'
+                    }
+                  },
+                  {
                     value: '2x',
                     action: () => {
                       this.speed = '2f'
                     }
                   },
+                  {
+                    value: '3x',
+                    action: () => {
+                      this.speed = '3f'
+                    }
+                  },
                 ])
               Image($r('app.media.ic_screen_switch'))
                 .controlRightImageStyle()
+                .margin({ right: 0 })
                 .onClick(() => {
                   this.changeScreenMode()
                 })
@@ -692,6 +717,44 @@ export struct IjkPlayer {
       .height("100vp")
       .width("100%")
       .margin({ bottom: "50vp" })
+
+      // 返回按钮
+      Stack() {
+        SymbolGlyph($r('sys.symbol.arrow_left'))
+          .fontSize(20)
+          .fontColor([$r('app.color.text_light')])
+          .width(20)
+          .height(20)
+      }.clickEffect({
+        scale: 0.5,
+        level: ClickEffectLevel.LIGHT
+      })
+      .onClick(() => {
+        this.navPathStack?.pop()
+      })
+      .alignRules({
+        'top': { 'anchor': '__container__', 'align': VerticalAlign.Top },
+        'left': { 'anchor': '__container__', 'align': HorizontalAlign.Start },
+      })
+      .padding(20)
+
+      // 实时网速
+      Row() {
+        SymbolGlyph($r('sys.symbol.network_acceleration'))
+          .fontSize(10)
+          .fontColor([$r('app.color.text_light')])
+        Text(this.currentNetDxSpeed)
+          .fontSize("10vp")
+          .fontColor($r("app.color.text_light"))
+          .margin({ left: 3 })
+      }
+      .alignItems(VerticalAlign.Center)
+      .justifyContent(FlexAlign.Center)
+      .padding(10)
+      .alignRules({
+        'top': { 'anchor': '__container__', 'align': VerticalAlign.Top },
+        'right': { 'anchor': '__container__', 'align': HorizontalAlign.End },
+      })
     }.width("100%").height("100%")
     .onClick(() => {
       this.showAndRefreshControlPanel()
@@ -732,7 +795,8 @@ export struct IjkPlayer {
       .width("100%")
       .height("100%")
       .backgroundColor($r('app.color.background_dark'))
-    }.hideTitleBar(true)
+    }
+    .hideTitleBar(true)
     .onShown(() => {
       this.setOrientation(this.screenMode);
     })
@@ -762,10 +826,9 @@ export struct IjkPlayer {
 
 @Extend(Image)
 function controlLeftImageStyle() {
-  .height("12vp")
-  // .width("12vp")
+  .height(15)
   .objectFit(ImageFit.Cover)
-  .margin({ right: "20vp" })
+  .margin({ right: 30 })
   .clickEffect({
     scale: 0.5,
     level: ClickEffectLevel.LIGHT
@@ -774,10 +837,9 @@ function controlLeftImageStyle() {
 
 @Extend(Image)
 function controlRightImageStyle() {
-  .height("12vp")
-  .width("12vp")
+  .height(15)
   .objectFit(ImageFit.Cover)
-  .margin({ left: "20vp" })
+  .margin({ right: 30 })
   .clickEffect({
     scale: 0.5,
     level: ClickEffectLevel.LIGHT
