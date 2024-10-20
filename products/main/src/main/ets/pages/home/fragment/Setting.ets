@@ -26,10 +26,6 @@ struct Setting {
     }),
   });
 
-  aboutToAppear(): void {
-    this.isHorizontal = UiUtil.isHorizontal(getContext())
-  }
-
   @Builder
   SettingListItem(title: string, icon: Resource, onClick: Function = () => {}) {
     ListItem({ style: ListItemStyle.CARD }) {
@@ -53,15 +49,9 @@ struct Setting {
   build() {
     Column(){
       Column(){
-        if (this.isHorizontal) {
-          Image($r('app.media.ic_mine_circle'))
-            .padding("20vp")
-            .width("25%")
-        } else {
-          Image($r('app.media.ic_mine_circle'))
-            .padding("20vp")
-            .height("55%")
-        }
+        Image($r('app.media.ic_mine_circle'))
+          .padding("20vp")
+          .height(200)
       }
       .width("100%")
 

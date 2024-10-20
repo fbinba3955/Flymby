@@ -45,7 +45,7 @@ export struct EmbyEpisodeDetail {
   @Consume('navPathStack') navPathStack: NavPathStack;
   curve = curves.interpolatingSpring(10, 1, 228, 30) //创建一个阶梯曲线
   param: Record<string, Object> = {}
-  @State videoType: string = 'series' // 影片类型 series: 剧集, movie: 电影
+  @State videoType: string = 'Series' // 影片类型 Series: 剧集, Movie: 电影
   @State itemId: string | undefined = undefined // 当前具体剧集Id
   @State itemName: string | undefined = undefined // 当前具体剧集名称
   @State seasonId: string | undefined = undefined // 当前季数Id
@@ -305,6 +305,7 @@ export struct EmbyEpisodeDetail {
   gotoPlay() {
     const params: Record<string, Object> = {
       "itemId": this.itemId || '',
+      "videoType": this.videoType || '',
     }
     this.navPathStack?.pushPathByName('IjkPlayer', params)
   }

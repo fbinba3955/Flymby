@@ -29,6 +29,7 @@ import {
 } from '@ohos/ijkplayer';
 import LoadingDialogView from '../../view/Dialog/LoadingDialogView';
 import { BusinessError } from '@kit.BasicServicesKit';
+import TextDialog from '../../view/Dialog/TextDialog';
 
 enum PlayStatus {
   INIT,
@@ -60,6 +61,7 @@ export struct IjkPlayer {
   private surfaceID: string = ''; // surfaceID用于播放画面显示，具体的值需要通过Xcomponent接口获取，相关文档链接见上面Xcomponent创建方法
   avPlayer: media.AVPlayer | undefined = undefined
   @State mediaUrl: string | undefined = undefined
+  @State videoType: string = 'Series'
   @State itemId: string | undefined = undefined
   @State seasonId: string | undefined = undefined
   @State mEpisodesInfo: EpisodesResponse | undefined = undefined // 各集数的信息
@@ -93,6 +95,9 @@ export struct IjkPlayer {
   @State oldSeconds: number = 0;
   @State isSeekTo: boolean = false;
   @State isCurrentTime: boolean = false;
+  @State centerText: string = '--';
+  @State centerTextShow: boolean = false // 中间提示文本是否显示
+  @State controlPanelShowCountDownTime: number = 0 // 控制面板展示倒计时
   // 网速
   @State currentNetDxSpeed: string = '0KB/s';
   // 前一次的流量
@@ -161,23 +166,29 @@ export struct IjkPlayer {
 
   async init() {
     this.itemId = this.param['itemId'] as string
-    const data = await to(this.doGetCurrentEpDetail()).finally(() => {
-    })
-    if (data.error !== null) {
-      UiUtils.toast("获取当前集数详情失败")
-      return
-    }
-    this.mEpisodeDetail = data.result as EpisodeDetailResponse
-    this.seasonId = this.mEpisodeDetail?.SeasonId
-    const data2 = await to(this.doGetShowsEpisodes()).finally(() => {
-    })
-    if (data2.error !== null) {
-      UiUtils.toast("获取剧集集数失败")
-      return
-    }
-    this.mEpisodesInfo = data2.result as EpisodesResponse
-    this.mCurrentEpisodeInfo = this.mEpisodesInfo?.Items?.find(ele => ele.Id === this.itemId) as Item
-    if (this.mCurrentEpisodeInfo) {
+    // 电影与剧集判断
+    this.videoType = this.param['videoType'] as string
+    if (this.videoType === 'Series') {
+      const data = await to(this.doGetCurrentEpDetail()).finally(() => {
+      })
+      if (data.error !== null) {
+        UiUtils.toast("获取当前集数详情失败")
+        return
+      }
+      this.mEpisodeDetail = data.result as EpisodeDetailResponse
+      this.seasonId = this.mEpisodeDetail?.SeasonId
+      const data2 = await to(this.doGetShowsEpisodes()).finally(() => {
+      })
+      if (data2.error !== null) {
+        UiUtils.toast("获取剧集集数失败")
+        return
+      }
+      this.mEpisodesInfo = data2.result as EpisodesResponse
+      this.mCurrentEpisodeInfo = this.mEpisodesInfo?.Items?.find(ele => ele.Id === this.itemId) as Item
+      if (this.mCurrentEpisodeInfo) {
+        this.getPlaybackInfo()
+      }
+    } else {
       this.getPlaybackInfo()
     }
   }
@@ -330,17 +341,33 @@ export struct IjkPlayer {
 
   // 展示控制面板或者刷新控制面板
   showAndRefreshControlPanel() {
+    this.controlPanelShowCountDownTime = 8
     Logger.info("showAndRefreshControlPanel")
     clearTimeout(this.controlPanelShowEventId)
     if (this.showControlPanel) {
       this.showControlPanel = false
     } else {
       this.showControlPanel = true
-      this.controlPanelShowEventId = setTimeout(() => {
-        this.showControlPanel = false
-        this.controlPanelShowEventId = undefined
-      }, 5000);
+      this.controlPanelShowEventId = setInterval(() => {
+        this.controlPanelShowCountDownTime -= 1
+        if (this.controlPanelShowCountDownTime <= 0) {
+          this.controlPanelShowCountDownTime = 0
+          this.showControlPanel = false
+          clearInterval(this.controlPanelShowEventId)
+          this.controlPanelShowEventId = undefined
+        }
+      }, 1000)
     }
+  }
+
+  refreshControlPanelCountDownTime() {
+    this.controlPanelShowCountDownTime = 8
+  }
+
+  forceHideControlPanel() {
+    clearInterval(this.controlPanelShowEventId)
+    this.controlPanelShowEventId = undefined
+    this.showControlPanel = false
   }
 
   // 重新计算播放器宽高
@@ -377,7 +404,7 @@ export struct IjkPlayer {
 
   private startPlayOrResumePlay() {
     this.mDestroyPage = false;
-    LogUtils.getInstance().LOGI("startPlayOrResumePlay start CONTROL_PlayStatus:" + this.CONTROL_PlayStatus)
+    console.log("startPlayOrResumePlay start CONTROL_PlayStatus:" + this.CONTROL_PlayStatus)
     if (this.CONTROL_PlayStatus == PlayStatus.INIT) {
       this.stopProgressTask();
       this.startProgressTask();
@@ -393,7 +420,7 @@ export struct IjkPlayer {
   private startProgressTask() {
     let that = this;
     updateProgressTimer = setInterval(() => {
-      LogUtils.getInstance().LOGI("startProgressTask");
+      console.log("startProgressTask");
       if (!that.mDestroyPage) {
         that.setProgress();
       }
@@ -401,7 +428,7 @@ export struct IjkPlayer {
   }
 
   private stopProgressTask() {
-    LogUtils.getInstance().LOGI("stopProgressTask");
+    console.log("stopProgressTask");
     clearInterval(updateProgressTimer);
   }
 
@@ -415,8 +442,7 @@ export struct IjkPlayer {
       pos = curPercent * 100;
       this.progressValue = pos;
     }
-    LogUtils.getInstance()
-      .LOGI("setProgress position:" + position + ",duration:" + duration + ",progressValue:" + pos);
+    console.log("setProgress position:" + position + ",duration:" + duration + ",progressValue:" + pos);
     this.totalTime = duration;
     if (position > duration) {
       position = duration;
@@ -543,6 +569,11 @@ export struct IjkPlayer {
       onSeekComplete() {
         Logger.info("OnSeekCompleteListener-->go", "")
         // that.startPlayOrResumePlay();
+        // 速度太快了 加个延迟
+        setTimeout(() => {
+          that.centerTextShow = false
+          that.centerText = ""
+        }, 500)
       }
     }
     mIjkMediaPlayer.setOnSeekCompleteListener(mOnSeekCompleteListener);
@@ -578,11 +609,15 @@ export struct IjkPlayer {
     }
   }
 
-  fastForward(seekTime: number = 20 * 1000) {
+  fastForward(seekTime: number = 30 * 1000) {
+    this.centerText = ">> 30"
+    this.centerTextShow = true
     mIjkMediaPlayer?.seekTo((mIjkMediaPlayer.getCurrentPosition() + seekTime).toString())
   }
 
-  backForward(seekTime: number = 10 * 1000) {
+  backForward(seekTime: number = 15 * 1000) {
+    this.centerText = "<< 15"
+    this.centerTextShow = true
     mIjkMediaPlayer?.seekTo((mIjkMediaPlayer.getCurrentPosition() - seekTime).toString())
   }
 
@@ -688,16 +723,35 @@ export struct IjkPlayer {
           .width("100%")
           .padding({ left: "10vp", right: "10vp" })
           .alignItems(VerticalAlign.Center)
-          .margin({ bottom: "25vp" })
+          .margin({ bottom: 5 })
 
           Row() {
             Text(StringUtil.number2time(this.currentTime))
               .fontSize("10vp")
               .fontColor($r("app.color.text_light"))
-            Progress({ value: this.currentTime, total: this.totalTime || 100, type: ProgressType.Linear })
-              .style({ strokeWidth: 3, enableSmoothEffect: false })
-              .margin({ left: "10vp", right: "10vp" })
+            Slider({
+              value: this.currentTime,
+              min: 0,
+              max: this.totalTime || 100,
+              style: SliderStyle.OutSet
+            })
+              .blockColor('#191970')
+              .trackColor('#ADD8E6')
+              .selectedColor('#4169E1')
+              .stepColor($r('app.color.main'))
+              .stepSize(1)
+              .showTips(false)
               .layoutWeight(1)
+              .onChange((value: number, mode: SliderChangeMode) => {
+                if (mode === SliderChangeMode.End || mode === SliderChangeMode.Click) { // 滑动结束与点击
+                  mIjkMediaPlayer.seekTo(value + "")
+                  this.centerTextShow = false
+                } else if (mode === SliderChangeMode.Begin || mode === SliderChangeMode.Moving) {
+                  this.centerTextShow = true
+                  this.centerText = StringUtil.number2time(value)
+                  this.refreshControlPanelCountDownTime()
+                }
+              })
             Text(StringUtil.number2time(this.totalTime))
               .fontSize("10vp")
               .fontColor($r("app.color.text_light"))
@@ -737,6 +791,27 @@ export struct IjkPlayer {
         'left': { 'anchor': '__container__', 'align': HorizontalAlign.Start },
       })
       .padding(20)
+
+      // 屏幕中间的提示
+      if (this.centerTextShow) {
+        Column() {
+          Text(this.centerText)
+            .fontSize(15)
+            .fontColor($r('app.color.text_light'))
+        }
+        .height('auto')
+        .width('auto')
+        .padding({left: 20, right: 20, top: 10, bottom: 10})
+        .alignItems(HorizontalAlign.Center)
+        .justifyContent(FlexAlign.Center)
+        .borderRadius(10)
+        .backgroundColor($r('app.color.background_dark'))
+        .opacity(0.7)
+        .alignRules({
+          'top': { 'anchor': '__container__', 'align': VerticalAlign.Center },
+          'left': { 'anchor': '__container__', 'align': HorizontalAlign.Center },
+        })
+      }
 
       // 实时网速
       Row() {
