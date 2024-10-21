@@ -6,25 +6,12 @@
         "type": "HarmonyOS",
         "material": {
           "certpath": "C:\\Users\\1\\.ohos\\config\\default_flymby_al1TZlzoyuc9qTok0EfDJ4lr9clWzoA18vesFq-2LYY=.cer",
-          "storePassword": "0000001BB29384736D481FF2B9D01BE02D1794D6B83FCF29C713C88CB1C1A67B570D54B2CFA4C1A2C7099F",
+          "storePassword": "0000001BA47FB837A4D7AB590BB1912ED0A97672B9C0699CCA86E014D1F2F46673EAE1738FFAED16FE7161",
           "keyAlias": "debugKey",
-          "keyPassword": "0000001B0011F661F3A4CE47FAD54C203CF056EC87E9DADA45B961FB0584B2E663B4E7502836AE0B72FB9D",
+          "keyPassword": "0000001B40AE0876A2BB4C5D013F03B18C4C27CDB0BFB65630B4A474602A09E7844FBB22A1A4DC317EC22F",
           "profile": "C:\\Users\\1\\.ohos\\config\\default_flymby_al1TZlzoyuc9qTok0EfDJ4lr9clWzoA18vesFq-2LYY=.p7b",
           "signAlg": "SHA256withECDSA",
           "storeFile": "C:\\Users\\1\\.ohos\\config\\default_flymby_al1TZlzoyuc9qTok0EfDJ4lr9clWzoA18vesFq-2LYY=.p12"
-        }
-      },
-      {
-        "name": "windows",
-        "type": "HarmonyOS",
-        "material": {
-          "certpath": "C:\\Users\\1\\.ohos\\config\\windows_flymby_al1TZlzoyuc9qTok0EfDJ4lr9clWzoA18vesFq-2LYY=.cer",
-          "storePassword": "0000001BA34B826D61AC3639ACA51A72C949D483EF63B7BBDE1D6A9CD2E8BF54457478E87C6142FF2DD854",
-          "keyAlias": "debugKey",
-          "keyPassword": "0000001B563620CD32C2B1AB7EA09C2946AFB90AE45AE338288078CCF6CB7121ECAB1CF56EA7B5FC09819C",
-          "profile": "C:\\Users\\1\\.ohos\\config\\windows_flymby_al1TZlzoyuc9qTok0EfDJ4lr9clWzoA18vesFq-2LYY=.p7b",
-          "signAlg": "SHA256withECDSA",
-          "storeFile": "C:\\Users\\1\\.ohos\\config\\windows_flymby_al1TZlzoyuc9qTok0EfDJ4lr9clWzoA18vesFq-2LYY=.p12"
         }
       }
     ],
