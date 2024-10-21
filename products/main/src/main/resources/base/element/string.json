@@ -191,6 +191,10 @@
     {
       "name": "episode",
       "value": "集"
+    },
+    {
+      "name": "description",
+      "value": "Flymby是一款开发在鸿蒙NEXT上的Emby三方播放器。"
     }
   ]
 }

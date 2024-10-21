@@ -119,7 +119,7 @@ struct Index {
 
             TabContent() {
               Setting()
-            }.tabBar(this.tabBuilder(3, '设置', $r('sys.symbol.person_crop_circle_fill')))
+            }.tabBar(this.tabBuilder(3, '我的', $r('sys.symbol.person_crop_circle_fill')))
           }
           .vertical(!this.isScreenVertical)
           .barPosition(this.isScreenVertical ? BarPosition.End : BarPosition.Start)

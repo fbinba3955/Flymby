@@ -23,16 +23,11 @@ struct Collection {
       Divider()
         .height(1)
       Column() {
-        Image($r('app.media.ic_no_image_16_9'))
-          .width("128pv")
-          .height("72vp")
+        Image($r('app.media.img_developing'))
+          .height("50%")
           .objectFit(ImageFit.Cover)
-          .backgroundColor($r('app.color.background_main'))
           .borderRadius("5vp")
           .margin({bottom: "5vp", top: "50vp"})
-        Text("可点击的组件")
-          .fontSize("10fp")
-          .fontColor($r('app.color.text_main'))
       }
       .margin({ right: "8vp" })
       .alignItems(HorizontalAlign.Start)

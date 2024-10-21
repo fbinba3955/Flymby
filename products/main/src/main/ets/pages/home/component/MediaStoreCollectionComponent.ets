@@ -5,18 +5,21 @@ import { SortType } from '../../../viewmodel/enum/SortType'
 import { Item, ItemsResponse } from '../../../viewmodel/response/ItemsResponse'
 
 @Component
-struct MediaStoreCollectionComponent{
-
+struct MediaStoreCollectionComponent {
   build() {
-    Column()
-      .width("100%")
-      .height("100%")
-      .backgroundColor("#FFAAFF")
+    Column() {
+      Image($r('app.media.img_developing'))
+        .height("50%")
+        .objectFit(ImageFit.Cover)
+        .borderRadius("5vp")
+        .margin({ bottom: "5vp", top: "50vp" })
+    }
+    .width("100%")
+    .height("100%")
   }
 
-
   param: Record<string, Object> = {}
-  @State mPageStartIndex: number  = 0
+  @State mPageStartIndex: number = 0
   @Prop mParentId: string = ''
   @State mItems: Item[] | undefined = undefined
   loadingController: CustomDialogController | undefined = undefined
@@ -27,8 +30,6 @@ struct MediaStoreCollectionComponent{
 
   init() {
   }
-
-
 }
 
 export default MediaStoreCollectionComponent

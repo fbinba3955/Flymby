@@ -305,6 +305,7 @@ export struct EmbyEpisodeDetail {
   gotoPlay() {
     const params: Record<string, Object> = {
       "itemId": this.itemId || '',
+      "itemName": this.itemName || '',
       "videoType": this.videoType || '',
     }
     this.navPathStack?.pushPathByName('IjkPlayer', params)
