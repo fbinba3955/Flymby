@@ -6,9 +6,9 @@
         "type": "HarmonyOS",
         "material": {
           "certpath": "C:\\Users\\1\\.ohos\\config\\default_flymby_al1TZlzoyuc9qTok0EfDJ4lr9clWzoA18vesFq-2LYY=.cer",
-          "storePassword": "0000001BA47FB837A4D7AB590BB1912ED0A97672B9C0699CCA86E014D1F2F46673EAE1738FFAED16FE7161",
+          "storePassword": "0000001BDE96344E095FA0E72B30CFF438D42803823CC4C780805013FB24DF12876FE6B9C2D71DD18C864C",
           "keyAlias": "debugKey",
-          "keyPassword": "0000001B40AE0876A2BB4C5D013F03B18C4C27CDB0BFB65630B4A474602A09E7844FBB22A1A4DC317EC22F",
+          "keyPassword": "0000001BEC81E538805456E98B927E8DC5540AAE89C1F5B8AA39C924C8C30159A87F2390FFA8C2C0D76F31",
           "profile": "C:\\Users\\1\\.ohos\\config\\default_flymby_al1TZlzoyuc9qTok0EfDJ4lr9clWzoA18vesFq-2LYY=.p7b",
           "signAlg": "SHA256withECDSA",
           "storeFile": "C:\\Users\\1\\.ohos\\config\\default_flymby_al1TZlzoyuc9qTok0EfDJ4lr9clWzoA18vesFq-2LYY=.p12"

@@ -17,16 +17,16 @@ import { TipsDialog } from '@kit.ArkUI';
 
 @Component
 export default struct Servers {
-  @State title: string | Resource = $r('app.string.media_server');
-  @State showAdd: boolean = false;
+  @State title: string | Resource = $r('app.string.media_server')
+  @State showAdd: boolean = false
   serverNameController: TextInputController = new TextInputController()
-  @State serverName: string | Resource = '';
-  @State serverAddr: string | Resource = '';
-  @State serverPort: string | Resource = '';
-  @State serverUserName: string | Resource = '';
-  @State serverPassword: string | Resource = '';
-  @State isHttps: boolean = false;
-  @State serverList: ServerInfoData[] = [];
+  @State serverName: string | Resource = ''
+  @State serverAddr: string | Resource = ''
+  @State serverPort: string | Resource = ''
+  @State serverUserName: string | Resource = ''
+  @State serverPassword: string | Resource = ''
+  @State isHttps: boolean = false
+  @State serverList: ServerInfoData[] = []
   @State isConfirmLoading: boolean = false
   @State deletingServerInfo: ServerInfoData | undefined = undefined // 正在处理的服务器信息
   private preferencesManager?: PreferencesManager

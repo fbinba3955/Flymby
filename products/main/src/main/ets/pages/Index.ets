@@ -9,6 +9,8 @@ import { Logger } from '@ohos/common'
 import { resourceManager } from '@kit.LocalizationKit'
 import DeviceUtil from '../utils/DeviceUtil'
 import { bundleManager, common } from '@kit.AbilityKit'
+import PrivateDialogView from '../view/Dialog/PrivateDialogView'
+import { PreferencesManager } from '../utils/PreferencesManager'
 
 interface tabItem {
   value: string,
@@ -28,11 +30,37 @@ struct Index {
   private homeController: HomeController = new HomeController()
 
   mWindow: window.Window | undefined = undefined
+  private preferencesManager?: PreferencesManager
+  privateDialogController: CustomDialogController | null = new CustomDialogController({
+    builder: PrivateDialogView({
+      cancel: () => {
+        this.privateDialogController?.close()
+        const applicationContext = getContext(this).getApplicationContext()
+        applicationContext.killAllProcesses()
+      },
+      confirm: () => {
+        this.preferencesManager?.put("privateHasShow", "1")
+        this.preferencesManager?.flush()
+        this.privateDialogController?.close()
+      },
+      gotoPrivate: () => {
+        const params: Record<string, Object> = {
+          "url": "https://www.wzhi.top/?id=28",
+        }
+        this.navPathStack?.pushPathByName('WebViewPage', params)
+        this.privateDialogController?.close()
+      }
+    }),
+    autoCancel: false,
+    onWillDismiss: (dismissDialogAction: DismissDialogAction)=> {
 
+    }
+  })
 
   aboutToAppear(): void {
     let context = getContext(this) as common.UIAbilityContext
     this.mWindow = context.windowStage.getMainWindowSync()
+    this.preferencesManager = new PreferencesManager(getContext())
     this.init()
     this.initWindowEvent() // 横竖屏切换，先不注册，监听事件有问题
   }
@@ -146,8 +174,14 @@ struct Index {
       .mode(NavigationMode.Stack)
       .navBarWidth(700)
       .onNavBarStateChange(visible => {
-        // 用这个方法来监听首页展示与隐藏
-        this.onPageDisplay(visible)
+        if (visible) {
+          const privateHasShow = this.preferencesManager?.get("privateHasShow", "0") as string
+          if (privateHasShow === "0") {
+            this.privateDialogController?.open()
+          }
+          // 用这个方法来监听首页展示与隐藏
+          this.onPageDisplay(visible)
+        }
       })
     }
     .width("100%")
