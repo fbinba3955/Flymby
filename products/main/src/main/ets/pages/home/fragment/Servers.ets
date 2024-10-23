@@ -22,7 +22,7 @@ export default struct Servers {
   serverNameController: TextInputController = new TextInputController()
   @State serverName: string | Resource = ''
   @State serverAddr: string | Resource = ''
-  @State serverPort: string | Resource = ''
+  @State serverPort: string | Resource = '8096'
   @State serverUserName: string | Resource = ''
   @State serverPassword: string | Resource = ''
   @State isHttps: boolean = false

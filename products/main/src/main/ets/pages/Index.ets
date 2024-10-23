@@ -9,7 +9,6 @@ import { Logger } from '@ohos/common'
 import { resourceManager } from '@kit.LocalizationKit'
 import DeviceUtil from '../utils/DeviceUtil'
 import { bundleManager, common } from '@kit.AbilityKit'
-import PrivateDialogView from '../view/Dialog/PrivateDialogView'
 import { PreferencesManager } from '../utils/PreferencesManager'
 
 interface tabItem {
@@ -20,42 +19,15 @@ interface tabItem {
 @Entry
 @Component
 struct Index {
-
-  @Provide('navPathStack') navPathStack:NavPathStack = new NavPathStack();
+  @Provide('navPathStack') navPathStack: NavPathStack = new NavPathStack();
   @Provide('bundleInfo') bundleInfo: bundleManager.BundleInfo | undefined = undefined
-
   @State currentIndex: number = 0
   @State isScreenVertical: boolean = true; // 竖屏
+  @State privateShow: boolean = false // 隐私协议弹窗
   private controller: TabsController = new TabsController()
   private homeController: HomeController = new HomeController()
-
   mWindow: window.Window | undefined = undefined
   private preferencesManager?: PreferencesManager
-  privateDialogController: CustomDialogController | null = new CustomDialogController({
-    builder: PrivateDialogView({
-      cancel: () => {
-        this.privateDialogController?.close()
-        const applicationContext = getContext(this).getApplicationContext()
-        applicationContext.killAllProcesses()
-      },
-      confirm: () => {
-        this.preferencesManager?.put("privateHasShow", "1")
-        this.preferencesManager?.flush()
-        this.privateDialogController?.close()
-      },
-      gotoPrivate: () => {
-        const params: Record<string, Object> = {
-          "url": "https://www.wzhi.top/?id=28",
-        }
-        this.navPathStack?.pushPathByName('WebViewPage', params)
-        this.privateDialogController?.close()
-      }
-    }),
-    autoCancel: false,
-    onWillDismiss: (dismissDialogAction: DismissDialogAction)=> {
-
-    }
-  })
 
   aboutToAppear(): void {
     let context = getContext(this) as common.UIAbilityContext
@@ -85,7 +57,8 @@ struct Index {
     }
 
   initWindowEvent() {
-    this.isScreenVertical = getContext().resourceManager.getConfigurationSync().direction  === resourceManager.Direction.DIRECTION_VERTICAL
+    this.isScreenVertical =
+      getContext().resourceManager.getConfigurationSync().direction === resourceManager.Direction.DIRECTION_VERTICAL
     window.getLastWindow(getContext(this)).then(window => {
       window.on("windowSizeChange", size => {
         Logger.info("index windowSizeChange", size.width + ":" + size.height)
@@ -112,6 +85,87 @@ struct Index {
     }
     .width('100%')
     .padding(0)
+    .alignItems(HorizontalAlign.Center)
+    .justifyContent(FlexAlign.Center)
+  }
+
+  @Builder
+  privateViewBuilder() {
+    Column() {
+      Column() {
+        Text($r('app.string.info_protect'))
+          .fontColor($r('app.color.text_main'))
+          .fontSize(16)
+          .fontWeight(FontWeight.Bold)
+        Text() {
+          Span('欢迎使用Flymby，我们非常重视您的隐私保护，我们将严格遵守相关法律法规，保护您的个人信息安全。请仔细阅读《')
+            .fontSize(12)
+            .fontColor($r('app.color.text_main'))
+          Span('隐私政策').fontColor(Color.Blue).fontSize(12)
+            .onClick(() => {
+              const params: Record<string, Object> = {
+                "url": "https://www.wzhi.top/?id=28",
+              }
+              this.navPathStack?.pushPathByName('WebViewPage', params)
+            })
+          Span('》了解我们的隐私保护措施。若您对隐私政策有任何疑问，可以通过freedomnanjing@gmail.com联系我们。若同意，请点击“同意”继续使用我们的服务。若不同意，您将无法使用我们的服务。')
+            .fontSize(12)
+            .fontColor($r('app.color.text_main'))
+        }
+        .fontSize(12)
+        .fontColor($r('app.color.text_main'))
+        .margin({ top: 20 })
+
+        Row() {
+          Button() {
+            Text($r('app.string.disagree'))
+              .fontSize(14)
+              .fontColor($r('app.color.text_light'))
+          }
+          .onClick(() => {
+            const applicationContext = getContext(this).getApplicationContext()
+            applicationContext.killAllProcesses()
+          })
+          .width(100)
+          .buttonStyle(ButtonStyleMode.NORMAL)
+          .margin({ right: 10 })
+          .padding({
+            top: 10,
+            bottom: 10,
+            left: 20,
+            right: 20
+          })
+
+          Button() {
+            Text($r('app.string.agree'))
+              .fontSize(14)
+              .fontColor($r('app.color.text_light'))
+          }
+          .onClick(() => {
+            this.preferencesManager?.put("privateHasShow", "1")
+            this.preferencesManager?.flush()
+            this.privateShow = false
+          })
+          .width(100)
+          .buttonStyle(ButtonStyleMode.EMPHASIZED)
+          .padding({
+            top: 10,
+            bottom: 10,
+            left: 20,
+            right: 20
+          })
+        }
+        .margin({ top: 20 })
+      }
+      .backgroundColor($r('app.color.background_main'))
+      .borderRadius(10)
+      .width("70%")
+      .padding(30)
+      .shadow({ radius: 10, color: $r("app.color.background_tip"), offsetX: 5, offsetY: 5 })
+    }
+    .width('100%')
+    .height('100%')
+    .backgroundColor('#33000000')
     .alignItems(HorizontalAlign.Center)
     .justifyContent(FlexAlign.Center)
   }
@@ -166,6 +220,10 @@ struct Index {
           .margin({ top: 0 })
           .backgroundColor('#F1F3F5')
           .animationMode(AnimationMode.NO_ANIMATION)
+          if (this.privateShow) {
+            // 隐私协议声明部分
+            this.privateViewBuilder()
+          }
         }.width('100%')
         .layoutWeight(1)
       }
@@ -177,7 +235,7 @@ struct Index {
         if (visible) {
           const privateHasShow = this.preferencesManager?.get("privateHasShow", "0") as string
           if (privateHasShow === "0") {
-            this.privateDialogController?.open()
+            this.privateShow = true
           }
           // 用这个方法来监听首页展示与隐藏
           this.onPageDisplay(visible)

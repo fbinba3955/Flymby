@@ -1,5 +1,3 @@
-import { UIUtils } from '@kit.ArkUI'
-
 @CustomDialog
 struct PrivateDialogView {
   cancel?: () => void

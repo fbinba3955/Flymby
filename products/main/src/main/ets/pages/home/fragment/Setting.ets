@@ -74,14 +74,24 @@ struct Setting {
             }
             this.navPathStack?.pushPathByName('WebViewPage', params)
           })
+          this.SettingListItem('隐私协议', $r('sys.symbol.private_browsing_mode'), () => {
+            const params: Record<string, Object> = {
+              "url": "https://www.wzhi.top/?id=28",
+            }
+            this.navPathStack?.pushPathByName('WebViewPage', params)
+          })
           this.SettingListItem('关于', $r('sys.symbol.info_circle'), () => {
-            this.contentDialog.open();
+            const params: Record<string, Object> = {
+              "url": "https://www.wzhi.top/?id=29",
+            }
+            this.navPathStack?.pushPathByName('WebViewPage', params)
           })
         }
       }
       .width('100%')
       .multiSelectable(true)
     }
+    .margin({top: 50})
     .width('100%')
     .height('100%')
   }

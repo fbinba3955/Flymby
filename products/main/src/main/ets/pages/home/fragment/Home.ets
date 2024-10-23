@@ -4,7 +4,6 @@ import ResponseResult from '../../../api/ResponseResult';
 import { Global } from '../../../constants/Global';
 import StringUtil from '../../../utils/StringUtil';
 import NoContentView from '../../../view/NoContentView';
-import { LatestRecordsResponse } from '../../../viewmodel/home/LatestRecordResponse';
 import { Item, MediaSortResponse } from '../../../viewmodel/home/MediaSortResponse';
 import { ServerInfoData } from '../../../viewmodel/ServerInfoData';
 import ResumesRecordComponent from '../component/ResumesComponent';
@@ -18,7 +17,6 @@ import { LoadingDialog } from '@ohos.arkui.advanced.Dialog';
 import UiUtils from '../../../utils/UiUtil';
 import { PreferencesManager } from '../../../utils/PreferencesManager';
 import { ImageType } from '../../../viewmodel/enum/ImageEnum';
-import PrivateDialogView from '../../../view/Dialog/PrivateDialogView';
 
 /**
  * 首页
