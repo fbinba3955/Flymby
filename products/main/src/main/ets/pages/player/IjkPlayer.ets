@@ -29,7 +29,7 @@ import {
 } from '@ohos/ijkplayer';
 import LoadingDialogView from '../../view/Dialog/LoadingDialogView';
 import { BusinessError } from '@kit.BasicServicesKit';
-import TextDialog from '../../view/Dialog/TextDialog';
+import { PreferencesManager } from '../../utils/PreferencesManager';
 
 enum PlayStatus {
   INIT,
@@ -56,6 +56,7 @@ export struct IjkPlayer {
   @Consume('bundleInfo') bundleInfo: bundleManager.BundleInfo
   @State playerType: string = 'ijkPlayer' // 播放器类型 avPlayer ijkPlayer
   @State mContext: object | undefined = undefined
+  private preferencesManager?: PreferencesManager
   xComController: XComponentController = new XComponentController()
   listener: mediaquery.MediaQueryListener | undefined = undefined
   private surfaceID: string = ''; // surfaceID用于播放画面显示，具体的值需要通过Xcomponent接口获取，相关文档链接见上面Xcomponent创建方法
@@ -63,6 +64,7 @@ export struct IjkPlayer {
   @State mediaUrl: string | undefined = undefined
   @State videoType: string = 'Series'
   @State itemId: string | undefined = undefined
+  @State itemName: string | undefined = undefined
   @State seasonId: string | undefined = undefined
   @State mEpisodesInfo: EpisodesResponse | undefined = undefined // 各集数的信息
   @State mEpisodeDetail: EpisodeDetailResponse | undefined = undefined
@@ -166,6 +168,7 @@ export struct IjkPlayer {
 
   async init() {
     this.itemId = this.param['itemId'] as string
+    this.itemName = this.param['itemName'] as string
     // 电影与剧集判断
     this.videoType = this.param['videoType'] as string
     if (this.videoType === 'Series') {
@@ -185,6 +188,8 @@ export struct IjkPlayer {
       }
       this.mEpisodesInfo = data2.result as EpisodesResponse
       this.mCurrentEpisodeInfo = this.mEpisodesInfo?.Items?.find(ele => ele.Id === this.itemId) as Item
+      this.itemName =
+        `${this.mCurrentEpisodeInfo?.SeriesName} - ${this.mCurrentEpisodeInfo?.SeasonName} - ${this.mCurrentEpisodeInfo?.Name}`
       if (this.mCurrentEpisodeInfo) {
         this.getPlaybackInfo()
       }
@@ -337,6 +342,9 @@ export struct IjkPlayer {
   // 设置播放速度
   changeSpeed() {
     mIjkMediaPlayer.setSpeed(this.speed)
+    // 把当前使用的播放速度存入Preference
+    this.preferencesManager?.put("playSpeed", this.speed)
+    this.preferencesManager?.flush()
   }
 
   // 展示控制面板或者刷新控制面板
@@ -544,6 +552,8 @@ export struct IjkPlayer {
         that.startReportProgress()
         // 隐藏加载对话框
         that.hideLoadingWithSpeed()
+        // 播放之前先设置下速度
+        that.changeSpeed()
       }
     }
     mIjkMediaPlayer.setOnPreparedListener(mOnPreparedListener);
@@ -630,7 +640,7 @@ export struct IjkPlayer {
           .width("90%")
           .height("100%")
           .backgroundColor($r('app.color.background_dark'))
-          .opacity(0.3)
+          .opacity(0.6)
           .borderRadius("10vp")
         Column() {
           Row() {
@@ -773,13 +783,18 @@ export struct IjkPlayer {
       .margin({ bottom: "50vp" })
 
       // 返回按钮
-      Stack() {
+      Row() {
         SymbolGlyph($r('sys.symbol.arrow_left'))
           .fontSize(20)
           .fontColor([$r('app.color.text_light')])
           .width(20)
           .height(20)
-      }.clickEffect({
+        Text(this.itemName)
+          .fontSize(15)
+          .fontColor($r('app.color.text_light'))
+          .margin({ left: 10 })
+      }
+      .clickEffect({
         scale: 0.5,
         level: ClickEffectLevel.LIGHT
       })
@@ -801,12 +816,17 @@ export struct IjkPlayer {
         }
         .height('auto')
         .width('auto')
-        .padding({left: 20, right: 20, top: 10, bottom: 10})
+        .padding({
+          left: 20,
+          right: 20,
+          top: 10,
+          bottom: 10
+        })
         .alignItems(HorizontalAlign.Center)
         .justifyContent(FlexAlign.Center)
         .borderRadius(10)
         .backgroundColor($r('app.color.background_dark'))
-        .opacity(0.7)
+        .opacity(0.6)
         .alignRules({
           'top': { 'anchor': '__container__', 'align': VerticalAlign.Center },
           'left': { 'anchor': '__container__', 'align': HorizontalAlign.Center },
@@ -877,8 +897,12 @@ export struct IjkPlayer {
     })
     .onWillAppear(() => {
       this.initWindowEvent()
+      this.preferencesManager = new PreferencesManager(getContext())
     })
     .onAppear(() => {
+      if (this.preferencesManager?.has("playSpeed")) {
+        this.speed = this.preferencesManager?.get("playSpeed", "1f") as string
+      }
       this.init()
     })
     .onWillDisappear(() => {

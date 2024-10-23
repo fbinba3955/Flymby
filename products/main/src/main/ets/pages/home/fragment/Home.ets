@@ -18,12 +18,14 @@ import { LoadingDialog } from '@ohos.arkui.advanced.Dialog';
 import UiUtils from '../../../utils/UiUtil';
 import { PreferencesManager } from '../../../utils/PreferencesManager';
 import { ImageType } from '../../../viewmodel/enum/ImageEnum';
+import PrivateDialogView from '../../../view/Dialog/PrivateDialogView';
 
 /**
  * 首页
  */
 @Component
 struct Home {
+  @Consume('navPathStack') navPathStack:NavPathStack;
   // 标题
   @State title: Resource | string = $r('app.string.welcome_use')
   // 是否是vip
@@ -40,12 +42,9 @@ struct Home {
   @State resumes: ResumesResponse | undefined = undefined
   // 分类视频 最近更新
   @State mLatestSortInfos: Record<string, LatestRecordResponse[]> = {}
-
   @State refreshing: boolean = false
   homeController: HomeController = new HomeController()
-
   private preferencesManager?: PreferencesManager
-
   dialogControllerProgress: CustomDialogController = new CustomDialogController({
     builder: LoadingDialog({
       content: '加载中...',
@@ -59,6 +58,10 @@ struct Home {
   aboutToAppear(): void {
     this.homeController.refreshAll = this.refreshAll
     this.preferencesManager = new PreferencesManager(getContext())
+    this.init()
+  }
+
+  init() {
     const serverInfoStr = this.preferencesManager?.get("currentServer", "") as string
     if (!StringUtil.isNullStr(serverInfoStr)) {
       this.serverInfo = JSON.parse(serverInfoStr) as ServerInfoData
@@ -151,20 +154,20 @@ struct Home {
 
   @Builder
   latestRecordView() {
-    Column(){
-      ForEach(this.mediaSortResult?.Items, (item: Item, index: number)  => {
-        Flex(){
+    Column() {
+      ForEach(this.mediaSortResult?.Items, (item: Item, index: number) => {
+        Flex() {
           Text(item.Name)
         }
       })
     }
     .width("100%")
-    .margin({bottom: "20vp"})
+    .margin({ bottom: "20vp" })
   }
 
   @Builder
   mainView() {
-    Refresh({refreshing: $$this.refreshing}){
+    Refresh({ refreshing: $$this.refreshing }) {
       if (!StringUtil.isNullStr(this.accessToken)) {
         Scroll() {
           Column() {
@@ -176,8 +179,8 @@ struct Home {
             }
             if ((this.mediaSortResult?.TotalRecordCount || 0) > 0) {
               ForEach(this.mediaSortResult?.Items, (item: Item, index: number) => {
-                LatestRecordComponent({title: item.Name, infos: this.mLatestSortInfos[item.Id]})
-                  .margin({bottom: "10vp"})
+                LatestRecordComponent({ title: item.Name, infos: this.mLatestSortInfos[item.Id] })
+                  .margin({ bottom: "10vp" })
               })
             }
           }
@@ -187,7 +190,8 @@ struct Home {
       } else {
         this.noContentView()
       }
-    }.onStateChange((refreshStatus: RefreshStatus) => {
+    }
+    .onStateChange((refreshStatus: RefreshStatus) => {
       console.info('Refresh onStatueChange state is ' + refreshStatus)
     })
     .onOffsetChange((value: number) => {
@@ -227,7 +231,7 @@ struct Home {
 
       Divider()
         .height(1)
-      Column(){
+      Column() {
         this.mainView()
       }.width("100%").layoutWeight(1)
     }

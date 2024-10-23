@@ -54,15 +54,21 @@ struct Setting {
           .height(200)
       }
       .width("100%")
+      .margin({bottom: 20})
+
+      Text($r('app.string.description'))
+        .fontSize(14)
+        .fontColor($r('app.color.text_main'))
+        .margin({bottom: 20})
 
       List({ space: "10vp", initialIndex: 0 }) {
+        // ListItemGroup({ style: ListItemGroupStyle.CARD }) {
+        //   this.SettingListItem('通用', $r('sys.symbol.rectangle_on_rectangle', () => {}))
+        //   this.SettingListItem('下载', $r('sys.symbol.download'))
+        //   this.SettingListItem('显示', $r('sys.symbol.sun_max'))
+        // }
         ListItemGroup({ style: ListItemGroupStyle.CARD }) {
-          this.SettingListItem('通用', $r('sys.symbol.rectangle_on_rectangle', () => {}))
-          this.SettingListItem('下载', $r('sys.symbol.download'))
-          this.SettingListItem('显示', $r('sys.symbol.sun_max'))
-        }
-        ListItemGroup({ style: ListItemGroupStyle.CARD }) {
-          this.SettingListItem('分享', $r('sys.symbol.share'), () => {
+          this.SettingListItem('博客', $r('sys.symbol.share'), () => {
             const params: Record<string, Object> = {
               "url": "www.wzhi.top",
             }
