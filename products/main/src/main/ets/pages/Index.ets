@@ -212,6 +212,7 @@ struct Index {
             strokeWidth: 1
           })
           .barOverlap(false)
+          .scrollable(false)
           .onChange((index: number) => {
             this.currentIndex = index
           })

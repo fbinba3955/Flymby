@@ -30,6 +30,7 @@ import {
 import LoadingDialogView from '../../view/Dialog/LoadingDialogView';
 import { BusinessError } from '@kit.BasicServicesKit';
 import { PreferencesManager } from '../../utils/PreferencesManager';
+import { WidthHeightData } from '../../viewmodel/common/WidthHeightData';
 
 enum PlayStatus {
   INIT,
@@ -155,6 +156,9 @@ export struct IjkPlayer {
       }
       this.autoFixVideoSize()
     })
+    const whData: WidthHeightData = UiUtils.getWindowWH(this.mWindow)
+    this.windowWidth = whData.width
+    this.windowHeight = whData.height
   }
 
   // 设置窗口方向
@@ -898,8 +902,6 @@ export struct IjkPlayer {
       this.preferencesManager = new PreferencesManager(getContext())
     })
     .onAppear(() => {
-      this.initWindowEvent()
-      this.preferencesManager = new PreferencesManager(getContext())
       if (this.preferencesManager?.has("playSpeed")) {
         this.speed = this.preferencesManager?.get("playSpeed", "1f") as string
       }

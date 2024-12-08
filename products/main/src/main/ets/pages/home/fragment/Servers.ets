@@ -265,7 +265,7 @@ export default struct Servers {
         InputGroup({
           title: $r('app.string.password'),
           text: this.serverPassword,
-          placeHolder: $r('app.string.password'),
+          placeHolder: $r('app.string.password_can_emby'),
           inputType: InputType.Password,
           onTextChange: value => {
             this.serverPassword = value
@@ -300,7 +300,7 @@ export default struct Servers {
       .width("50%")
     }
     .padding({ right: "10vp", left: "10vp" })
-    .margin({ top: "20vp", bottom: 30})
+    .margin({ top: "20vp", bottom: 50 })
 
   }
 
