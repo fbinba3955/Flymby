@@ -447,7 +447,7 @@ export struct EmbyEpisodeDetail {
     width: "100%",
     blurStyle: BlurStyle.Thick,
     showClose: true,
-    preferType: SheetType.CENTER,
+    preferType: SheetType.BOTTOM,
     title: { title: $r('app.string.episode_detail') },
     shouldDismiss: ((sheetDismiss: SheetDismiss) => { // 关闭按钮
       console.log("bind sheet shouldDismiss")
@@ -545,7 +545,7 @@ export struct EmbyEpisodeDetail {
       Row() {
         if (this.mEpisodeDetail?.MediaStreams && this.mEpisodeDetail?.MediaStreams.length > 0) {
           ForEach(this.mEpisodeDetail?.MediaStreams?.filter(e => {
-            return e.Type === 'Video' || e.Type === 'Audio'
+            return e.Type === 'Video' || e.Type === 'Audio' || e.Type === 'Subtitle'
           }), (stream: MediaStream) => {
             Column() {
               if (stream.Type === 'Video') {
@@ -563,6 +563,11 @@ export struct EmbyEpisodeDetail {
                   .fontSize("16fp")
                   .fontColor([$r('app.color.main')])
                   .margin({ bottom: "5vp" })
+              } else if (stream.Type === 'Subtitle') {
+                SymbolGlyph($r('sys.symbol.textformat_size_square_fill'))
+                  .fontSize("16fp")
+                  .fontColor([$r('app.color.main')])
+                  .margin({ bottom: "5vp" })
               }
               // 通用部分信息
               Text("type: " + stream.Type)
@@ -571,7 +576,7 @@ export struct EmbyEpisodeDetail {
               Text("Codec: " + stream.Codec)
                 .MediaFormatText()
               // Video类型专有信息
-              if (stream.Type === 'Video') {
+              if (stream.Type === 'Video') { // 视频
                 Text("Width: " + stream.Width)
                   .MediaFormatText()
                 Text("Height: " + stream.Height)
@@ -596,7 +601,7 @@ export struct EmbyEpisodeDetail {
                   .MediaFormatText()
                 Text("IsHearingImpaired: " + stream.IsHearingImpaired)
                   .MediaFormatText()
-              } else if (stream.Type === 'Audio') {
+              } else if (stream.Type === 'Audio') { // 音频
                 Text("Language: " + stream.Language)
                   .MediaFormatText()
                 Text("ChannelLayout: " + stream.ChannelLayout)
@@ -616,6 +621,29 @@ export struct EmbyEpisodeDetail {
                 Text("Profile: " + stream.Profile)
                   .MediaFormatText()
                 Text("Protocol: " + stream.Protocol)
+                  .MediaFormatText()
+              } else if (stream.Type === 'Subtitle') { // 字幕
+                Text("Title: " + stream.Title)
+                  .MediaFormatText()
+                Text("DisplayTitle: " + stream.DisplayTitle)
+                  .MediaFormatText()
+                Text("DisplayLanguage: " + stream.DisplayLanguage)
+                  .MediaFormatText()
+                Text("IsHearingImpaired: " + String(stream.IsHearingImpaired))
+                  .MediaFormatText()
+                Text("IsDefault: " + String(stream.IsDefault))
+                  .MediaFormatText()
+                Text("IsForced: " + String(stream.IsForced))
+                  .MediaFormatText()
+                Text("Index: " + String(stream.Index))
+                  .MediaFormatText()
+                Text("IsExternal: " + String(stream.IsExternal))
+                  .MediaFormatText()
+                Text("SupportsExternalStream: " + String(stream.SupportsExternalStream))
+                  .MediaFormatText()
+                Text("Protocol: " + stream.Protocol)
+                  .MediaFormatText()
+                Text("SubtitleLocationType: " + stream.SubtitleLocationType)
                   .MediaFormatText()
               }
             }
