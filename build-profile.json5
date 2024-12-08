@@ -6,9 +6,9 @@
         "type": "HarmonyOS",
         "material": {
           "certpath": "/Users/shijianting/.ohos/config/default_flymby_9UKaUIc7-Q3FsmJOvQxK_UNNOuw0sLqxOcTiLfDn25I=.cer",
-          "storePassword": "0000001B917C6DE31152747067F56285204D8CB324772273C0758462E992CB5D1E4EEBA75AD7FB521B2178",
+          "storePassword": "0000001B8DDDC53042DB9F617AEACE6499424BDCE2D50C83D132E278D653446C5D6ADED560D14FD6402B66",
           "keyAlias": "debugKey",
-          "keyPassword": "0000001B490C75DC6F1846D2BA6EA2D6F37732B71E64419826338B2F6F147DABB566919F8E2DCB6572E30C",
+          "keyPassword": "0000001BCAFDAC8DD51538BCF88B12C43FC10309F45FFE4DBA9F97F304032B700A376E92267A1794B0860A",
           "profile": "/Users/shijianting/.ohos/config/default_flymby_9UKaUIc7-Q3FsmJOvQxK_UNNOuw0sLqxOcTiLfDn25I=.p7b",
           "signAlg": "SHA256withECDSA",
           "storeFile": "/Users/shijianting/.ohos/config/default_flymby_9UKaUIc7-Q3FsmJOvQxK_UNNOuw0sLqxOcTiLfDn25I=.p12"

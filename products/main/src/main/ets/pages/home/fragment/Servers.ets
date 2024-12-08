@@ -84,12 +84,12 @@ export default struct Servers {
   refreshHome: () => void = () => {
   }
   sheetOption: SheetOptions = {
-    height: SheetSize.MEDIUM,
+    height: SheetSize.FIT_CONTENT,
     width: "100%",
     blurStyle: BlurStyle.Thick,
     showClose: true,
     title: { title: $r('app.string.add_server') },
-    preferType: SheetType.CENTER,
+    preferType: SheetType.BOTTOM,
     shouldDismiss: ((sheetDismiss: SheetDismiss) => { // 关闭按钮
       console.log("bind sheet shouldDismiss")
       sheetDismiss.dismiss()
@@ -300,7 +300,7 @@ export default struct Servers {
       .width("50%")
     }
     .padding({ right: "10vp", left: "10vp" })
-    .margin({ top: "20vp" })
+    .margin({ top: "20vp", bottom: 30})
 
   }
 

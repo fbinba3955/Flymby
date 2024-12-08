@@ -17,8 +17,12 @@ PersistentStorage.PersistProp(Constants.Cookie, '');
  *
  * @param url URL for initiating an HTTP request.
  */
-export function httpRequestGet(url: string, params: Record<string, Object>) {
-  return httpRequestGetWithHeaders(url, params, Common.createEmbyCommonHeader());
+export function httpRequestGet(url: string, params?: Record<string, Object>) {
+  if (params) {
+    return httpRequestGetWithHeaders(url, params, Common.createEmbyCommonHeader());
+  } else {
+    return httpRequestGetWithHeaders(url, Object({}), Common.createEmbyCommonHeader());
+  }
 }
 
 export function httpRequestGetWithHeaders(url: string, params: Record<string, Object>,

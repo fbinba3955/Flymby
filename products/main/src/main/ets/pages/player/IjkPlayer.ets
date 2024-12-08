@@ -54,6 +54,7 @@ export struct IjkPlayer {
   param: Record<string, Object> = {}
   @Consume('navPathStack') navPathStack: NavPathStack
   @Consume('bundleInfo') bundleInfo: bundleManager.BundleInfo
+  @State source: string = 'emby' // 播放源 emby or onlyPlay
   @State playerType: string = 'ijkPlayer' // 播放器类型 avPlayer ijkPlayer
   @State mContext: object | undefined = undefined
   private preferencesManager?: PreferencesManager
@@ -124,7 +125,6 @@ export struct IjkPlayer {
 
   // 开始监控网速
   async startWatchSpeed() {
-    Logger.info("this.bundleInfo?.appInfo?.uid", this.bundleInfo?.appInfo?.uid + "")
     statistics.getAllRxBytes((error: BusinessError, stats: number) => {
       Logger.info("startWatchSpeed" + " - getUidRxBytes stats:" + stats + " error:" + error?.code)
       if (!error) {
@@ -171,7 +171,7 @@ export struct IjkPlayer {
     this.itemName = this.param['itemName'] as string
     // 电影与剧集判断
     this.videoType = this.param['videoType'] as string
-    if (this.videoType === 'Series') {
+    if (this.videoType === 'Series' || this.videoType === 'Episode') {
       const data = await to(this.doGetCurrentEpDetail()).finally(() => {
       })
       if (data.error !== null) {
@@ -194,8 +194,21 @@ export struct IjkPlayer {
         this.getPlaybackInfo()
       }
     } else {
+      const data = await to(this.doGetCurrentEpDetail()).finally(() => {
+      })
+      if (data.error !== null) {
+        UiUtils.toast("获取当前集数详情失败")
+        return
+      }
+      this.mEpisodeDetail = data.result as EpisodeDetailResponse
       this.getPlaybackInfo()
     }
+  }
+
+  playOnly() {
+    this.mediaUrl = this.param['mediaUrl'] as string
+    this.itemName = this.param['itemName'] as string
+    this.startPlayOrResumePlay()
   }
 
   // 获取集数信息
@@ -380,9 +393,6 @@ export struct IjkPlayer {
 
   // 重新计算播放器宽高
   autoFixVideoSize() {
-    // if (StringUtil.isNullStr(this.surfaceID)) {
-    //   return
-    // }
     // 计算视频展示区域
     const screenWidth = this.windowWidth
     const screenHeight = this.windowHeight
@@ -631,6 +641,7 @@ export struct IjkPlayer {
     mIjkMediaPlayer?.seekTo((mIjkMediaPlayer.getCurrentPosition() - seekTime).toString())
   }
 
+  //控制条
   @Builder
   controlPanelView() {
     RelativeContainer() {
@@ -648,8 +659,10 @@ export struct IjkPlayer {
               Image($r('app.media.ic_player_fast_rewind'))
                 .controlLeftImageStyle()
                 .onClick(() => this.backForward())
-              Image($r('app.media.ic_player_last'))
-                .controlLeftImageStyle()
+              if (this.videoType !== 'Movie') {
+                Image($r('app.media.ic_player_last'))
+                  .controlLeftImageStyle()
+              }
               if (this.CONTROL_PlayStatus === PlayStatus.PLAY) {
                 Image($r('app.media.ic_player_pause'))
                   .controlLeftImageStyle()
@@ -659,8 +672,10 @@ export struct IjkPlayer {
                   .controlLeftImageStyle()
                   .onClick(() => this.startPlayOrResumePlay())
               }
-              Image($r('app.media.ic_player_next'))
-                .controlLeftImageStyle()
+              if (this.videoType !== 'Movie') {
+                Image($r('app.media.ic_player_next'))
+                  .controlLeftImageStyle()
+              }
               Image($r('app.media.ic_player_fast_forward'))
                 .controlLeftImageStyle()
                 .onClick(() => this.fastForward())
@@ -676,12 +691,6 @@ export struct IjkPlayer {
                 })
                 .fontColor($r('app.color.text_light'))
                 .bindMenu([
-                  {
-                    value: '0.5x',
-                    action: () => {
-                      this.speed = '0.5f'
-                    }
-                  },
                   {
                     value: '1x',
                     action: () => {
@@ -701,23 +710,11 @@ export struct IjkPlayer {
                     }
                   },
                   {
-                    value: '1.75x',
-                    action: () => {
-                      this.speed = '1.75f'
-                    }
-                  },
-                  {
                     value: '2x',
                     action: () => {
                       this.speed = '2f'
                     }
-                  },
-                  {
-                    value: '3x',
-                    action: () => {
-                      this.speed = '3f'
-                    }
-                  },
+                  }
                 ])
               Image($r('app.media.ic_screen_switch'))
                 .controlRightImageStyle()
@@ -789,29 +786,30 @@ export struct IjkPlayer {
           .fontColor([$r('app.color.text_light')])
           .width(20)
           .height(20)
+          .clickEffect({
+            scale: 0.5,
+            level: ClickEffectLevel.LIGHT
+          })
+          .onClick(() => {
+            this.navPathStack?.pop()
+          })
         Text(this.itemName)
-          .fontSize(15)
+          .width("70%")
+          .fontSize(13)
           .fontColor($r('app.color.text_light'))
           .margin({ left: 10 })
       }
-      .clickEffect({
-        scale: 0.5,
-        level: ClickEffectLevel.LIGHT
-      })
-      .onClick(() => {
-        this.navPathStack?.pop()
-      })
       .alignRules({
         'top': { 'anchor': '__container__', 'align': VerticalAlign.Top },
         'left': { 'anchor': '__container__', 'align': HorizontalAlign.Start },
       })
-      .padding(20)
+      .padding({ left: 30, top: 40 })
 
       // 屏幕中间的提示
       if (this.centerTextShow) {
         Column() {
           Text(this.centerText)
-            .fontSize(15)
+            .fontSize(24)
             .fontColor($r('app.color.text_light'))
         }
         .height('auto')
@@ -845,7 +843,7 @@ export struct IjkPlayer {
       }
       .alignItems(VerticalAlign.Center)
       .justifyContent(FlexAlign.Center)
-      .padding(10)
+      .padding({ right: 30, top: 40 })
       .alignRules({
         'top': { 'anchor': '__container__', 'align': VerticalAlign.Top },
         'right': { 'anchor': '__container__', 'align': HorizontalAlign.End },
@@ -900,10 +898,17 @@ export struct IjkPlayer {
       this.preferencesManager = new PreferencesManager(getContext())
     })
     .onAppear(() => {
+      this.initWindowEvent()
+      this.preferencesManager = new PreferencesManager(getContext())
       if (this.preferencesManager?.has("playSpeed")) {
         this.speed = this.preferencesManager?.get("playSpeed", "1f") as string
       }
-      this.init()
+      this.source = this.param['source'] as string
+      if (this.source !== 'onlyPlay') {
+        this.init()
+      } else {
+        this.playOnly()
+      }
     })
     .onWillDisappear(() => {
       this.stopReportProgress()
