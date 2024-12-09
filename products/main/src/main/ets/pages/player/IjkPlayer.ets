@@ -664,8 +664,8 @@ export struct IjkPlayer {
                 .controlLeftImageStyle()
                 .onClick(() => this.backForward())
               if (this.videoType !== 'Movie') {
-                Image($r('app.media.ic_player_last'))
-                  .controlLeftImageStyle()
+                // Image($r('app.media.ic_player_last'))
+                //   .controlLeftImageStyle()
               }
               if (this.CONTROL_PlayStatus === PlayStatus.PLAY) {
                 Image($r('app.media.ic_player_pause'))
@@ -677,8 +677,8 @@ export struct IjkPlayer {
                   .onClick(() => this.startPlayOrResumePlay())
               }
               if (this.videoType !== 'Movie') {
-                Image($r('app.media.ic_player_next'))
-                  .controlLeftImageStyle()
+                // Image($r('app.media.ic_player_next'))
+                //   .controlLeftImageStyle()
               }
               Image($r('app.media.ic_player_fast_forward'))
                 .controlLeftImageStyle()
