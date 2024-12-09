@@ -119,14 +119,14 @@ struct Index {
         Row() {
           Button() {
             Text($r('app.string.disagree'))
-              .fontSize(14)
+              .fontSize(12)
               .fontColor($r('app.color.text_light'))
           }
           .onClick(() => {
             const applicationContext = getContext(this).getApplicationContext()
             applicationContext.killAllProcesses()
           })
-          .width(100)
+          .width(65)
           .buttonStyle(ButtonStyleMode.NORMAL)
           .margin({ right: 10 })
           .padding({
@@ -138,7 +138,7 @@ struct Index {
 
           Button() {
             Text($r('app.string.agree'))
-              .fontSize(14)
+              .fontSize(12)
               .fontColor($r('app.color.text_light'))
           }
           .onClick(() => {
@@ -146,7 +146,7 @@ struct Index {
             this.preferencesManager?.flush()
             this.privateShow = false
           })
-          .width(100)
+          .width(65)
           .buttonStyle(ButtonStyleMode.EMPHASIZED)
           .padding({
             top: 10,
@@ -212,6 +212,7 @@ struct Index {
             strokeWidth: 1
           })
           .barOverlap(false)
+          .scrollable(false)
           .onChange((index: number) => {
             this.currentIndex = index
           })

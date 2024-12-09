@@ -117,6 +117,10 @@
       "value": "密码"
     },
     {
+      "name": "password_can_emby",
+      "value": "密码,可以为空"
+    },
+    {
       "name": "use_https",
       "value": "使用https"
     },
@@ -203,9 +207,26 @@
     {
       "name": "agree",
       "value": "同意"
-    },    {
+    },
+    {
       "name": "disagree",
-      "value": "不同意"
+      "value": "拒绝"
+    },
+    {
+      "name": "favorite_movie",
+      "value": "喜欢的电影"
+    },
+    {
+      "name": "favorite_series",
+      "value": "喜欢的电视剧"
+    },
+    {
+      "name": "favorite_episode",
+      "value": "喜欢的单集"
+    },
+    {
+      "name": "search",
+      "value": "搜索"
     }
   ]
 }

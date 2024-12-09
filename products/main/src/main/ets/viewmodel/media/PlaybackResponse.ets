@@ -36,7 +36,10 @@ export interface MediaStream {
   Codec:                           string;
   CodecTag:                        string;
   Language:                        string;
+  Title:                           string;
   ColorTransfer?:                  string;
+  DisplayLanguage?:                string;
+  SubtitleLocationType?:           string;
   ColorPrimaries?:                 string;
   ColorSpace?:                     string;
   TimeBase:                        string;

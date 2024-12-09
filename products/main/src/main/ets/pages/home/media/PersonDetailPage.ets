@@ -213,7 +213,10 @@ struct PersonDetailPage {
     .margin({right: 5})
     .onClick(() => {
       const params: Record<string, Object> = {
-        "seriesId": item.Id + ""
+        "itemId": item.Id + "",
+        "movieId": item.Id + "",
+        "seriesId": item.Id + "",
+        "videoType": item.Type + "",
       }
       this.navPathStack?.pushPathByName('EmbyEpisodeDetail', params)
     })
@@ -306,7 +309,7 @@ struct PersonDetailPage {
 
       Scroll() {
         Row() {
-          ForEach(this.mSeries?.Items || [], (item: Item) => {
+          ForEach(this.mMovies?.Items || [], (item: Item) => {
             this.ItemView(item)
           })
         }

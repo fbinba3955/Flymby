@@ -220,6 +220,17 @@ struct Home {
             .width("20vp")
             .height("20vp")
         }
+        SymbolGlyph($r('sys.symbol.magnifyingglass'))
+          .fontSize(16)
+          .fontColor([$r('app.color.text_main')])
+          .margin({ left: "10vp" })
+          .clickEffect({
+            scale: 0.5,
+            level: ClickEffectLevel.LIGHT
+          })
+          .onClick(() => {
+            this.navPathStack?.pushPathByName('SearchPage', null)
+          })
       }
       .width("100%")
       .height("60vp")

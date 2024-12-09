@@ -18,6 +18,7 @@
         "name": "MainAbility",
         "srcEntry": "./ets/mainability/MainAbility.ets",
         "description": "$string:ability_desc",
+        "orientation": "portrait",
         "icon": "$media:startIcon",
         "label": "$string:ability_label",
         "startWindowIcon": "$media:startIcon",

@@ -16,7 +16,6 @@ import { CommonRequest } from '../../../api/emby/CommonRequest';
 import { MediaStream, PlaybackResponse } from '../../../viewmodel/media/PlaybackResponse';
 import StringUtil from '../../../utils/StringUtil';
 import { Logger } from '@ohos/common';
-import DeviceUtil from '../../../utils/DeviceUtil';
 import { CommonStyles } from '../../../styles/CommonStyles';
 import { NextUpRequest } from '../../../viewmodel/request/NextUpRequest';
 import { NextUpResponse } from '../../../viewmodel/response/NextUpResponse';
@@ -24,12 +23,6 @@ import to from '../../../utils/to';
 import { common } from '@kit.AbilityKit';
 import { SeasonResponse, SeasonResponseItem } from '../../../viewmodel/response/SeasonResponse';
 import { ImageType } from '../../../viewmodel/enum/ImageEnum';
-
-interface DoGetCurrentEpDetailParams {
-  forceRefreshSeries: boolean,
-  forceRefreshEpisodes: boolean
-}
-
 
 @Builder
 export function EmbyEpisodeDetailBuilder(name: string, param: Object) {
@@ -45,7 +38,7 @@ export struct EmbyEpisodeDetail {
   @Consume('navPathStack') navPathStack: NavPathStack;
   curve = curves.interpolatingSpring(10, 1, 228, 30) //创建一个阶梯曲线
   param: Record<string, Object> = {}
-  @State videoType: string = 'Series' // 影片类型 Series: 剧集, Movie: 电影
+  @State videoType: string = 'Series' // 影片类型 Series: 剧集, Movie: 电影 Episode:单集
   @State itemId: string | undefined = undefined // 当前具体剧集Id
   @State itemName: string | undefined = undefined // 当前具体剧集名称
   @State seasonId: string | undefined = undefined // 当前季数Id
@@ -70,22 +63,21 @@ export struct EmbyEpisodeDetail {
   async init() {
     this.videoType = this.param['videoType'] as string || 'Series'
     if (this.videoType === 'Series') {
-      await this.initSeries()
-    } else if (this.videoType === 'Movie') {
-      await this.initMovie()
+      await this.initBySeries()
+    }
+    else if (this.videoType === 'Episode') {
+      await this.initByEpisode()
+    }
+    else if (this.videoType === 'Movie') {
+      await this.initByMovie()
     }
   }
 
   // 初始化剧集信息
-  async initSeries() {
-    this.itemId = this.param['itemId'] as string
+  async initBySeries() {
     this.seasonId = this.param['seasonId'] as string
     this.seriesId = this.param['seriesId'] as string
-    if (this.itemId) { // 通过具体某一集加载页面
-      this.itemName = this.param['itemName'] as string
-      this.initVideoInfoFromItemId()
-    }
-    else if (this.seasonId) { // 通过季信息加载页面
+    if (this.seasonId) { // 通过季信息加载页面
 
     }
     else if (this.seriesId) { // 通过剧集信息加载页面
@@ -124,8 +116,16 @@ export struct EmbyEpisodeDetail {
     }
   }
 
+  async initByEpisode() {
+    this.itemId = this.param['itemId'] as string
+    if (this.itemId) { // 通过具体某一集加载页面
+      this.itemName = this.param['itemName'] as string
+      this.initVideoInfoFromItemId()
+    }
+  }
+
   // 初始化电影
-  async initMovie() {
+  async initByMovie() {
     this.itemId = this.param['movieId'] as string
     this.itemName = this.param['itemName'] as string
     await this.doGetCurrentEpDetail()
@@ -316,7 +316,7 @@ export struct EmbyEpisodeDetail {
   headerView() {
     Stack() {
       Image(CommonRequest.getImageUrl({
-        itemId: this.mSeriesDetail?.Id || this.mEpisodeDetail?.Id || '',
+        itemId: this.mEpisodeDetail?.Id || this.mSeriesDetail?.Id ||  '',
         maxWidth: 800,
         imageType: ImageType.主要图片
       }))
@@ -447,7 +447,7 @@ export struct EmbyEpisodeDetail {
     width: "100%",
     blurStyle: BlurStyle.Thick,
     showClose: true,
-    preferType: SheetType.CENTER,
+    preferType: SheetType.BOTTOM,
     title: { title: $r('app.string.episode_detail') },
     shouldDismiss: ((sheetDismiss: SheetDismiss) => { // 关闭按钮
       console.log("bind sheet shouldDismiss")
@@ -545,7 +545,7 @@ export struct EmbyEpisodeDetail {
       Row() {
         if (this.mEpisodeDetail?.MediaStreams && this.mEpisodeDetail?.MediaStreams.length > 0) {
           ForEach(this.mEpisodeDetail?.MediaStreams?.filter(e => {
-            return e.Type === 'Video' || e.Type === 'Audio'
+            return e.Type === 'Video' || e.Type === 'Audio' || e.Type === 'Subtitle'
           }), (stream: MediaStream) => {
             Column() {
               if (stream.Type === 'Video') {
@@ -563,6 +563,11 @@ export struct EmbyEpisodeDetail {
                   .fontSize("16fp")
                   .fontColor([$r('app.color.main')])
                   .margin({ bottom: "5vp" })
+              } else if (stream.Type === 'Subtitle') {
+                SymbolGlyph($r('sys.symbol.textformat_size_square_fill'))
+                  .fontSize("16fp")
+                  .fontColor([$r('app.color.main')])
+                  .margin({ bottom: "5vp" })
               }
               // 通用部分信息
               Text("type: " + stream.Type)
@@ -571,7 +576,7 @@ export struct EmbyEpisodeDetail {
               Text("Codec: " + stream.Codec)
                 .MediaFormatText()
               // Video类型专有信息
-              if (stream.Type === 'Video') {
+              if (stream.Type === 'Video') { // 视频
                 Text("Width: " + stream.Width)
                   .MediaFormatText()
                 Text("Height: " + stream.Height)
@@ -596,7 +601,7 @@ export struct EmbyEpisodeDetail {
                   .MediaFormatText()
                 Text("IsHearingImpaired: " + stream.IsHearingImpaired)
                   .MediaFormatText()
-              } else if (stream.Type === 'Audio') {
+              } else if (stream.Type === 'Audio') { // 音频
                 Text("Language: " + stream.Language)
                   .MediaFormatText()
                 Text("ChannelLayout: " + stream.ChannelLayout)
@@ -616,6 +621,29 @@ export struct EmbyEpisodeDetail {
                 Text("Profile: " + stream.Profile)
                   .MediaFormatText()
                 Text("Protocol: " + stream.Protocol)
+                  .MediaFormatText()
+              } else if (stream.Type === 'Subtitle') { // 字幕
+                Text("Title: " + stream.Title)
+                  .MediaFormatText()
+                Text("DisplayTitle: " + stream.DisplayTitle)
+                  .MediaFormatText()
+                Text("DisplayLanguage: " + stream.DisplayLanguage)
+                  .MediaFormatText()
+                Text("IsHearingImpaired: " + String(stream.IsHearingImpaired))
+                  .MediaFormatText()
+                Text("IsDefault: " + String(stream.IsDefault))
+                  .MediaFormatText()
+                Text("IsForced: " + String(stream.IsForced))
+                  .MediaFormatText()
+                Text("Index: " + String(stream.Index))
+                  .MediaFormatText()
+                Text("IsExternal: " + String(stream.IsExternal))
+                  .MediaFormatText()
+                Text("SupportsExternalStream: " + String(stream.SupportsExternalStream))
+                  .MediaFormatText()
+                Text("Protocol: " + stream.Protocol)
+                  .MediaFormatText()
+                Text("SubtitleLocationType: " + stream.SubtitleLocationType)
                   .MediaFormatText()
               }
             }
@@ -997,14 +1025,17 @@ export struct EmbyEpisodeDetail {
             this.navPathStack?.pop()
           })
         Column() {
-          Text(this.mEpisodeDetail?.SeriesName)
+          Text(this.mEpisodeDetail?.SeriesName || this.mEpisodeDetail?.Name)
             .fontSize("16vp")
             .fontColor($r('app.color.text_main'))
             .fontWeight(800)
-            .margin({ bottom: "2vp" })
-          Text(`S${this.mEpisodeDetail?.ParentIndexNumber}:E${this.mCurrentEpisodeIndex} - ${this.mEpisodeDetail?.Name}`)
-            .fontSize("12vp")
-            .fontColor($r('app.color.text_tip'))
+
+          if (this.mEpisodeDetail?.SeriesName) {
+            Text(`S${this.mEpisodeDetail?.ParentIndexNumber}:E${this.mCurrentEpisodeIndex} - ${this.mEpisodeDetail?.Name}`)
+              .margin({ top: "2vp" })
+              .fontSize("12vp")
+              .fontColor($r('app.color.text_tip'))
+          }
         }.alignItems(HorizontalAlign.Start)
         .justifyContent(FlexAlign.End)
       }
@@ -1023,7 +1054,7 @@ export struct EmbyEpisodeDetail {
         .backgroundColor($r('app.color.text_tip'))
     }
     .width("100%")
-    .height(DeviceUtil.cutoutAreaHeightFromTop + 65)
+    .height(65)
     .backgroundColor($r('app.color.background_main'))
 
   }

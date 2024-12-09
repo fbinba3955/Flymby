@@ -91,9 +91,12 @@ struct ResumesRecordComponent {
             .clickEffect(CommonStyles.itemClickEffect)
             .onClick(async () => {
               const params: Record<string, Object> = {
-                "itemId": item.Id,
+                "itemId": item.Id + "",
+                "movieId": item.Id + "",
+                "seriesId": item.SeriesId + "",
+                "videoType": item.Type + "",
               }
-              this.navPathStack?.pushPathByName('EmbyEpisodeDetail', params)
+              this.navPathStack?.replacePathByName('EmbyEpisodeDetail', params)
             })
           })
         }

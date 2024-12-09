@@ -63,7 +63,9 @@ struct LatestRecordComponent {
             .clickEffect(CommonStyles.itemClickEffect)
             .onClick(() => {
               const params: Record<string, Object> = {
-                "seriesId": item.Id,
+                "movieId": item.Id + "",
+                "seriesId": item.Id + "",
+                "videoType": item.Type + "",
               }
               this.navPathStack?.pushPathByName('EmbyEpisodeDetail', params)
             })
