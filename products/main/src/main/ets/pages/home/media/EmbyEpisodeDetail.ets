@@ -23,6 +23,7 @@ import to from '../../../utils/to';
 import { common } from '@kit.AbilityKit';
 import { SeasonResponse, SeasonResponseItem } from '../../../viewmodel/response/SeasonResponse';
 import { ImageType } from '../../../viewmodel/enum/ImageEnum';
+import { IjkPlayerParam } from '../../../viewmodel/navigation-param/IjkPlayerParam';
 
 @Builder
 export function EmbyEpisodeDetailBuilder(name: string, param: Object) {
@@ -40,6 +41,7 @@ export struct EmbyEpisodeDetail {
   param: Record<string, Object> = {}
   @State videoType: string = 'Series' // 影片类型 Series: 剧集, Movie: 电影 Episode:单集
   @State itemId: string | undefined = undefined // 当前具体剧集Id
+  @State mCurrentIndex: number | undefined = -1 // 当前具体剧集index
   @State itemName: string | undefined = undefined // 当前具体剧集名称
   @State seasonId: string | undefined = undefined // 当前季数Id
   @State seasonName: string | undefined = undefined // 当前季数名称
@@ -91,6 +93,7 @@ export struct EmbyEpisodeDetail {
       const nextUpResponse = result.result as NextUpResponse
       if (nextUpResponse?.Items?.length > 0) {
         this.itemId = nextUpResponse.Items[0].Id
+        this.mCurrentIndex = nextUpResponse.Items[0].IndexNumber
         this.initVideoInfoFromItemId()
       } else { // 没有后续播放内容
         // 获取剧集整体信息
@@ -106,6 +109,7 @@ export struct EmbyEpisodeDetail {
           if (this.mEpisodesInfo?.Items && this.mEpisodesInfo?.Items?.length > 0) {
             const _episode = this.mEpisodesInfo.Items[0]
             this.itemId = _episode.Id
+            this.mCurrentIndex = _episode.IndexNumber
             this.itemName = _episode.Name
             this.doGetCurrentEpDetail()
             // 获取播放信息
@@ -118,6 +122,7 @@ export struct EmbyEpisodeDetail {
 
   async initByEpisode() {
     this.itemId = this.param['itemId'] as string
+    this.mCurrentIndex = this.param['currentIndex'] as number
     if (this.itemId) { // 通过具体某一集加载页面
       this.itemName = this.param['itemName'] as string
       this.initVideoInfoFromItemId()
@@ -301,14 +306,21 @@ export struct EmbyEpisodeDetail {
     })
   }
 
+
   // 去播放影片
-  gotoPlay() {
-    const params: Record<string, Object> = {
-      "itemId": this.itemId || '',
-      "itemName": this.itemName || '',
-      "videoType": this.videoType || '',
+  gotoPlay(currentIndex: number | undefined) {
+    const playerParam = new IjkPlayerParam()
+    if (currentIndex && currentIndex > 0) {
+      playerParam.videoType = 'episode-list'
+      playerParam.items = this.mEpisodesInfo?.Items
+      playerParam.currentIndex = currentIndex
+      this.navPathStack?.pushPathByName('IjkPlayer', playerParam)
+    } else {
+      playerParam.videoType = this.videoType || ''
+      playerParam.itemId = this.itemId || ''
+      playerParam.itemName = this.itemName || ''
+      this.navPathStack?.pushPathByName('IjkPlayer', playerParam)
     }
-    this.navPathStack?.pushPathByName('IjkPlayer', params)
   }
 
   // 头部布局
@@ -760,7 +772,7 @@ export struct EmbyEpisodeDetail {
       .buttonStyle(ButtonStyleMode.EMPHASIZED)
       .borderRadius("8vp")
       .onClick(() => {
-        this.gotoPlay()
+        this.gotoPlay(this.mCurrentIndex)
       })
 
       Row() {
@@ -920,6 +932,7 @@ export struct EmbyEpisodeDetail {
               .clickEffect(CommonStyles.itemClickEffect)
               .onClick(() => {
                 this.itemId = item.Id
+                this.mCurrentIndex = item.IndexNumber
                 this.doGetCurrentEpDetail()
               })
 
@@ -977,6 +990,7 @@ export struct EmbyEpisodeDetail {
             if (this.mEpisodesInfo?.Items && this.mEpisodesInfo?.Items?.length > 0) {
               const _episode = this.mEpisodesInfo.Items[0]
               this.itemId = _episode.Id
+              this.mCurrentIndex = _episode.IndexNumber
               this.itemName = _episode.Name
               this.doGetCurrentEpDetail()
               // 获取播放信息

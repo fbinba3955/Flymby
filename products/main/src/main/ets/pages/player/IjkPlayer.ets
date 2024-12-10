@@ -10,11 +10,11 @@ import { Item } from '../../viewmodel/home/ResumesResponse';
 import { Logger } from '@ohos/common';
 import StringUtil from '../../utils/StringUtil';
 import { ShowsEpisodesRequest } from '../../viewmodel/request/ShowsEpisodesRequest';
-import { EpisodesResponse } from '../../viewmodel/response/EpisodesResponse';
+import { EpisodesItem, EpisodesResponse } from '../../viewmodel/response/EpisodesResponse';
 import to from '../../utils/to';
 import { EpisodesRequest } from '../../viewmodel/request/EpisodesRequest';
 import { EpisodeDetailResponse } from '../../viewmodel/response/EpisodeDetailResponse';
-import { bundleManager, common } from '@kit.AbilityKit';
+import { common } from '@kit.AbilityKit';
 import { statistics } from '@kit.NetworkKit';
 import {
   IjkMediaPlayer,
@@ -31,6 +31,7 @@ import LoadingDialogView from '../../view/Dialog/LoadingDialogView';
 import { BusinessError } from '@kit.BasicServicesKit';
 import { PreferencesManager } from '../../utils/PreferencesManager';
 import { WidthHeightData } from '../../viewmodel/common/WidthHeightData';
+import { IjkPlayerParam } from '../../viewmodel/navigation-param/IjkPlayerParam';
 
 enum PlayStatus {
   INIT,
@@ -46,15 +47,14 @@ let PROGRESS_MAX_VALUE: number = 100;
 let mIjkMediaPlayer = IjkMediaPlayer.getInstance();
 
 @Builder
-export function IjkPlayerBuilder(name: string, param: Object) {
-  IjkPlayer({ param: param as Record<string, Object> })
+export function IjkPlayerBuilder(name: string, playerParam: IjkPlayerParam) {
+  IjkPlayer({ param: playerParam })
 }
 
 @Component
 export struct IjkPlayer {
-  param: Record<string, Object> = {}
+  param: IjkPlayerParam = new IjkPlayerParam()
   @Consume('navPathStack') navPathStack: NavPathStack
-  @Consume('bundleInfo') bundleInfo: bundleManager.BundleInfo
   @State source: string = 'emby' // 播放源 emby or onlyPlay
   @State playerType: string = 'ijkPlayer' // 播放器类型 avPlayer ijkPlayer
   @State mContext: object | undefined = undefined
@@ -70,8 +70,9 @@ export struct IjkPlayer {
   @State seasonId: string | undefined = undefined
   @State mEpisodesInfo: EpisodesResponse | undefined = undefined // 各集数的信息
   @State mEpisodeDetail: EpisodeDetailResponse | undefined = undefined
-  @State mCurrentEpisodeInfo: Item | undefined = undefined // 各集数的信息
-  @State mCurrentIndex: number = 0
+  @State mCurrentEpisodeInfo: Item | EpisodesItem | undefined = undefined // 各集数的信息
+  @State mCurrentIndex?: number = 0
+  @State mEpisodeList: EpisodesItem[] | undefined = undefined
   // 播放信息
   @State playbackInfo: PlaybackResponse | undefined = undefined
   // 是否展示控制器面板
@@ -171,10 +172,10 @@ export struct IjkPlayer {
   }
 
   async init() {
-    this.itemId = this.param['itemId'] as string
-    this.itemName = this.param['itemName'] as string
+    this.itemId = this.param.itemId
+    this.itemName = this.param.itemName
     // 电影与剧集判断
-    this.videoType = this.param['videoType'] as string
+    this.videoType = this.param.videoType || ''
     if (this.videoType === 'Series' || this.videoType === 'Episode') {
       const data = await to(this.doGetCurrentEpDetail()).finally(() => {
       })
@@ -197,6 +198,16 @@ export struct IjkPlayer {
       if (this.mCurrentEpisodeInfo) {
         this.getPlaybackInfo()
       }
+    } else if (this.videoType === 'episode-list') {
+      this.mCurrentIndex = this.param.currentIndex
+      this.mEpisodeList = this.param.items
+      this.mCurrentEpisodeInfo = this.mEpisodeList?.find(ele => ele.IndexNumber === this.mCurrentIndex) as EpisodesItem
+      this.itemId = this.mCurrentEpisodeInfo?.Id
+      this.itemName =
+        `${this.mCurrentEpisodeInfo?.SeriesName} - ${this.mCurrentEpisodeInfo?.SeasonName} - ${this.mCurrentEpisodeInfo?.Name}`
+      if (this.mCurrentEpisodeInfo) {
+        this.getPlaybackInfo()
+      }
     } else {
       const data = await to(this.doGetCurrentEpDetail()).finally(() => {
       })
@@ -210,8 +221,8 @@ export struct IjkPlayer {
   }
 
   playOnly() {
-    this.mediaUrl = this.param['mediaUrl'] as string
-    this.itemName = this.param['itemName'] as string
+    this.mediaUrl = this.param.mediaUrl
+    this.itemName = this.param.itemName
     this.startPlayOrResumePlay()
   }
 
@@ -905,7 +916,7 @@ export struct IjkPlayer {
       if (this.preferencesManager?.has("playSpeed")) {
         this.speed = this.preferencesManager?.get("playSpeed", "1f") as string
       }
-      this.source = this.param['source'] as string
+      this.source = this.param.source || ''
       if (this.source !== 'onlyPlay') {
         this.init()
       } else {
