@@ -67,6 +67,7 @@ export struct IjkPlayer {
   @State videoType: string = 'Series'
   @State itemId: string | undefined = undefined
   @State itemName: string | undefined = undefined
+  @State subName: string | undefined = undefined
   @State seasonId: string | undefined = undefined
   @State mEpisodesInfo: EpisodesResponse | undefined = undefined // 各集数的信息
   @State mEpisodeDetail: EpisodeDetailResponse | undefined = undefined
@@ -196,7 +197,8 @@ export struct IjkPlayer {
       this.mEpisodesInfo = data2.result as EpisodesResponse
       this.mCurrentEpisodeInfo = this.mEpisodesInfo?.Items?.find(ele => ele.Id === this.itemId) as Item
       this.itemName =
-        `${this.mCurrentEpisodeInfo?.SeriesName} - ${this.mCurrentEpisodeInfo?.SeasonName} - ${this.mCurrentEpisodeInfo?.Name}`
+        `${this.mCurrentEpisodeInfo?.SeriesName} - ${this.mCurrentEpisodeInfo?.SeasonName} - 第 ${this.mCurrentEpisodeInfo?.IndexNumber} 集`
+      this.subName = this.mCurrentEpisodeInfo?.Name
       if (this.mCurrentEpisodeInfo) {
         this.getPlaybackInfo()
       }
@@ -221,7 +223,9 @@ export struct IjkPlayer {
       this.mCurrentEpisodeInfo = this.mEpisodeList?.find(ele => ele.IndexNumber === this.mCurrentIndex) as EpisodesItem
       this.itemId = this.mCurrentEpisodeInfo?.Id
       this.itemName =
-        `${this.mCurrentEpisodeInfo?.SeriesName} - ${this.mCurrentEpisodeInfo?.SeasonName} - ${this.mCurrentEpisodeInfo?.Name}`
+        `${this.mCurrentEpisodeInfo?.SeriesName} - ${this.mCurrentEpisodeInfo?.SeasonName} - 第 ${this.mCurrentEpisodeInfo?.IndexNumber} 集`
+      this.subName = this.mCurrentEpisodeInfo?.Name
+      UiUtils.toast('开始播放:' + this.itemName + " - " + this.subName)
       if (this.mCurrentEpisodeInfo) {
         this.getPlaybackInfo()
       }
@@ -614,7 +618,8 @@ export struct IjkPlayer {
         LogUtils.getInstance().LOGI("OnCompletionListener-->go")
         that.currentTime = mIjkMediaPlayer.getDuration();
         that.progressValue = PROGRESS_MAX_VALUE;
-        that.stop();
+        that.stop()
+        that.nextEpisode()
       }
     }
     mIjkMediaPlayer.setOnCompletionListener(mOnCompletionListener);
@@ -715,6 +720,8 @@ export struct IjkPlayer {
     const currentIndex = this.mEpisodeList?.findIndex(ele => ele.IndexNumber === this.mCurrentIndex) || 0
     if (currentIndex >= 0 && currentIndex > 0) {
       this.mCurrentIndex = (this.mEpisodeList && this.mEpisodeList[currentIndex - 1].IndexNumber) || 0
+    } else {
+      UiUtils.toast("已经是第一集")
     }
   }
 
@@ -725,6 +732,8 @@ export struct IjkPlayer {
     const episodeListLength = this.mEpisodeList?.length || 0
     if (currentIndex >= 0 && currentIndex < episodeListLength - 1) {
       this.mCurrentIndex = (this.mEpisodeList && this.mEpisodeList[currentIndex + 1].IndexNumber) || 0
+    } else {
+      UiUtils.toast("已经是最后一集")
     }
   }
 
@@ -894,11 +903,20 @@ export struct IjkPlayer {
           .onClick(() => {
             this.navPathStack?.pop()
           })
-        Text(this.itemName)
-          .width("70%")
-          .fontSize(13)
-          .fontColor($r('app.color.text_light'))
-          .margin({ left: 10 })
+        Column() {
+          Text(this.itemName)
+            .width("70%")
+            .fontSize(13)
+            .fontColor($r('app.color.text_light'))
+            .margin({ left: 10 })
+          if (this.subName) {
+            Text(this.subName)
+              .width("70%")
+              .fontSize(11)
+              .fontColor($r('app.color.text_tip'))
+              .margin({ left: 10, top: 3 })
+          }
+        }
       }
       .alignRules({
         'top': { 'anchor': '__container__', 'align': VerticalAlign.Top },
