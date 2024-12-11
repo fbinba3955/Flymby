@@ -145,9 +145,11 @@ struct MediaStoreAllComponent {
     { value: '影评人评分', key: SortType.CriticRating }];
   orders: menuItem[] = [{ value: '降序', key: SortType.降序 },
     { value: '升序', key: SortType.升序 }];
+  pageCountLimit = 60
   @Consume('navPathStack') navPathStack: NavPathStack;
   param: Record<string, Object> = {}
   @State refreshing: boolean = false
+  @State mPageEnd: boolean = false // 到底了
   @State mItemStartIndex: number = 0
   @State mTotalCount: number = 9999
   @Prop mParentId: string = ''
@@ -168,6 +170,7 @@ struct MediaStoreAllComponent {
     if (!isNext) {
       this.mTotalCount = 9999
       this.mItemStartIndex = 0
+      this.mPageEnd = false
     }
     const result = await to(this.doGetItems()).finally(() => {
     })
@@ -179,6 +182,9 @@ struct MediaStoreAllComponent {
       }
     }
     this.refreshing = false
+    if (this.mItems && this.mItems?.length >= this.mTotalCount) {
+      this.mPageEnd = true
+    }
   }
 
   async doGetItems() {
@@ -187,7 +193,7 @@ struct MediaStoreAllComponent {
     requestParams['SortBy'] = this.mSortBy?.toString()
     requestParams['SortOrder'] = this.mSortOrder?.toString()
     requestParams['ParentId'] = this.mParentId || ''
-    requestParams['Limit'] = 30 + ""
+    requestParams['Limit'] = this.pageCountLimit + ""
     requestParams['Recursive'] = true + ""
     requestParams['Fields'] =
       'BasicSyncInfo,CanDelete,CanDownload,Container,PrimaryImageAspectRatio,ProductionYear,CommunityRating,OfficialRating'
@@ -213,10 +219,14 @@ struct MediaStoreAllComponent {
 
   // 加载下一页
   async loadNextPage() {
-    if (this.mItemStartIndex + 30 < this.mTotalCount) {
-      this.mItemStartIndex = this.mItemStartIndex + 30
+    if (this.mPageEnd) {
+      return
+    }
+    if (this.mItemStartIndex + this.pageCountLimit < this.mTotalCount) {
+      this.mItemStartIndex = this.mItemStartIndex + this.pageCountLimit
       await this.init(true)
     } else {
+      this.mPageEnd = true
       UiUtils.toast("没有更多影片了")
     }
   }
