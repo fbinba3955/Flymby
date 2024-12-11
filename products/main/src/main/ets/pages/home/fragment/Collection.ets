@@ -5,6 +5,7 @@ import ResponseResult from '../../../api/ResponseResult';
 import { CommonStyles } from '../../../styles/CommonStyles';
 import to from '../../../utils/to';
 import UiUtils from '../../../utils/UiUtil';
+import NoContentView from '../../../view/NoContentView';
 import { ImageType } from '../../../viewmodel/enum/ImageEnum';
 import { Item, ItemsResponse } from '../../../viewmodel/response/ItemsResponse';
 
@@ -35,18 +36,32 @@ struct Collection {
 
       Refresh({ refreshing: $$this.refreshing }) {
         Scroll() {
-          // 内容
-          Column() {
-            // 收藏的内容展示
-            this.ZoneView("Series")
-            this.ZoneView("Movie")
-            this.ZoneView("Episode")
+          if (this.empty) {
+            NoContentView({
+              content: $r('app.string.no_collection'),
+            })
+          } else {
+            // 内容
+            Column() {
+              // 收藏的内容展示
+              if (this.mSeriesItems && this.mSeriesItems.length > 0) {
+                this.ZoneView("Series")
+              }
+              if (this.mMovieItems && this.mMovieItems.length > 0) {
+                this.ZoneView("Movie")
+              }
+              if (this.mEpisodeItems && this.mEpisodeItems.length > 0) {
+                this.ZoneView("Episode")
+              }
+            }
+            .width("100%")
+            .padding(10)
+            .alignItems(HorizontalAlign.Start)
+            .flexGrow(1)
           }
-          .width("100%")
-          .padding(10)
-          .alignItems(HorizontalAlign.Start)
         }
         .width("100%")
+        .height("100%")
         .scrollBar(BarState.Off)
         .padding({bottom: 200})
       }
@@ -200,10 +215,14 @@ struct Collection {
 
   loadingController: CustomDialogController | undefined = undefined
 
+  @State empty: boolean = false
+
   // 数据，用于View的数据绑定，刷新View显示内容
-  @State mSeriesItems: Item[] = [] // 电视剧整体收藏数据
-  @State mMovieItems: Item[] = [] // 电影收藏数据
-  @State mEpisodeItems: Item[] = [] // 单集收藏数据
+  @State @Watch('itemChange') mSeriesItems: Item[] = [] // 电视剧整体收藏数据
+  @State @Watch('itemChange') mMovieItems: Item[] = [] // 电影收藏数据
+  @State @Watch('itemChange') mEpisodeItems: Item[] = [] // 单集收藏数据
+
+
 
 
   aboutToAppear(): void {
@@ -231,6 +250,10 @@ struct Collection {
     }
     this.mEpisodeItems = result3.result || []
     this.refreshing = false
+  }
+
+  itemChange() {
+    this.empty = this.mSeriesItems.length === 0 && this.mMovieItems.length === 0 && this.mEpisodeItems.length === 0
   }
 
   // 请求某一类型收藏数据
