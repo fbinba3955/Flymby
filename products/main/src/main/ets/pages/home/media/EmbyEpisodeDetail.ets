@@ -23,7 +23,7 @@ import to from '../../../utils/to';
 import { common } from '@kit.AbilityKit';
 import { SeasonResponse, SeasonResponseItem } from '../../../viewmodel/response/SeasonResponse';
 import { ImageType } from '../../../viewmodel/enum/ImageEnum';
-import { IjkPlayerParam } from '../../../viewmodel/navigation-param/IjkPlayerParam';
+import { PlayerParam } from '../../../viewmodel/navigation-param/PlayerParam';
 
 @Builder
 export function EmbyEpisodeDetailBuilder(name: string, param: Object) {
@@ -309,9 +309,9 @@ export struct EmbyEpisodeDetail {
 
   // 去播放影片
   gotoPlay(currentIndex: number | undefined) {
-    const playerParam = new IjkPlayerParam()
+    const playerParam = new PlayerParam()
     if (currentIndex && currentIndex > 0) {
-      playerParam.videoType = 'episode-list'
+      playerParam.videoType = 'list'
       playerParam.items = this.mEpisodesInfo?.Items
       playerParam.currentIndex = currentIndex
       this.navPathStack?.pushPathByName('IjkPlayer', playerParam)

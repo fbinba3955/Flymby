@@ -31,7 +31,7 @@ import LoadingDialogView from '../../view/Dialog/LoadingDialogView';
 import { BusinessError } from '@kit.BasicServicesKit';
 import { PreferencesManager } from '../../utils/PreferencesManager';
 import { WidthHeightData } from '../../viewmodel/common/WidthHeightData';
-import { IjkPlayerParam } from '../../viewmodel/navigation-param/IjkPlayerParam';
+import { PlayerParam } from '../../viewmodel/navigation-param/PlayerParam';
 
 enum PlayStatus {
   INIT,
@@ -47,13 +47,13 @@ let PROGRESS_MAX_VALUE: number = 100;
 let mIjkMediaPlayer = IjkMediaPlayer.getInstance();
 
 @Builder
-export function IjkPlayerBuilder(name: string, playerParam: IjkPlayerParam) {
+export function IjkPlayerBuilder(name: string, playerParam: PlayerParam) {
   IjkPlayer({ param: playerParam })
 }
 
 @Component
 export struct IjkPlayer {
-  param: IjkPlayerParam = new IjkPlayerParam()
+  param: PlayerParam = new PlayerParam()
   @Consume('navPathStack') navPathStack: NavPathStack
   @State source: string = 'emby' // 播放源 emby or onlyPlay
   @State playerType: string = 'ijkPlayer' // 播放器类型 avPlayer ijkPlayer
@@ -202,7 +202,7 @@ export struct IjkPlayer {
       if (this.mCurrentEpisodeInfo) {
         this.getPlaybackInfo()
       }
-    } else if (this.videoType === 'episode-list') {
+    } else if (this.videoType === 'list') {
       this.mEpisodeList = this.param.items
       this.mCurrentIndex = this.param.currentIndex || 0 // 触发watch
     } else {
@@ -300,14 +300,14 @@ export struct IjkPlayer {
   }
 
   // 开始播放时，报告给服务器
-  async doReportPlay() {
+  async doReportPlay(playbackPositionTicks: number) {
     if (this.playbackInfo?.MediaSources[0]) {
       const firstMediaSource: MediaSource = this.playbackInfo?.MediaSources[0]
       const response: ResponseResult = await MediaRequest.reportPlaybackStart({
         ItemId: this.itemId,
         PlaySessionId: this.playbackInfo?.PlaySessionId,
         MediaSourceId: firstMediaSource.Id,
-        PositionTicks: this.mEpisodeDetail?.UserData.PlaybackPositionTicks || 0,
+        PositionTicks: playbackPositionTicks || 0,
       })
       if (response.errorCode !== 0) {
         Logger.warn("报告播放失败")
@@ -597,12 +597,21 @@ export struct IjkPlayer {
         // 准备完成，获取视频总时长
         that.totalTime = mIjkMediaPlayer.getDuration();
         // 定位到上次播放位置
-        if (that.mEpisodeDetail?.UserData?.PlayedPercentage) {
-          that.currentTime = that.totalTime * that.mEpisodeDetail?.UserData?.PlayedPercentage / 100
+        let _playedPercentage = 0
+        let _playbackPositionTicks = 0
+        if (that.mEpisodeDetail) {
+          _playedPercentage = that.mEpisodeDetail?.UserData?.PlayedPercentage || 0
+          _playbackPositionTicks = that.mEpisodeDetail?.UserData?.PlaybackPositionTicks || 0
+        } else if (that.mCurrentEpisodeInfo) {
+          _playedPercentage = that.mCurrentEpisodeInfo?.UserData?.PlayedPercentage || 0
+          _playbackPositionTicks = that.mCurrentEpisodeInfo?.UserData?.PlaybackPositionTicks || 0
+        }
+        if (_playedPercentage > 0) {
+          that.currentTime = that.totalTime * _playedPercentage / 100
           mIjkMediaPlayer.seekTo(that.currentTime + "");
         }
         // 报告开始播放
-        that.doReportPlay()
+        that.doReportPlay(_playbackPositionTicks)
         // 开始循环上报播放进度
         that.startReportProgress()
         // 隐藏加载对话框
@@ -691,7 +700,7 @@ export struct IjkPlayer {
   changeLastButtonStatue() {
     Logger.info("showLastButton", this.videoType, this.mCurrentIndex + "")
     // 类型正确
-    const typeOk = this.videoType === 'episode-list'
+    const typeOk = this.videoType === 'list'
     // 当前播放集数大于0
     const indexOk = this.mCurrentIndex > 0
     // 当前集数不是第一个
@@ -704,7 +713,7 @@ export struct IjkPlayer {
   changeNextButtonStatue() {
     Logger.info("showNextButton", this.videoType, this.mCurrentIndex + "")
     // 类型正确
-    const typeOk = this.videoType === 'episode-list'
+    const typeOk = this.videoType === 'list'
     // 当前播放集数大于0
     const indexOk = this.mCurrentIndex > 0
     // 当前集数不是最后一个
