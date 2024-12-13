@@ -6,12 +6,25 @@
         "type": "HarmonyOS",
         "material": {
           "certpath": "/Users/shijianting/.ohos/config/default_flymby_9UKaUIc7-Q3FsmJOvQxK_UNNOuw0sLqxOcTiLfDn25I=.cer",
-          "storePassword": "0000001B9172FA66E441DC8DD3C2DA0BD75C070368D0A2BEEC2132C7DED5B4DB0D5F8D2C72921CC82A5522",
+          "storePassword": "0000001A1B9FDF1D39E4E789C41D0D93CD6BA2CC34FDBB93C9ED6D32BB79EEEC101244F5574670DAACCA",
           "keyAlias": "debugKey",
-          "keyPassword": "0000001B657548D69982FA751470BF8CB0C9E94900D00F6B3842630E0C0221196BF0B0862EC5990B617FA4",
+          "keyPassword": "0000001A24ACD8733B4A17D1569896B501CE01261D28DB45057F69FCC15104C8E46A017175978B1FCCE9",
           "profile": "/Users/shijianting/.ohos/config/default_flymby_9UKaUIc7-Q3FsmJOvQxK_UNNOuw0sLqxOcTiLfDn25I=.p7b",
           "signAlg": "SHA256withECDSA",
           "storeFile": "/Users/shijianting/.ohos/config/default_flymby_9UKaUIc7-Q3FsmJOvQxK_UNNOuw0sLqxOcTiLfDn25I=.p12"
+        }
+      },
+      {
+        "name": "publish",
+        "type": "HarmonyOS",
+        "material": {
+          "storePassword": "0000001A04EB5CCC6CAE4CD23417B5D1C975116A40126BCE93816B7D8A2B5C43D7A262D8144B758BA5B0",
+          "certpath": "/Users/shijianting/DevecostudioProjects/flymby/hmKey/release.cer",
+          "keyAlias": "shijianting",
+          "keyPassword": "0000001A9DAEEF3400F5E2497BC7EBB7A2DDCEA9A0AB022B53B9CE3F5AC11D4A80612DA938C9D928A085",
+          "profile": "/Users/shijianting/DevecostudioProjects/flymby/hmKey/releaseRelease.p7b",
+          "signAlg": "SHA256withECDSA",
+          "storeFile": "/Users/shijianting/DevecostudioProjects/flymby/hmKey/yaii.p12"
         }
       }
     ],
