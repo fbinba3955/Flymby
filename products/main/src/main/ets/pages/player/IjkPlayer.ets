@@ -10,11 +10,11 @@ import { Item } from '../../viewmodel/home/ResumesResponse';
 import { Logger } from '@ohos/common';
 import StringUtil from '../../utils/StringUtil';
 import { ShowsEpisodesRequest } from '../../viewmodel/request/ShowsEpisodesRequest';
-import { EpisodesResponse } from '../../viewmodel/response/EpisodesResponse';
+import { EpisodesItem, EpisodesResponse } from '../../viewmodel/response/EpisodesResponse';
 import to from '../../utils/to';
 import { EpisodesRequest } from '../../viewmodel/request/EpisodesRequest';
 import { EpisodeDetailResponse } from '../../viewmodel/response/EpisodeDetailResponse';
-import { bundleManager, common } from '@kit.AbilityKit';
+import { common } from '@kit.AbilityKit';
 import { statistics } from '@kit.NetworkKit';
 import {
   IjkMediaPlayer,
@@ -31,6 +31,7 @@ import LoadingDialogView from '../../view/Dialog/LoadingDialogView';
 import { BusinessError } from '@kit.BasicServicesKit';
 import { PreferencesManager } from '../../utils/PreferencesManager';
 import { WidthHeightData } from '../../viewmodel/common/WidthHeightData';
+import { IjkPlayerParam } from '../../viewmodel/navigation-param/IjkPlayerParam';
 
 enum PlayStatus {
   INIT,
@@ -46,15 +47,14 @@ let PROGRESS_MAX_VALUE: number = 100;
 let mIjkMediaPlayer = IjkMediaPlayer.getInstance();
 
 @Builder
-export function IjkPlayerBuilder(name: string, param: Object) {
-  IjkPlayer({ param: param as Record<string, Object> })
+export function IjkPlayerBuilder(name: string, playerParam: IjkPlayerParam) {
+  IjkPlayer({ param: playerParam })
 }
 
 @Component
 export struct IjkPlayer {
-  param: Record<string, Object> = {}
+  param: IjkPlayerParam = new IjkPlayerParam()
   @Consume('navPathStack') navPathStack: NavPathStack
-  @Consume('bundleInfo') bundleInfo: bundleManager.BundleInfo
   @State source: string = 'emby' // 播放源 emby or onlyPlay
   @State playerType: string = 'ijkPlayer' // 播放器类型 avPlayer ijkPlayer
   @State mContext: object | undefined = undefined
@@ -67,11 +67,15 @@ export struct IjkPlayer {
   @State videoType: string = 'Series'
   @State itemId: string | undefined = undefined
   @State itemName: string | undefined = undefined
+  @State subName: string | undefined = undefined
   @State seasonId: string | undefined = undefined
   @State mEpisodesInfo: EpisodesResponse | undefined = undefined // 各集数的信息
   @State mEpisodeDetail: EpisodeDetailResponse | undefined = undefined
-  @State mCurrentEpisodeInfo: Item | undefined = undefined // 各集数的信息
-  @State mCurrentIndex: number = 0
+  @State mCurrentEpisodeInfo: Item | EpisodesItem | undefined = undefined // 各集数的信息
+  @State @Watch('changeCurrentIndex') mCurrentIndex: number = 0
+  @State mCanLast: boolean = false
+  @State mCanNext: boolean = false
+  @State mEpisodeList: EpisodesItem[] | undefined = undefined
   // 播放信息
   @State playbackInfo: PlaybackResponse | undefined = undefined
   // 是否展示控制器面板
@@ -108,7 +112,7 @@ export struct IjkPlayer {
   lastRxBytes: number = -1;
   isWatchSpeed: boolean = false
   loadingController: CustomDialogController = new CustomDialogController({
-    builder: LoadingDialogView({ loadingText: this.currentNetDxSpeed }),
+    builder: LoadingDialogView({ loadingText: '加载中…' }),
     autoCancel: true,
     customStyle: true,
   })
@@ -171,10 +175,10 @@ export struct IjkPlayer {
   }
 
   async init() {
-    this.itemId = this.param['itemId'] as string
-    this.itemName = this.param['itemName'] as string
+    this.itemId = this.param.itemId
+    this.itemName = this.param.itemName
     // 电影与剧集判断
-    this.videoType = this.param['videoType'] as string
+    this.videoType = this.param.videoType || ''
     if (this.videoType === 'Series' || this.videoType === 'Episode') {
       const data = await to(this.doGetCurrentEpDetail()).finally(() => {
       })
@@ -193,10 +197,14 @@ export struct IjkPlayer {
       this.mEpisodesInfo = data2.result as EpisodesResponse
       this.mCurrentEpisodeInfo = this.mEpisodesInfo?.Items?.find(ele => ele.Id === this.itemId) as Item
       this.itemName =
-        `${this.mCurrentEpisodeInfo?.SeriesName} - ${this.mCurrentEpisodeInfo?.SeasonName} - ${this.mCurrentEpisodeInfo?.Name}`
+        `${this.mCurrentEpisodeInfo?.SeriesName} - ${this.mCurrentEpisodeInfo?.SeasonName} - 第 ${this.mCurrentEpisodeInfo?.IndexNumber} 集`
+      this.subName = this.mCurrentEpisodeInfo?.Name
       if (this.mCurrentEpisodeInfo) {
         this.getPlaybackInfo()
       }
+    } else if (this.videoType === 'episode-list') {
+      this.mEpisodeList = this.param.items
+      this.mCurrentIndex = this.param.currentIndex || 0 // 触发watch
     } else {
       const data = await to(this.doGetCurrentEpDetail()).finally(() => {
       })
@@ -209,9 +217,28 @@ export struct IjkPlayer {
     }
   }
 
+  // 切换集数
+  changeCurrentIndex() {
+    if (this.mCurrentIndex > 0) {
+      this.mCurrentEpisodeInfo = this.mEpisodeList?.find(ele => ele.IndexNumber === this.mCurrentIndex) as EpisodesItem
+      this.itemId = this.mCurrentEpisodeInfo?.Id
+      this.itemName =
+        `${this.mCurrentEpisodeInfo?.SeriesName} - ${this.mCurrentEpisodeInfo?.SeasonName} - 第 ${this.mCurrentEpisodeInfo?.IndexNumber} 集`
+      this.subName = this.mCurrentEpisodeInfo?.Name
+      UiUtils.toast('开始播放:' + this.itemName + " - " + this.subName)
+      if (this.mCurrentEpisodeInfo) {
+        this.getPlaybackInfo()
+      }
+      // 刷新上一集按钮状态
+      this.changeLastButtonStatue()
+      // 刷新下一集按钮状态
+      this.changeNextButtonStatue()
+    }
+  }
+
   playOnly() {
-    this.mediaUrl = this.param['mediaUrl'] as string
-    this.itemName = this.param['itemName'] as string
+    this.mediaUrl = this.param.mediaUrl
+    this.itemName = this.param.itemName
     this.startPlayOrResumePlay()
   }
 
@@ -265,7 +292,7 @@ export struct IjkPlayer {
       this.mediaUrl = MediaRequest.getPlayUrl(playUrlParam)
       console.log("============= getPlaybackInfo", this.playbackInfo, this.mediaUrl)
       // this.setPlayUrl()
-      this.startPlayOrResumePlay()
+      this.startPlayOrResumePlay(true)
     } else {
       UiUtils.toast("无可播放资源")
       return
@@ -424,8 +451,22 @@ export struct IjkPlayer {
     // this.xComController.setXComponentSurfaceRect({ surfaceWidth: 1600, surfaceHeight: 900 });
   }
 
-  private startPlayOrResumePlay() {
+  // 播放与暂停 或者 重置后播放其他内容
+  private startPlayOrResumePlay(reset = false) {
     this.mDestroyPage = false;
+    if (reset) {
+      this.stopReportProgress()
+      this.doReportStop()
+      this.hideLoadingWithSpeed()
+      // 销毁播放器
+      if (this.avPlayer) {
+        this.avPlayer.release()
+      }
+      if (this.playerType === 'ijkPlayer') {
+        this.stop()
+      }
+      this.CONTROL_PlayStatus = PlayStatus.INIT;
+    }
     console.log("startPlayOrResumePlay start CONTROL_PlayStatus:" + this.CONTROL_PlayStatus)
     if (this.CONTROL_PlayStatus == PlayStatus.INIT) {
       this.stopProgressTask();
@@ -577,7 +618,8 @@ export struct IjkPlayer {
         LogUtils.getInstance().LOGI("OnCompletionListener-->go")
         that.currentTime = mIjkMediaPlayer.getDuration();
         that.progressValue = PROGRESS_MAX_VALUE;
-        that.stop();
+        that.stop()
+        that.nextEpisode()
       }
     }
     mIjkMediaPlayer.setOnCompletionListener(mOnCompletionListener);
@@ -645,6 +687,56 @@ export struct IjkPlayer {
     mIjkMediaPlayer?.seekTo((mIjkMediaPlayer.getCurrentPosition() - seekTime).toString())
   }
 
+  // 上一个按钮状态切换
+  changeLastButtonStatue() {
+    Logger.info("showLastButton", this.videoType, this.mCurrentIndex + "")
+    // 类型正确
+    const typeOk = this.videoType === 'episode-list'
+    // 当前播放集数大于0
+    const indexOk = this.mCurrentIndex > 0
+    // 当前集数不是第一个
+    const currentIndex = this.mEpisodeList?.findIndex(ele => ele.IndexNumber === this.mCurrentIndex) || 0
+    const notFirstOk = currentIndex > 0
+    this.mCanLast = !!(typeOk && indexOk && notFirstOk)
+  }
+
+  // 下一集按钮状态切换
+  changeNextButtonStatue() {
+    Logger.info("showNextButton", this.videoType, this.mCurrentIndex + "")
+    // 类型正确
+    const typeOk = this.videoType === 'episode-list'
+    // 当前播放集数大于0
+    const indexOk = this.mCurrentIndex > 0
+    // 当前集数不是最后一个
+    const currentIndex = this.mEpisodeList?.findIndex(ele => ele.IndexNumber === this.mCurrentIndex) || 0
+    const episodeListLength = this.mEpisodeList?.length || 0
+    const notLastOk = currentIndex > -1 && currentIndex < episodeListLength - 1
+    this.mCanNext = !!(typeOk && indexOk && notLastOk)
+  }
+
+  // 执行上一个
+  lastEpisode() {
+    // 根据this.mCurrentIndex找到上一个集数
+    const currentIndex = this.mEpisodeList?.findIndex(ele => ele.IndexNumber === this.mCurrentIndex) || 0
+    if (currentIndex >= 0 && currentIndex > 0) {
+      this.mCurrentIndex = (this.mEpisodeList && this.mEpisodeList[currentIndex - 1].IndexNumber) || 0
+    } else {
+      UiUtils.toast("已经是第一集")
+    }
+  }
+
+  // 执行下一个
+  nextEpisode() {
+    // 根据this.mCurrentIndex找到下一个集数
+    const currentIndex = this.mEpisodeList?.findIndex(ele => ele.IndexNumber === this.mCurrentIndex) || 0
+    const episodeListLength = this.mEpisodeList?.length || 0
+    if (currentIndex >= 0 && currentIndex < episodeListLength - 1) {
+      this.mCurrentIndex = (this.mEpisodeList && this.mEpisodeList[currentIndex + 1].IndexNumber) || 0
+    } else {
+      UiUtils.toast("已经是最后一集")
+    }
+  }
+
   //控制条
   @Builder
   controlPanelView() {
@@ -663,9 +755,16 @@ export struct IjkPlayer {
               Image($r('app.media.ic_player_fast_rewind'))
                 .controlLeftImageStyle()
                 .onClick(() => this.backForward())
-              if (this.videoType !== 'Movie') {
+              if (this.mCanLast) {
                 Image($r('app.media.ic_player_last'))
                   .controlLeftImageStyle()
+                  .clickEffect({
+                    scale: 0.5,
+                    level: ClickEffectLevel.LIGHT
+                  })
+                  .onClick(() => {
+                    this.lastEpisode()
+                  })
               }
               if (this.CONTROL_PlayStatus === PlayStatus.PLAY) {
                 Image($r('app.media.ic_player_pause'))
@@ -676,9 +775,16 @@ export struct IjkPlayer {
                   .controlLeftImageStyle()
                   .onClick(() => this.startPlayOrResumePlay())
               }
-              if (this.videoType !== 'Movie') {
+              if (this.mCanNext) {
                 Image($r('app.media.ic_player_next'))
                   .controlLeftImageStyle()
+                  .clickEffect({
+                    scale: 0.5,
+                    level: ClickEffectLevel.LIGHT
+                  })
+                  .onClick(() => {
+                    this.nextEpisode()
+                  })
               }
               Image($r('app.media.ic_player_fast_forward'))
                 .controlLeftImageStyle()
@@ -797,11 +903,20 @@ export struct IjkPlayer {
           .onClick(() => {
             this.navPathStack?.pop()
           })
-        Text(this.itemName)
-          .width("70%")
-          .fontSize(13)
-          .fontColor($r('app.color.text_light'))
-          .margin({ left: 10 })
+        Column() {
+          Text(this.itemName)
+            .width("70%")
+            .fontSize(13)
+            .fontColor($r('app.color.text_light'))
+            .margin({ left: 10 })
+          if (this.subName) {
+            Text(this.subName)
+              .width("70%")
+              .fontSize(11)
+              .fontColor($r('app.color.text_tip'))
+              .margin({ left: 10, top: 3 })
+          }
+        }
       }
       .alignRules({
         'top': { 'anchor': '__container__', 'align': VerticalAlign.Top },
@@ -905,7 +1020,7 @@ export struct IjkPlayer {
       if (this.preferencesManager?.has("playSpeed")) {
         this.speed = this.preferencesManager?.get("playSpeed", "1f") as string
       }
-      this.source = this.param['source'] as string
+      this.source = this.param.source || ''
       if (this.source !== 'onlyPlay') {
         this.init()
       } else {

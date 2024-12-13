@@ -172,13 +172,17 @@ struct Home {
             if (this.mediaSortResult) {
               MediaSortComponent({ mediaSortResult: this.mediaSortResult })
             }
-            if (this.resumes) {
+            if (this.resumes?.Items && this.resumes?.Items?.length > 0) {
               ResumesRecordComponent({ resumes: this.resumes })
             }
             if ((this.mediaSortResult?.TotalRecordCount || 0) > 0) {
               ForEach(this.mediaSortResult?.Items, (item: Item, index: number) => {
-                LatestRecordComponent({ title: item.Name, infos: this.mLatestSortInfos[item.Id] })
-                  .margin({ bottom: "10vp" })
+                if (this.mLatestSortInfos[item.Id]?.length > 0) {
+                  LatestRecordComponent({ title: item.Name, infos: this.mLatestSortInfos[item.Id] })
+                    .margin({ bottom: "10vp" })
+                } else {
+                  Row()
+                }
               })
             }
           }

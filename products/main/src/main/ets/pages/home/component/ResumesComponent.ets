@@ -93,6 +93,7 @@ struct ResumesRecordComponent {
               const params: Record<string, Object> = {
                 "itemId": item.Id + "",
                 "movieId": item.Id + "",
+                "currentIndex": item.IndexNumber || -1,
                 "seriesId": item.SeriesId + "",
                 "videoType": item.Type + "",
               }

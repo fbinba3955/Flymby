@@ -1,9 +1,9 @@
 export interface EpisodesResponse {
-  Items:            Item[];
+  Items:            EpisodesItem[];
   TotalRecordCount: number;
 }
 
-export interface Item {
+export interface EpisodesItem {
   Name:                    string;
   ServerId:                string;
   Id:                      string;
