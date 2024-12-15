@@ -63,6 +63,14 @@
       "data": {
         "description": "SearchPage"
       }
+    },
+    {
+      "name": "PlaySettingPage",
+      "pageSourceFile": "src/main/ets/pages/setting/PlaySettingPage.ets",
+      "buildFunction": "PlaySettingPageBuilder",
+      "data": {
+        "description": "PlaySettingPage"
+      }
     }
   ]
 }

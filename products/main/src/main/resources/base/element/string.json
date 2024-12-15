@@ -198,7 +198,7 @@
     },
     {
       "name": "description",
-      "value": "Flymby是一款开发在鸿蒙NEXT上的Emby三方播放器。"
+      "value": "Flymby是一款开发在鸿蒙NEXT上的Emby第三方播放器。"
     },
     {
       "name": "info_protect",
@@ -227,6 +227,10 @@
     {
       "name": "search",
       "value": "搜索"
+    },
+    {
+      "name": "play_setting",
+      "value": "播放设置"
     }
   ]
 }

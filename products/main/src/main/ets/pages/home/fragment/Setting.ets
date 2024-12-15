@@ -62,11 +62,14 @@ struct Setting {
         .margin({bottom: 20})
 
       List({ space: "10vp", initialIndex: 0 }) {
-        // ListItemGroup({ style: ListItemGroupStyle.CARD }) {
-        //   this.SettingListItem('通用', $r('sys.symbol.rectangle_on_rectangle', () => {}))
-        //   this.SettingListItem('下载', $r('sys.symbol.download'))
-        //   this.SettingListItem('显示', $r('sys.symbol.sun_max'))
-        // }
+        ListItemGroup({ style: ListItemGroupStyle.CARD }) {
+          this.SettingListItem(getContext().resourceManager.getStringSync($r('app.string.play_setting')), $r('sys.symbol.play_round_rectangle'), () => {
+            const params: Record<string, Object> = {}
+            this.navPathStack?.pushPathByName('PlaySettingPage', params)
+          })
+          // this.SettingListItem('下载', $r('sys.symbol.download'))
+          // this.SettingListItem('显示', $r('sys.symbol.sun_max'))
+        }
         ListItemGroup({ style: ListItemGroupStyle.CARD }) {
           this.SettingListItem('博客', $r('sys.symbol.share'), () => {
             const params: Record<string, Object> = {

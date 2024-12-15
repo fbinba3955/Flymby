@@ -16,6 +16,9 @@ import { MediaRequest } from "../../api/emby/MediaRequest";
 import { PlayUrlParams } from "../../viewmodel/media/PlayUrlParams";
 import { common } from "@kit.AbilityKit";
 import { Common } from '../../api/Common';
+import { PreferencesManager } from "../../utils/PreferencesManager";
+import { EpisodesRequest } from "../../viewmodel/request/EpisodesRequest";
+import { EpisodeDetailResponse, MediaStream } from "../../viewmodel/response/EpisodeDetailResponse";
 
 let updateProgressTimer: number = 0;
 let PROGRESS_MAX_VALUE: number = 100;
@@ -41,6 +44,254 @@ export function PlayerBuilder(name: string, playerParam: PlayerParam) {
 
 @Component
 struct Player {
+  //控制条
+  @Builder
+  controlPanelView() {
+    RelativeContainer() {
+      // 底部控制条
+      Stack() {
+        Column()
+          .width("90%")
+          .height("100%")
+          .backgroundColor($r('app.color.background_dark'))
+          .opacity(0.6)
+          .borderRadius("10vp")
+        Column() {
+          Row() {
+            Row() {
+              Image($r('app.media.ic_player_fast_rewind'))
+                .controlLeftImageStyle()
+                .onClick(() => this.backForward())
+              if (this.mCanLast) {
+                Image($r('app.media.ic_player_last'))
+                  .controlLeftImageStyle()
+                  .clickEffect({
+                    scale: 0.5,
+                    level: ClickEffectLevel.LIGHT
+                  })
+                  .onClick(() => {
+                    this.lastEpisode()
+                  })
+              }
+              if (this.mPlayerStatus === PlayerStatus.PLAYING) {
+                Image($r('app.media.ic_player_pause'))
+                  .controlLeftImageStyle()
+                  .onClick(() => this.pause())
+              } else {
+                Image($r('app.media.ic_player_play'))
+                  .controlLeftImageStyle()
+                  .onClick(() => this.play())
+              }
+              if (this.mCanNext) {
+                Image($r('app.media.ic_player_next'))
+                  .controlLeftImageStyle()
+                  .clickEffect({
+                    scale: 0.5,
+                    level: ClickEffectLevel.LIGHT
+                  })
+                  .onClick(() => {
+                    this.nextEpisode()
+                  })
+              }
+              Image($r('app.media.ic_player_fast_forward'))
+                .controlLeftImageStyle()
+                .onClick(() => this.fastForward())
+            }
+
+            Row() {
+              SymbolGlyph($r('sys.symbol.textformat_size_square'))
+                .fontSize(15)
+                .margin({ right: 30 })
+                .fontColor([$r('app.color.text_light')])
+                .clickEffect({
+                  scale: 0.5,
+                  level: ClickEffectLevel.LIGHT
+                })
+                .bindMenu(this.mSubTitleMenuList)
+
+              Text(this.speed.replace("f", "x"))
+                .fontSize(15)
+                .margin({ right: 30 })
+                .clickEffect({
+                  scale: 0.5,
+                  level: ClickEffectLevel.LIGHT
+                })
+                .fontColor($r('app.color.text_light'))
+                .bindMenu([
+                  {
+                    value: '1x',
+                    action: () => {
+                      this.speed = '1f'
+                    }
+                  },
+                  {
+                    value: '1.25x',
+                    action: () => {
+                      this.speed = '1.25f'
+                    }
+                  },
+                  {
+                    value: '1.5x',
+                    action: () => {
+                      this.speed = '1.5f'
+                    }
+                  },
+                  {
+                    value: '2x',
+                    action: () => {
+                      this.speed = '2f'
+                    }
+                  }
+                ])
+              Image($r('app.media.ic_screen_switch'))
+                .controlRightImageStyle()
+                .margin({ right: 0 })
+                .onClick(() => {
+                  this.changeScreenMode()
+                })
+            }
+            .alignItems(VerticalAlign.Center)
+            .justifyContent(FlexAlign.End)
+            .layoutWeight(1)
+          }
+          .width("100%")
+          .padding({ left: "10vp", right: "10vp" })
+          .alignItems(VerticalAlign.Center)
+          .margin({ bottom: 5 })
+
+          Row() {
+            Text(StringUtil.number2time(this.currentTime))
+              .fontSize("10vp")
+              .fontColor($r("app.color.text_light"))
+            Slider({
+              value: this.currentTime,
+              min: 0,
+              max: this.totalTime,
+              style: SliderStyle.OutSet
+            })
+              .blockColor('#191970')
+              .trackColor('#ADD8E6')
+              .selectedColor('#4169E1')
+              .stepColor($r('app.color.main'))
+              .stepSize(1)
+              .showTips(false)
+              .layoutWeight(1)
+              .onChange((value: number, mode: SliderChangeMode) => {
+                if (mode === SliderChangeMode.End || mode === SliderChangeMode.Click) { // 滑动结束与点击
+                  this.mSeekRecordTime = value
+                  this.loadingController.open()
+                  this.avPlayer?.seek(value, media.SeekMode.SEEK_NEXT_SYNC)
+                  this.centerTextShow = false
+                } else if (mode === SliderChangeMode.Begin || mode === SliderChangeMode.Moving) {
+                  this.centerTextShow = true
+                  this.centerText = StringUtil.number2time(value)
+                  this.controlPanelShowCountDownTime = 8
+                }
+              })
+            Text(StringUtil.number2time(this.totalTime))
+              .fontSize("10vp")
+              .fontColor($r("app.color.text_light"))
+          }
+          .alignItems(VerticalAlign.Center)
+          .justifyContent(FlexAlign.Center)
+        }
+        .alignItems(HorizontalAlign.Center)
+        .justifyContent(FlexAlign.Center)
+        .padding({ left: "20vp", right: "20vp" })
+        .width("90%")
+        .height("100%")
+      }
+      .alignRules({
+        'bottom': { 'anchor': '__container__', 'align': VerticalAlign.Bottom },
+      })
+      .height("100vp")
+      .width("100%")
+      .margin({ bottom: "50vp" })
+
+      // 返回按钮
+      Row() {
+        SymbolGlyph($r('sys.symbol.arrow_left'))
+          .fontSize(20)
+          .fontColor([$r('app.color.text_light')])
+          .width(20)
+          .height(20)
+          .clickEffect({
+            scale: 0.5,
+            level: ClickEffectLevel.LIGHT
+          })
+          .onClick(() => {
+            this.navPathStack?.pop()
+          })
+        Column() {
+          Text(this.itemName)
+            .width("70%")
+            .fontSize(13)
+            .fontColor($r('app.color.text_light'))
+            .margin({ left: 10 })
+          if (this.subName) {
+            Text(this.subName)
+              .width("70%")
+              .fontSize(11)
+              .fontColor($r('app.color.text_tip'))
+              .margin({ left: 10, top: 3 })
+          }
+        }
+      }
+      .alignRules({
+        'top': { 'anchor': '__container__', 'align': VerticalAlign.Top },
+        'left': { 'anchor': '__container__', 'align': HorizontalAlign.Start },
+      })
+      .padding({ left: 30, top: 40 })
+
+      // 屏幕中间的提示
+      if (this.centerTextShow) {
+        Column() {
+          Text(this.centerText)
+            .fontSize(24)
+            .fontColor($r('app.color.text_light'))
+        }
+        .height('auto')
+        .width('auto')
+        .padding({
+          left: 20,
+          right: 20,
+          top: 10,
+          bottom: 10
+        })
+        .alignItems(HorizontalAlign.Center)
+        .justifyContent(FlexAlign.Center)
+        .borderRadius(10)
+        .backgroundColor($r('app.color.background_dark'))
+        .opacity(0.6)
+        .alignRules({
+          'top': { 'anchor': '__container__', 'align': VerticalAlign.Center },
+          'left': { 'anchor': '__container__', 'align': HorizontalAlign.Center },
+        })
+      }
+
+      // 实时网速
+      Row() {
+        SymbolGlyph($r('sys.symbol.network_acceleration'))
+          .fontSize(10)
+          .fontColor([$r('app.color.text_light')])
+        Text(this.currentNetDxSpeed)
+          .fontSize("10vp")
+          .fontColor($r("app.color.text_light"))
+          .margin({ left: 3 })
+      }
+      .alignItems(VerticalAlign.Center)
+      .justifyContent(FlexAlign.Center)
+      .padding({ right: 30, top: 40 })
+      .alignRules({
+        'top': { 'anchor': '__container__', 'align': VerticalAlign.Top },
+        'right': { 'anchor': '__container__', 'align': HorizontalAlign.End },
+      })
+    }.width("100%").height("100%")
+    .onClick(() => {
+      this.showAndRefreshControlPanel()
+    })
+  }
+
   build() {
     NavDestination() {
       Stack() {
@@ -56,6 +307,22 @@ struct Player {
           .onClick(() => {
 
           })
+          .width("100%")
+          .aspectRatio(this.aspRatio)
+          .onClick(() => {
+            Logger.info("click player");
+            this.showAndRefreshControlPanel()
+          })
+        Stack()
+          .width("100%")
+          .height("100%")
+          .onClick(() => {
+            Logger.info("click player 22");
+            this.showAndRefreshControlPanel()
+          })
+        if (this.showControlPanel) {
+          this.controlPanelView()
+        }
       }
       .width("100%")
       .height("100%")
@@ -79,11 +346,13 @@ struct Player {
   // 路由相关
   param: PlayerParam = new PlayerParam()
   @Consume('navPathStack') navPathStack: NavPathStack
+  private preferencesManager?: PreferencesManager
   // 播放器相关
   private avPlayer: media.AVPlayer | undefined = undefined
   xComController: XComponentController = new XComponentController()
   private surfaceID: string = ''
   @State @Watch('watchPlayStatusChange') mPlayerStatus: PlayerStatus = PlayerStatus.IDLE
+  private mSeekRecordTime: number = -1 // seek之前记录的当前的播放进度
   // 播放内容相关
   @State mediaUrl: string | undefined = undefined
   @State videoType: string = 'Series'
@@ -91,8 +360,12 @@ struct Player {
   @State itemName: string | undefined = undefined
   @State subName: string | undefined = undefined
   @State seasonId: string | undefined = undefined
-  @State mEpisodeList: EpisodesItem[] | undefined = undefined
-  @State mCurrentEpisodeInfo: Item | EpisodesItem | undefined = undefined // 各集数的信息
+  @State mEpisodeList: EpisodesItem[] | undefined = undefined // 待播放剧集列表
+  @State mCurrentEpisodeInfo: Item | EpisodesItem | undefined = undefined // 当前集的信息
+  @State mCurrentEpisodeDetail: EpisodeDetailResponse | undefined = undefined // 当前集的信息
+  @State @Watch('watchSubTitleListChange') mSubTitleList: MediaStream[] | undefined = undefined // 字幕列表
+  @State mSubTitleMenuList: MenuElement[] | undefined = undefined // 字幕列表
+  @State @Watch('watchCurrentSubTitleChange') mCurrentSubTitleIndex: number = -1 // 当前字幕索引,默认-1不使用字幕。
   @State @Watch('watchCurrentIndexChange') mCurrentIndex: number = 0
   @State playbackInfo: PlaybackResponse | undefined = undefined // 播放信息
   // 页面相关
@@ -100,7 +373,11 @@ struct Player {
   @State centerText: string = '--';
   @State centerTextShow: boolean = false // 中间提示文本是否显示
   @State controlPanelShowCountDownTime: number = 0 // 控制面板展示倒计时
+  controlPanelShowEventId: number | undefined = undefined
   @State currentNetDxSpeed: string = '0KB/s'; // 网速
+  @State aspRatio: number = 0.5;
+  @State currentTime: number = 0;
+  @State totalTime: number = 0;
   // 前一次的流量
   lastRxBytes: number = -1;
   isWatchSpeed: boolean = false
@@ -115,7 +392,7 @@ struct Player {
   @State mCanNext: boolean = false
   @State showControlPanel: boolean = false
   @State mDestroyPage: boolean = false;
-  private playToSeek: boolean = true; // 播放开始，seek到指定位置
+  private reportProgressListener: number = 0
   // 尺寸相关
   videoWidth: number = 0
   videoHeight: number = 0
@@ -126,29 +403,43 @@ struct Player {
   // -------- 逻辑内容 ---------
 
   onWillAppear() {
+    this.preferencesManager = new PreferencesManager(getContext())
     this.initWindowEvent()
     this.init()
   }
 
   onWillDisappear() {
+    this.stopReportProgress()
+    this.doReportStop()
+    this.hideLoadingWithSpeed()
+    this.unregisterAVPlayerCallback(this.avPlayer as media.AVPlayer)
     this.avPlayer?.release()
     this.avPlayer = undefined
   }
 
   onShown() {
     this.setOrientation(this.screenMode);
+    this.isWatchSpeed = true
+    this.startWatchSpeed()
   }
 
   onHidden() {
-
+    this.isWatchSpeed = false
   }
 
-  init() {
+  async init() {
+    if (!this.avPlayer) {
+      // 创建avPlayer实例对象
+      this.avPlayer = await media.createAVPlayer()
+      this.registerAVPlayerCallback(this.avPlayer)
+    }
     this.videoType = this.param.videoType || ''
     if (this.videoType === 'list') { // 播放列表
       this.mEpisodeList = this.param.items
-
+      this.mCurrentIndex = this.param.currentIndex || 0 // 触发watch
     } else if (this.videoType === 'single') { // 单视频
+      this.itemName = this.param.itemName
+      this.subName = this.param.subName
       this.mediaUrl = this.param.mediaUrl
     }
   }
@@ -175,9 +466,11 @@ struct Player {
         this.lastRxBytes = stats
       }
     })
-    setTimeout(() => {
-      this.startWatchSpeed()
-    }, 1000)
+    if (this.isWatchSpeed) {
+      setTimeout(() => {
+        this.startWatchSpeed()
+      }, 1000)
+    }
   }
 
   initWindowEvent() {
@@ -202,25 +495,95 @@ struct Player {
 
   // 设置播放速度
   watchSpeedChange() {
-
+    switch (this.speed) {
+      case '1f':
+        this.avPlayer?.setSpeed(media.PlaybackSpeed.SPEED_FORWARD_1_00_X)
+        break
+      case '1.25f':
+        this.avPlayer?.setSpeed(media.PlaybackSpeed.SPEED_FORWARD_1_25_X)
+        break
+      case '1.5f':
+        this.avPlayer?.setSpeed(media.PlaybackSpeed.SPEED_FORWARD_1_50_X)
+        break
+      case '2f':
+        this.avPlayer?.setSpeed(media.PlaybackSpeed.SPEED_FORWARD_2_00_X)
+        break
+      default:
+        break
+    }
   }
 
+  // 播放剧集切换时，触发
   watchCurrentIndexChange() {
     if (this.mCurrentIndex > 0) {
-      this.mCurrentEpisodeInfo = this.mEpisodeList?.find(ele => ele.IndexNumber === this.mCurrentIndex) as EpisodesItem
-      this.itemId = this.mCurrentEpisodeInfo?.Id
-      this.itemName =
-        `${this.mCurrentEpisodeInfo?.SeriesName} - ${this.mCurrentEpisodeInfo?.SeasonName} - 第 ${this.mCurrentEpisodeInfo?.IndexNumber} 集`
-      this.subName = this.mCurrentEpisodeInfo?.Name
-      UiUtils.toast('开始播放:' + this.itemName + " - " + this.subName)
-      if (this.mCurrentEpisodeInfo) {
-        this.getPlaybackInfo()
-      }
-      // 刷新上一集按钮状态
-      this.changeLastButtonStatue()
-      // 刷新下一集按钮状态
-      this.changeNextButtonStatue()
+      this.loadVideo()
     }
+  }
+
+  // 字幕列表变化
+  watchSubTitleListChange() {
+    this.setSubTitleMenuList()
+    // 找到其中的中文字幕
+    const index = this.mSubTitleList?.findIndex(ele => ele.Language === 'chi')
+    // 默认选择中文字幕
+    this.mCurrentSubTitleIndex = index || -1
+  }
+
+  // 当前字幕变化
+  watchCurrentSubTitleChange() {
+    this.setSubTitleMenuList()
+  }
+
+  // 设置字幕菜单内容
+  setSubTitleMenuList() {
+    this.mSubTitleMenuList = this.mSubTitleList?.map((ele, i) => {
+      return {
+        icon: i === this.mCurrentSubTitleIndex ? $r('app.media.ic_vip') : undefined,
+        value: ele.DisplayTitle,
+        action: () => {
+          // this.avPlayer?.addSubtitleFromUrl('')
+        }
+      } as MenuElement
+    }) as MenuElement[]
+  }
+
+  // 加载视频
+  loadVideo() {
+    this.mCurrentEpisodeInfo = this.mEpisodeList?.find(ele => ele.IndexNumber === this.mCurrentIndex) as EpisodesItem
+    this.itemId = this.mCurrentEpisodeInfo?.Id
+    this.doGetCurrentEpDetail()
+    this.itemName =
+      `${this.mCurrentEpisodeInfo?.SeriesName} - ${this.mCurrentEpisodeInfo?.SeasonName} - 第 ${this.mCurrentEpisodeInfo?.IndexNumber} 集`
+    this.subName = this.mCurrentEpisodeInfo?.Name
+    UiUtils.toast('开始播放:' + this.itemName + " - " + this.subName)
+    if (this.mCurrentEpisodeInfo) {
+      this.getPlaybackInfo()
+    }
+    // 刷新上一集按钮状态
+    this.changeLastButtonStatue()
+    // 刷新下一集按钮状态
+    this.changeNextButtonStatue()
+  }
+
+  // 获取当前集数详情
+  // 里面有字幕等信息
+  async doGetCurrentEpDetail() {
+    if (!this.itemId) {
+      throw Error('itemId is null')
+    }
+    const params: EpisodesRequest = {
+      userId: Common.getUserId(),
+      itemId: this.itemId || ''
+    }
+    const response: ResponseResult = await MediaRequest.getEpisodeDetail(params)
+    if (response.errorCode !== 0) {
+      UiUtils.toast("获取当前集数详情失败")
+      throw Error('获取当前集数详情失败')
+    }
+    this.mCurrentEpisodeDetail = response?.data as EpisodeDetailResponse
+    // 从this.mCurrentEpisodeDetail的MediaStream中找到字幕
+    this.mSubTitleList = this.mCurrentEpisodeDetail?.MediaStreams?.filter(ele => ele.Codec === 'subrip')
+    return this.mCurrentEpisodeDetail
   }
 
   // 横竖屏转换
@@ -347,24 +710,48 @@ struct Player {
     }
   }
 
+  // 开始播放
   async play(reset = false) {
-    if (!this.avPlayer) {
-      // 创建avPlayer实例对象
-      this.avPlayer = await media.createAVPlayer();
-    }
     if (reset) {
       // 重置资源，AVPlayer重新进入idle状态，允许更换资源url。
-      this.avPlayer.reset()
+      if (this.mPlayerStatus !== PlayerStatus.IDLE) {
+        await this.avPlayer?.reset()
+      }
+      let mediaSource: media.MediaSource = media.createMediaSourceWithUrl(this.mediaUrl);
+      let playbackStrategy: media.PlaybackStrategy = {
+        preferredWidth: 1,
+        preferredHeight: 2,
+        preferredBufferDuration: 3,
+        preferredHdr: false
+      };
+      // 设置媒体来源和播放策略
+      await this.avPlayer?.setMediaSource(mediaSource, playbackStrategy);
+    } else {
+      this.avPlayer?.play()
     }
-    let mediaSource: media.MediaSource = media.createMediaSourceWithUrl(this.mediaUrl);
-    let playbackStrategy: media.PlaybackStrategy = {
-      preferredWidth: 1,
-      preferredHeight: 2,
-      preferredBufferDuration: 3,
-      preferredHdr: false
-    };
-    // 设置媒体来源和播放策略
-    this.avPlayer.setMediaSource(mediaSource, playbackStrategy);
+  }
+
+  // 暂停
+  pause() {
+    this.avPlayer?.pause()
+  }
+
+  // 快进
+  fastForward(seekTime: number = 30 * 1000) {
+    this.centerText = ">> 30"
+    this.centerTextShow = true
+    this.loadingController.open()
+    this.mSeekRecordTime = this.currentTime + seekTime
+    this.avPlayer?.seek(this.currentTime + seekTime, media.SeekMode.SEEK_NEXT_SYNC)
+  }
+
+  // 快退
+  backForward(seekTime: number = 15 * 1000) {
+    this.centerText = "<< 15"
+    this.centerTextShow = true
+    this.loadingController.open()
+    this.mSeekRecordTime = this.currentTime + seekTime
+    this.avPlayer?.seek(this.currentTime - seekTime, media.SeekMode.SEEK_PREV_SYNC)
   }
 
   // 监控播放器状态变化
@@ -374,11 +761,33 @@ struct Player {
         this.avPlayer?.prepare(); // 初始化完成，进入准备状态
         break;
       case PlayerStatus.PREPARED:
-        this.avPlayer?.play(); // 准备完成，进入播放状态
+        if (this.mSeekRecordTime > 0) {
+          this.avPlayer?.seek(this.mSeekRecordTime);
+          this.avPlayer?.play(); // 准备完成
+        } else {
+          // 设置播放器的初始速度
+          if (this.preferencesManager?.has("playSpeed")) {
+            this.speed = this.preferencesManager?.get("playSpeed", "1f") as string
+          }
+          // 定位到上次播放位置
+          this.currentTime = 0
+          let _playedPercentage = 0
+          if (this.mCurrentEpisodeInfo) {
+            _playedPercentage = this.mCurrentEpisodeInfo?.UserData?.PlayedPercentage || 0
+          }
+          if (_playedPercentage > 0) {
+            this.currentTime = this.totalTime * _playedPercentage / 100
+            this.avPlayer?.seek(this.currentTime);
+          }
+          this.avPlayer?.play(); // 准备完成
+          this.doReportPlay(StringUtil.ms2Ticks(this.currentTime))
+          // 开始循环上报播放进度
+          this.startReportProgress()
+        }
+        this.mSeekRecordTime = -1
         break;
-
-      case PlayerStatus.PREPARED:
-
+      case PlayerStatus.COMPLETED:
+        this.nextEpisode()
         break;
       default:
 
@@ -387,26 +796,51 @@ struct Player {
   }
 
   // 注册avplayer回调函数
-  setAVPlayerCallback(avPlayer: media.AVPlayer) {
+  registerAVPlayerCallback(avPlayer: media.AVPlayer) {
     // startRenderFrame首帧渲染回调函数
     avPlayer.on('startRenderFrame', () => {
       console.info(`AVPlayer start render frame`);
     })
     // seek操作结果回调函数
     avPlayer.on('seekDone', (seekDoneTime: number) => {
+      this.centerTextShow = false
+      this.loadingController.close()
       console.info(`AVPlayer seek succeeded, seek time is ${seekDoneTime}`);
-
+    })
+    // 监控影片播放时间
+    avPlayer.on('timeUpdate', (time: number) => {
+      // console.info(`AVPlayer time update, current time is ${time}`);
+      this.currentTime = time
+    })
+    // 时长返回监听
+    avPlayer.on('durationUpdate', (duration: number) => {
+      console.info(`AVPlayer duration is ${duration}`);
+      this.totalTime = duration
+    })
+    // 监听视频尺寸变化
+    avPlayer.on('videoSizeChange', (width: number, height: number) => {
+      console.info(`AVPlayer video size change, width is ${width}, height is ${height}`);
+      this.aspRatio = width / height
+      this.videoWidth = width
+      this.videoHeight = height
+      this.autoFixVideoSize()
     })
     // error回调监听函数,当avPlayer在操作过程中出现错误时调用reset接口触发重置流程
     avPlayer.on('error', (err: BusinessError) => {
-      UiUtils.toast("视频播放失败。错误码：" + err.code + "，错误信息：" + err.message)
-      avPlayer.reset(); // 调用reset重置资源，触发idle状态
+      Logger.error('avPlayer', "视频播放错误。错误码：" + err.code + "，错误信息：" + err.message);
+      if (err.code === 5400103 || err.code === 5400102 || err.code === 5400105) { // 破avplayer,seek经常报错，出现报错后，重新加载
+        UiUtils.toast("播放器内部错误。错误码：" + err.code + "，重新启动视频播放。")
+        this.play(true)
+      } else {
+        UiUtils.toast("播放器播放失败。错误码：" + err.code + "，错误信息：" + err.message)
+        avPlayer.reset(); // 调用reset重置资源，触发idle状态
+      }
     })
     // 状态机变化回调函数
     avPlayer.on('stateChange', async (state: string, reason: media.StateChangeReason) => {
       switch (state) {
         case 'idle': // 成功调用reset接口后触发该状态机上报
-          console.info('AVPlayer state idle called.');
+          Logger.info('avPlayer', 'AVPlayer state idle called.');
           this.mPlayerStatus = PlayerStatus.IDLE;
           break;
         case 'initialized': // avplayer 设置播放源后触发该状态上报
@@ -443,6 +877,108 @@ struct Player {
           break;
       }
     })
+  }
+
+  // 取消注册avplayer回调函数
+  unregisterAVPlayerCallback(avPlayer: media.AVPlayer) {
+    avPlayer.off('startRenderFrame');
+    avPlayer.off('seekDone');
+    avPlayer.off('error');
+    avPlayer.off('stateChange');
+    avPlayer.off('timeUpdate');
+    avPlayer.off('videoSizeChange');
+    avPlayer.off('durationUpdate');
+  }
+
+  // 展示控制面板或者刷新控制面板
+  showAndRefreshControlPanel() {
+    this.controlPanelShowCountDownTime = 8
+    Logger.info("showAndRefreshControlPanel")
+    clearTimeout(this.controlPanelShowEventId)
+    if (this.showControlPanel) {
+      this.showControlPanel = false
+    } else {
+      this.showControlPanel = true
+      this.controlPanelShowEventId = setInterval(() => {
+        this.controlPanelShowCountDownTime -= 1
+        if (this.controlPanelShowCountDownTime <= 0) {
+          this.controlPanelShowCountDownTime = 0
+          this.showControlPanel = false
+          clearInterval(this.controlPanelShowEventId)
+          this.controlPanelShowEventId = undefined
+        }
+      }, 1000)
+    }
+  }
+
+  // 开始播放时，报告给服务器
+  async doReportPlay(playbackPositionTicks: number) {
+    if (this.playbackInfo?.MediaSources[0]) {
+      const firstMediaSource: MediaSource = this.playbackInfo?.MediaSources[0]
+      const response: ResponseResult = await MediaRequest.reportPlaybackStart({
+        ItemId: this.itemId,
+        PlaySessionId: this.playbackInfo?.PlaySessionId,
+        MediaSourceId: firstMediaSource.Id,
+        PositionTicks: playbackPositionTicks || 0,
+      })
+      if (response.errorCode !== 0) {
+        Logger.warn("报告播放失败")
+        return
+      }
+    }
+  }
+
+  // 播放中，更新播放进度
+  async doReportProgress() {
+    if (this.playbackInfo?.MediaSources[0]) {
+      const firstMediaSource: MediaSource = this.playbackInfo?.MediaSources[0]
+      const response: ResponseResult = await MediaRequest.reportProgress({
+        ItemId: this.itemId,
+        PlaySessionId: this.playbackInfo?.PlaySessionId,
+        MediaSourceId: firstMediaSource.Id,
+        PositionTicks: StringUtil.ms2Ticks(this.currentTime),
+        IsPaused: this.mPlayerStatus === PlayerStatus.PAUSED,
+        VolumeLevel: 100,
+        CanSeek: true
+      })
+      if (response.errorCode !== 0) {
+        Logger.warn("报告播放进度失败")
+        return
+      }
+    }
+  }
+
+  // 报告播放结束
+  async doReportStop() {
+    if (this.playbackInfo?.MediaSources[0]) {
+      const firstMediaSource: MediaSource = this.playbackInfo?.MediaSources[0]
+      const response: ResponseResult = await MediaRequest.reportPlaybackStopped({
+        ItemId: this.itemId,
+        PlaySessionId: this.playbackInfo?.PlaySessionId,
+        MediaSourceId: firstMediaSource.Id,
+        PositionTicks: StringUtil.ms2Ticks(this.currentTime),
+      })
+      if (response.errorCode !== 0) {
+        Logger.warn("报告播放结束失败")
+        return
+      }
+    }
+  }
+
+  // 开始定时轮训上报播放进度
+  startReportProgress() {
+    let that = this;
+    clearInterval(this.reportProgressListener)
+    this.reportProgressListener = setInterval(() => {
+      if (that.mPlayerStatus === PlayerStatus.PLAYING) {
+        that.doReportProgress();
+      }
+    }, 8 * 1000);
+  }
+
+  // 停止定时轮训上报播放进度
+  stopReportProgress() {
+    clearInterval(this.reportProgressListener)
   }
 }
 

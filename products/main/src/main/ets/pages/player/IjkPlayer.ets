@@ -387,8 +387,8 @@ export struct IjkPlayer {
   changeSpeed() {
     mIjkMediaPlayer.setSpeed(this.speed)
     // 把当前使用的播放速度存入Preference
-    this.preferencesManager?.put("playSpeed", this.speed)
-    this.preferencesManager?.flush()
+    // this.preferencesManager?.put("playSpeed", this.speed)
+    // this.preferencesManager?.flush()
   }
 
   // 展示控制面板或者刷新控制面板
@@ -672,9 +672,9 @@ export struct IjkPlayer {
     mIjkMediaPlayer.setMessageListener();
 
     this.showLoadingWithSpeed()
-    mIjkMediaPlayer.prepareAsync();
+    mIjkMediaPlayer.prepareAsync()
 
-    mIjkMediaPlayer.start();
+    mIjkMediaPlayer.start()
   }
 
   pause() {
@@ -1024,11 +1024,11 @@ export struct IjkPlayer {
     .onWillAppear(() => {
       this.initWindowEvent()
       this.preferencesManager = new PreferencesManager(getContext())
-    })
-    .onAppear(() => {
       if (this.preferencesManager?.has("playSpeed")) {
         this.speed = this.preferencesManager?.get("playSpeed", "1f") as string
       }
+    })
+    .onAppear(() => {
       this.source = this.param.source || ''
       if (this.source !== 'onlyPlay') {
         this.init()

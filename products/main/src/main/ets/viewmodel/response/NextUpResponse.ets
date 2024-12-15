@@ -38,6 +38,7 @@ export interface ImageTags {
 
 export interface UserData {
   PlaybackPositionTicks: number;
+  PlayedPercentage:      number;
   PlayCount:             number;
   IsFavorite:            boolean;
   Played:                boolean;

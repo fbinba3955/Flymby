@@ -10,7 +10,7 @@ import { EpisodesItem } from "../response/EpisodesResponse"
 export class PlayerParam {
   // 播放类型
   // list:列表播放 items必要
-  // single:单个播放 itemId必要
+  // single:单个播放 mediaUrl必要
   videoType?: string = ""
   itemId?: string
   itemName?: string
@@ -19,6 +19,7 @@ export class PlayerParam {
   currentIndex?: number
   mediaUrl?: string
   source?: string
+  playPercent?: number
 
   constructor() {
   }
