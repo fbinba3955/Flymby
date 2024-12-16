@@ -56,12 +56,11 @@ struct Player {
         Column() {
           Row() {
             Row() {
-              Image($r('app.media.ic_player_fast_rewind'))
-                .controlLeftImageStyle()
-                .onClick(() => this.backForward())
               if (this.mCanLast) {
-                Image($r('app.media.ic_player_last'))
-                  .controlLeftImageStyle()
+                SymbolGlyph($r('sys.symbol.backward_end_fill'))
+                  .fontSize(24)
+                  .fontColor([$r('app.color.text_light')])
+                  .margin({ right: 30 })
                   .clickEffect({
                     scale: 0.5,
                     level: ClickEffectLevel.LIGHT
@@ -70,18 +69,11 @@ struct Player {
                     this.lastEpisode()
                   })
               }
-              if (this.mPlayerStatus === PlayerStatus.PLAYING) {
-                Image($r('app.media.ic_player_pause'))
-                  .controlLeftImageStyle()
-                  .onClick(() => this.pause())
-              } else {
-                Image($r('app.media.ic_player_play'))
-                  .controlLeftImageStyle()
-                  .onClick(() => this.play())
-              }
               if (this.mCanNext) {
-                Image($r('app.media.ic_player_next'))
-                  .controlLeftImageStyle()
+                SymbolGlyph($r('sys.symbol.forward_end_fill'))
+                  .fontColor([$r('app.color.text_light')])
+                  .fontSize(24)
+                  .margin({ right: 30 })
                   .clickEffect({
                     scale: 0.5,
                     level: ClickEffectLevel.LIGHT
@@ -90,24 +82,23 @@ struct Player {
                     this.nextEpisode()
                   })
               }
-              Image($r('app.media.ic_player_fast_forward'))
-                .controlLeftImageStyle()
-                .onClick(() => this.fastForward())
             }
 
             Row() {
-              SymbolGlyph($r('sys.symbol.textformat_size_square'))
-                .fontSize(15)
-                .margin({ right: 30 })
-                .fontColor([$r('app.color.text_light')])
-                .clickEffect({
-                  scale: 0.5,
-                  level: ClickEffectLevel.LIGHT
-                })
-                .bindMenu(this.mSubTitleMenuList)
+              if (this.mSubTitleList && this.mSubTitleList.length > 0) {
+                SymbolGlyph($r('sys.symbol.textformat_size_square'))
+                  .fontSize(24)
+                  .margin({ right: 30 })
+                  .fontColor([$r('app.color.text_light')])
+                  .clickEffect({
+                    scale: 0.5,
+                    level: ClickEffectLevel.LIGHT
+                  })
+                  .bindMenu(this.SubTitleMenuBuilder())
+              }
 
               Text(this.speed.replace("f", "x"))
-                .fontSize(15)
+                .fontSize(22)
                 .margin({ right: 30 })
                 .clickEffect({
                   scale: 0.5,
@@ -140,9 +131,14 @@ struct Player {
                     }
                   }
                 ])
-              Image($r('app.media.ic_screen_switch'))
-                .controlRightImageStyle()
+              SymbolGlyph($r('sys.symbol.rotate_left'))
+                .fontSize(24)
+                .fontColor([$r('app.color.text_light')])
                 .margin({ right: 0 })
+                .clickEffect({
+                  scale: 0.5,
+                  level: ClickEffectLevel.LIGHT
+                })
                 .onClick(() => {
                   this.changeScreenMode()
                 })
@@ -181,7 +177,7 @@ struct Player {
                   this.centerTextShow = false
                 } else if (mode === SliderChangeMode.Begin || mode === SliderChangeMode.Moving) {
                   this.centerTextShow = true
-                  this.centerText = StringUtil.number2time(value)
+                  this.centerText = StringUtil.number2time(value) + "/" + StringUtil.number2time(this.totalTime)
                   this.controlPanelShowCountDownTime = 8
                 }
               })
@@ -204,6 +200,56 @@ struct Player {
       .height("100vp")
       .width("100%")
       .margin({ bottom: "50vp" })
+
+      // 中间控制
+      Row() {
+        SymbolGlyph($r('sys.symbol.gobackward_15'))
+          .fontSize(50)
+          .fontColor([$r('app.color.text_light')])
+          .clickEffect({
+            scale: 0.5,
+            level: ClickEffectLevel.LIGHT
+          })
+          .onClick(() => {
+            this.backForward()
+          })
+        SymbolGlyph(this.mPlayerStatus === PlayerStatus.PLAYING ? $r('sys.symbol.pause') : $r('sys.symbol.play'))
+          .fontSize(50)
+          .fontColor([$r('app.color.text_light')])
+          .clickEffect({
+            scale: 0.5,
+            level: ClickEffectLevel.LIGHT
+          })
+          .onClick(() => {
+            if (this.mPlayerStatus === PlayerStatus.PLAYING) {
+              this.pause()
+            } else {
+              this.play()
+            }
+          })
+          .margin({ right: 100, left: 100 })
+        SymbolGlyph($r('sys.symbol.goforward_30'))
+          .fontSize(50)
+          .fontColor([$r('app.color.text_light')])
+          .clickEffect({
+            scale: 0.5,
+            level: ClickEffectLevel.LIGHT
+          })
+          .onClick(() => {
+            this.fastForward()
+          })
+      }
+      .alignRules({
+        'top': { 'anchor': '__container__', 'align': VerticalAlign.Top },
+        'left': { 'anchor': '__container__', 'align': HorizontalAlign.Start },
+        'right': { 'anchor': '__container__', 'align': HorizontalAlign.End },
+        'bottom': { 'anchor': '__container__', 'align': VerticalAlign.Bottom },
+        bias: { vertical: 0.5 }
+      })
+      .alignItems(VerticalAlign.Center)
+      .justifyContent(FlexAlign.Center)
+      .height(100)
+      .width("70%")
 
       // 返回按钮
       Row() {
@@ -271,7 +317,7 @@ struct Player {
       if (this.centerTextShow) {
         Column() {
           Text(this.centerText)
-            .fontSize(24)
+            .fontSize(36)
             .fontColor($r('app.color.text_light'))
         }
         .height('auto')
@@ -288,9 +334,11 @@ struct Player {
         .backgroundColor($r('app.color.background_dark'))
         .opacity(0.6)
         .alignRules({
-          'top': { 'anchor': '__container__', 'align': VerticalAlign.Center },
-          'left': { 'anchor': '__container__', 'align': HorizontalAlign.Center },
+          'top': { 'anchor': '__container__', 'align': VerticalAlign.Top },
+          'left': { 'anchor': '__container__', 'align': HorizontalAlign.Start },
+          'right': { 'anchor': '__container__', 'align': HorizontalAlign.End },
         })
+        .margin({ top: 180 })
       }
       if (this.mCurrentOneSubTitle) {
         Column() {
@@ -320,6 +368,34 @@ struct Player {
       }
     }
     .width("100%").height("100%")
+  }
+
+  // 构建字幕选择菜单
+  @Builder
+  SubTitleMenuBuilder() {
+    Flex({ direction: FlexDirection.Column, justifyContent: FlexAlign.Center, alignItems: ItemAlign.Center }) {
+      ForEach(this.mSubTitleList, (ele: MediaStream, index) => {
+        Column() {
+          Row() {
+            Text(ele.DisplayTitle)
+              .fontSize(12)
+              .fontWeight(ele.Index === this.mCurrentSubTitleIndex ? FontWeight.Bold : undefined)
+              .fontColor(ele.Index === this.mCurrentSubTitleIndex ? $r('app.color.main') : $r('app.color.text_main'))
+          }
+          .width('100%')
+          .height(30)
+          .justifyContent(FlexAlign.Center)
+          .align(Alignment.Center)
+          .onClick(() => {
+            this.mCurrentSubTitleIndex = ele.Index
+          })
+
+          if (this.mSubTitleList && index != this.mSubTitleList.length - 1) {
+            Divider().height(10).width('80%').color('#ccc')
+          }
+        }.padding(5).height(40)
+      })
+    }.width(300)
   }
 
   build() {
@@ -389,6 +465,7 @@ struct Player {
   private surfaceID: string = ''
   @State @Watch('watchPlayStatusChange') mPlayerStatus: PlayerStatus = PlayerStatus.IDLE
   private mSeekRecordTime: number = -1 // seek之前记录的当前的播放进度
+  private mAutoSubTitle: number = 0 // 自动开启中文字幕
   // 播放内容相关
   @State mediaUrl: string | undefined = undefined
   @State videoType: string = 'Series'
@@ -398,7 +475,7 @@ struct Player {
   @State seasonId: string | undefined = undefined
   @State mEpisodeList: EpisodesItem[] | undefined = undefined // 待播放剧集列表
   @State mCurrentEpisodeInfo: Item | EpisodesItem | undefined = undefined // 当前集的信息
-  @State @Watch('watchSubTitleListChange') mSubTitleList: MediaStream[] | undefined = undefined // 字幕列表
+  @State @Watch('watchSubTitleListChange') mSubTitleList: MediaStream[] | undefined = undefined // 字幕列表，原始信息
   @State mSubTitleMenuList: MenuElement[] | undefined = undefined // 字幕列表
   @State mSubTitleContent: string | undefined = undefined // 当前字幕内容
   @State mSubTitleContentList: SubTitleData[] | undefined = undefined // 字幕列表
@@ -444,6 +521,10 @@ struct Player {
 
   onWillAppear() {
     this.preferencesManager = new PreferencesManager(getContext())
+    // 自动加载字幕初始化
+    if (this.preferencesManager?.has("autoSubTitle")) {
+      this.mAutoSubTitle = this.preferencesManager?.get("autoSubTitle", 0) as number
+    }
     this.initWindowEvent()
     this.init()
   }
@@ -594,17 +675,17 @@ struct Player {
 
   // 字幕列表变化
   watchSubTitleListChange() {
-    this.setSubTitleMenuList()
-    // 找到其中的中文字幕
-    const subTitleItem =
-      this.mSubTitleList?.find(ele => ele.DisplayTitle?.toLowerCase().indexOf('chinese') >= 0)
-    // 默认选择中文字幕
-    this.mCurrentSubTitleIndex = subTitleItem?.Index || -1
+    if (this.mAutoSubTitle) {
+      // 找到其中的中文字幕
+      const subTitleItem =
+        this.mSubTitleList?.find(ele => ele.DisplayTitle?.toLowerCase().indexOf('chinese') >= 0)
+      // 默认选择中文字幕
+      this.mCurrentSubTitleIndex = subTitleItem?.Index || -1
+    }
   }
 
   // 当前字幕变化
   watchCurrentSubTitleChange() {
-    this.setSubTitleMenuList()
     if (this.mPlayerStatus === PlayerStatus.PLAYING || this.mPlayerStatus === PlayerStatus.PAUSED ||
       this.mPlayerStatus === PlayerStatus.INITIALIZED) {
       this.loadSubTitle()
@@ -628,21 +709,8 @@ struct Player {
     }
   }
 
-  // 设置字幕菜单内容
-  setSubTitleMenuList() {
-    this.mSubTitleMenuList = this.mSubTitleList?.map((ele, i) => {
-      return {
-        icon: ele.Index === this.mCurrentSubTitleIndex ? $r('app.media.ic_vip') : undefined,
-        value: ele.DisplayTitle,
-        action: () => {
-          this.mCurrentSubTitleIndex = ele.Index
-        }
-      } as MenuElement
-    }) as MenuElement[]
-  }
-
   // 加载视频
-  loadVideo() {
+  async loadVideo() {
     this.mCurrentEpisodeInfo = this.mEpisodeList?.find(ele => ele.IndexNumber === this.mCurrentIndex) as EpisodesItem
     this.itemId = this.mCurrentEpisodeInfo?.Id
     this.itemName =
@@ -650,7 +718,10 @@ struct Player {
     this.subName = this.mCurrentEpisodeInfo?.Name
     UiUtils.toast('开始播放:' + this.itemName + " - " + this.subName)
     if (this.mCurrentEpisodeInfo) {
-      this.getPlaybackInfo()
+      const _playInfo = await this.getPlaybackInfo()
+      // 设置当前的字幕列表
+      this.mSubTitleList = _playInfo?.MediaSources?.[0].MediaStreams?.filter(ele => ele.Type === 'Subtitle')
+      this.loadSubTitle()
     }
     // 刷新上一集按钮状态
     this.changeLastButtonStatue()
@@ -713,7 +784,6 @@ struct Player {
       return
     }
     this.playbackInfo = response.data as PlaybackResponse
-    this.mSubTitleList = this.playbackInfo?.MediaSources?.[0].MediaStreams?.filter(ele => ele.Type === 'Subtitle')
     if (this.playbackInfo?.MediaSources?.length > 0) {
       const firstMediaSource: MediaSource = this.playbackInfo.MediaSources[0]
       const playUrlParam: PlayUrlParams = {
@@ -729,8 +799,8 @@ struct Player {
       this.play(true)
     } else {
       UiUtils.toast("无可播放资源")
-      return
     }
+    return this.playbackInfo
   }
 
   // 上一个按钮状态切换
