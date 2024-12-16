@@ -17,12 +17,8 @@ import { PlayUrlParams } from "../../viewmodel/media/PlayUrlParams";
 import { common } from "@kit.AbilityKit";
 import { Common } from '../../api/Common';
 import { PreferencesManager } from "../../utils/PreferencesManager";
-import { EpisodesRequest } from "../../viewmodel/request/EpisodesRequest";
-import { EpisodeDetailResponse, MediaStream } from "../../viewmodel/response/EpisodeDetailResponse";
+import { MediaStream } from "../../viewmodel/response/EpisodeDetailResponse";
 import { SubTitleData } from "../../viewmodel/media/SubTitleData";
-
-let updateProgressTimer: number = 0;
-let PROGRESS_MAX_VALUE: number = 100;
 
 // 播放器状态
 enum PlayerStatus {
@@ -45,7 +41,6 @@ export function PlayerBuilder(name: string, playerParam: PlayerParam) {
 
 @Component
 struct Player {
-
   //控制条层
   @Builder
   controlPanelView() {
@@ -299,7 +294,7 @@ struct Player {
       }
       if (this.mCurrentOneSubTitle) {
         Column() {
-          Text(this.mCurrentOneSubTitle)
+          Text(this.mCurrentOneSubTitle.text)
             .fontSize(18)
             .fontColor($r('app.color.text_light'))
         }
@@ -311,16 +306,16 @@ struct Player {
           top: 5,
           bottom: 5
         })
-        .margin({bottom: 100})
+        .margin({ bottom: 100 })
         .alignItems(HorizontalAlign.Center)
         .justifyContent(FlexAlign.Center)
         .borderRadius(10)
         .backgroundColor($r('app.color.background_dark'))
         .opacity(0.6)
         .alignRules({
-          bottom : {anchor : "__container__", align : VerticalAlign.Bottom},
-          left: {anchor: "__container__", align: HorizontalAlign.Start},
-          right : {anchor : "__container__", align: HorizontalAlign.End},
+          bottom: { anchor: "__container__", align: VerticalAlign.Bottom },
+          left: { anchor: "__container__", align: HorizontalAlign.Start },
+          right: { anchor: "__container__", align: HorizontalAlign.End },
         })
       }
     }
@@ -408,19 +403,19 @@ struct Player {
   @State mSubTitleContent: string | undefined = undefined // 当前字幕内容
   @State mSubTitleContentList: SubTitleData[] | undefined = undefined // 字幕列表
   @State @Watch('watchCurrentSubTitleChange') mCurrentSubTitleIndex: number = -1 // 当前字幕索引,默认-1不使用字幕。
+  private mWatchSubTitleTimer: number = 0
   @State @Watch('watchCurrentIndexChange') mCurrentIndex: number = 0
   @State playbackInfo: PlaybackResponse | undefined = undefined // 播放信息
   // 页面相关
   @State screenMode: window.Orientation = window.Orientation.USER_ROTATION_LANDSCAPE // 横竖屏,默认横屏
   @State centerText: string = '--';
   @State centerTextShow: boolean = false // 中间提示文本是否显示
-  @State mCurrentOneSubTitle: string | undefined = undefined // 当前显示的单条字幕内容, 有内容就显示字幕
+  @State mCurrentOneSubTitle: SubTitleData | undefined = undefined // 当前显示的单条字幕内容, 有内容就显示字幕
   @State controlPanelShowCountDownTime: number = 0 // 控制面板展示倒计时
   controlPanelShowEventId: number | undefined = undefined
   @State currentNetDxSpeed: string = '0KB/s'; // 网速
   @State aspRatio: number = 0.5;
   @State currentTime: number = 0;
-  private currentTimeDiv100: number = 0;
   @State totalTime: number = 0;
   @State mLoadingText: string | undefined = '加载中…'
   // 前一次的流量
@@ -466,10 +461,12 @@ struct Player {
     this.setOrientation(this.screenMode);
     this.isWatchSpeed = true
     this.startWatchSpeed()
+    this.startWatchSubTitle()
   }
 
   onHidden() {
     this.isWatchSpeed = false
+    this.stopWatchSubTitle()
   }
 
   async init() {
@@ -538,6 +535,36 @@ struct Player {
     this.windowHeight = whData.height
   }
 
+  // 开始监听字幕变化
+  startWatchSubTitle() {
+    // 创建一个10ms计时器，用来监控字幕变化
+    this.mWatchSubTitleTimer = setInterval(() => {
+      if ((this.mPlayerStatus === PlayerStatus.PLAYING || this.mPlayerStatus === PlayerStatus.PAUSED) &&
+      this.mSubTitleContentList && this.mSubTitleContentList?.length > 0) {
+        const _item = this.mSubTitleContentList.find((ele, i) => {
+          return (ele?.startTime || 9999999999) <= this.currentTime && (ele.endTime || -1) >= this.currentTime
+        })
+        if (!_item || (this.mCurrentOneSubTitle as SubTitleData)?.id === _item?.id) {
+          return
+        }
+        this.mCurrentOneSubTitle = _item
+        Logger.info("mCurrentOneSubTitle 展示字幕", JSON.stringify(this.mCurrentOneSubTitle))
+        if (this.mCurrentOneSubTitle && this.mCurrentOneSubTitle.startTime && this.mCurrentOneSubTitle.endTime) {
+          const duration = this.mCurrentOneSubTitle?.endTime - this.mCurrentOneSubTitle?.startTime
+          const _speed = this.speed.replace('f', '')
+          setTimeout(() => {
+            this.mCurrentOneSubTitle = undefined
+            Logger.info("mCurrentOneSubTitle 隐藏字幕", JSON.stringify(this.mCurrentOneSubTitle))
+          }, duration / Number(_speed))
+        }
+      }
+    }, 5)
+  }
+
+  stopWatchSubTitle() {
+    clearInterval(this.mWatchSubTitleTimer)
+  }
+
   // 设置播放速度
   watchSpeedChange() {
     switch (this.speed) {
@@ -591,8 +618,13 @@ struct Player {
         MediaRequest.getSubTitleUrl(this.itemId, this.playbackInfo?.MediaSources?.[0].Id, this.mCurrentSubTitleIndex,
           'srt')
       Logger.info("loadSubTitle", subTitleUrl)
-      this.avPlayer?.addSubtitleFromUrl(encodeURIComponent(subTitleUrl))
-      this.mLoadingText = undefined
+      const response: ResponseResult = await MediaRequest.getSubTitleContent(subTitleUrl)
+      if (response.errorCode !== 0) {
+        UiUtils.toast("获取字幕内容失败")
+        throw Error('获取字幕内容失败')
+      }
+      this.mSubTitleContent = response.data as string
+      this.mSubTitleContentList = StringUtil.parseSrt(this.mSubTitleContent)
     }
   }
 
@@ -852,38 +884,6 @@ struct Player {
     // 监控影片播放时间,时间间隔是100ms
     avPlayer.on('timeUpdate', (time: number) => {
       this.currentTime = time
-      // if (this.currentTimeDiv100 === 0 ) {
-      //   this.currentTimeDiv100 = Math.floor(time / 10)
-      //   return
-      // }
-      // if (this.currentTimeDiv100 !== Math.floor(time / 10)) {
-      //   this.currentTimeDiv100 = Math.floor(time / 10)
-      //   // 找字幕
-      //   if (this.mSubTitleContentList && this.mSubTitleContentList.length > 0) {
-      //     const needShowSubTitle = this.mSubTitleContentList.find(ele => {
-      //       if (ele.startTime) {
-      //         return Math.floor(time / 10) === Math.floor(ele.startTime / 10)
-      //       } else {
-      //         return false
-      //       }
-      //     })
-      //     if (needShowSubTitle && needShowSubTitle.id !== this.mCurrentOneSubTitle?.id) {
-      //       this.mCurrentOneSubTitle = needShowSubTitle
-      //       Logger.info("needShowSubTitle", "currentTime:" + this.currentTime + " ---- " + JSON.stringify(needShowSubTitle))
-      //       // 设置隐藏字幕
-      //       if (needShowSubTitle?.startTime && needShowSubTitle?.endTime) {
-      //         // 考虑倍速，设置字幕消失时间
-      //         const duration = needShowSubTitle?.endTime - needShowSubTitle?.startTime
-      //         const _speed = this.speed.replace('f', '')
-      //         setTimeout(() => {
-      //           this.mCurrentOneSubTitle = undefined
-      //         }, duration / Number(_speed))
-      //       }
-      //     }
-      //   }
-      // } else {
-      //   return
-      // }
     })
     // 时长返回监听
     avPlayer.on('durationUpdate', (duration: number) => {
@@ -897,22 +897,6 @@ struct Player {
       this.videoWidth = width
       this.videoHeight = height
       this.autoFixVideoSize()
-    })
-    // 字幕监听
-    avPlayer.on('subtitleUpdate', async (info: media.SubtitleInfo) => {
-      if (info) {
-        let text = (!info.text) ? '' : info.text
-        let startTime = (!info.startTime) ? 0 : info.startTime
-        let duration = (!info.duration) ? 0 : info.duration
-        this.mCurrentOneSubTitle = info.text
-        const _speed = this.speed.replace('f', '')
-        setTimeout(() => {
-          this.mCurrentOneSubTitle = undefined
-        }, duration / Number(_speed))
-        console.info('subtitleUpdate info: text=' + text + ' startTime=' + startTime + ' duration=' + duration)
-      } else {
-        console.info('subtitleUpdate info is null')
-      }
     })
     // error回调监听函数,当avPlayer在操作过程中出现错误时调用reset接口触发重置流程
     avPlayer.on('error', (err: BusinessError) => {
@@ -977,7 +961,6 @@ struct Player {
     avPlayer.off('timeUpdate');
     avPlayer.off('videoSizeChange');
     avPlayer.off('durationUpdate');
-    avPlayer.off('subtitleUpdate');
   }
 
   // 展示控制面板或者刷新控制面板
@@ -1077,7 +1060,6 @@ export default Player
 @Extend(Image)
 function controlLeftImageStyle() {
   .height("12vp")
-  // .width("12vp")
   .objectFit(ImageFit.Cover)
   .margin({ right: "20vp" })
   .clickEffect({
