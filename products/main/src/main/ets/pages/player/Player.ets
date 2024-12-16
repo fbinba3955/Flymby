@@ -19,6 +19,8 @@ import { Common } from '../../api/Common';
 import { PreferencesManager } from "../../utils/PreferencesManager";
 import { MediaStream } from "../../viewmodel/response/EpisodeDetailResponse";
 import { SubTitleData } from "../../viewmodel/media/SubTitleData";
+import { ControlPanelView } from "./component/ControlPanelView";
+import { InfoShowView } from "./component/InfoShowView";
 
 // 播放器状态
 enum PlayerStatus {
@@ -41,334 +43,6 @@ export function PlayerBuilder(name: string, playerParam: PlayerParam) {
 
 @Component
 struct Player {
-  //控制条层
-  @Builder
-  controlPanelView() {
-    RelativeContainer() {
-      // 底部控制条
-      Stack() {
-        Column()
-          .width("90%")
-          .height("100%")
-          .backgroundColor($r('app.color.background_dark'))
-          .opacity(0.6)
-          .borderRadius("10vp")
-        Column() {
-          Row() {
-            Row() {
-              if (this.mCanLast) {
-                SymbolGlyph($r('sys.symbol.backward_end_fill'))
-                  .fontSize(24)
-                  .fontColor([$r('app.color.text_light')])
-                  .margin({ right: 30 })
-                  .clickEffect({
-                    scale: 0.5,
-                    level: ClickEffectLevel.LIGHT
-                  })
-                  .onClick(() => {
-                    this.lastEpisode()
-                  })
-              }
-              if (this.mCanNext) {
-                SymbolGlyph($r('sys.symbol.forward_end_fill'))
-                  .fontColor([$r('app.color.text_light')])
-                  .fontSize(24)
-                  .margin({ right: 30 })
-                  .clickEffect({
-                    scale: 0.5,
-                    level: ClickEffectLevel.LIGHT
-                  })
-                  .onClick(() => {
-                    this.nextEpisode()
-                  })
-              }
-            }
-
-            Row() {
-              if (this.mSubTitleList && this.mSubTitleList.length > 0) {
-                SymbolGlyph($r('sys.symbol.textformat_size_square'))
-                  .fontSize(24)
-                  .margin({ right: 30 })
-                  .fontColor([$r('app.color.text_light')])
-                  .clickEffect({
-                    scale: 0.5,
-                    level: ClickEffectLevel.LIGHT
-                  })
-                  .bindMenu(this.SubTitleMenuBuilder())
-              }
-
-              Text(this.speed.replace("f", "x"))
-                .fontSize(22)
-                .margin({ right: 30 })
-                .clickEffect({
-                  scale: 0.5,
-                  level: ClickEffectLevel.LIGHT
-                })
-                .fontColor($r('app.color.text_light'))
-                .bindMenu([
-                  {
-                    value: '1x',
-                    action: () => {
-                      this.speed = '1f'
-                    }
-                  },
-                  {
-                    value: '1.25x',
-                    action: () => {
-                      this.speed = '1.25f'
-                    }
-                  },
-                  {
-                    value: '1.5x',
-                    action: () => {
-                      this.speed = '1.5f'
-                    }
-                  },
-                  {
-                    value: '2x',
-                    action: () => {
-                      this.speed = '2f'
-                    }
-                  }
-                ])
-              SymbolGlyph($r('sys.symbol.rotate_left'))
-                .fontSize(24)
-                .fontColor([$r('app.color.text_light')])
-                .margin({ right: 0 })
-                .clickEffect({
-                  scale: 0.5,
-                  level: ClickEffectLevel.LIGHT
-                })
-                .onClick(() => {
-                  this.changeScreenMode()
-                })
-            }
-            .alignItems(VerticalAlign.Center)
-            .justifyContent(FlexAlign.End)
-            .layoutWeight(1)
-          }
-          .width("100%")
-          .padding({ left: "10vp", right: "10vp" })
-          .alignItems(VerticalAlign.Center)
-          .margin({ bottom: 5 })
-
-          Row() {
-            Text(StringUtil.number2time(this.currentTime))
-              .fontSize("10vp")
-              .fontColor($r("app.color.text_light"))
-            Slider({
-              value: this.currentTime,
-              min: 0,
-              max: this.totalTime,
-              style: SliderStyle.OutSet
-            })
-              .blockColor('#191970')
-              .trackColor('#ADD8E6')
-              .selectedColor('#4169E1')
-              .stepColor($r('app.color.main'))
-              .stepSize(1)
-              .showTips(false)
-              .layoutWeight(1)
-              .onChange((value: number, mode: SliderChangeMode) => {
-                if (mode === SliderChangeMode.End || mode === SliderChangeMode.Click) { // 滑动结束与点击
-                  this.mSeekRecordTime = value
-                  this.loadingController.open()
-                  this.avPlayer?.seek(value, media.SeekMode.SEEK_NEXT_SYNC)
-                  this.centerTextShow = false
-                } else if (mode === SliderChangeMode.Begin || mode === SliderChangeMode.Moving) {
-                  this.centerTextShow = true
-                  this.centerText = StringUtil.number2time(value) + "/" + StringUtil.number2time(this.totalTime)
-                  this.controlPanelShowCountDownTime = 8
-                }
-              })
-            Text(StringUtil.number2time(this.totalTime))
-              .fontSize("10vp")
-              .fontColor($r("app.color.text_light"))
-          }
-          .alignItems(VerticalAlign.Center)
-          .justifyContent(FlexAlign.Center)
-        }
-        .alignItems(HorizontalAlign.Center)
-        .justifyContent(FlexAlign.Center)
-        .padding({ left: "20vp", right: "20vp" })
-        .width("90%")
-        .height("100%")
-      }
-      .alignRules({
-        'bottom': { 'anchor': '__container__', 'align': VerticalAlign.Bottom },
-      })
-      .height("100vp")
-      .width("100%")
-      .margin({ bottom: "50vp" })
-
-      // 中间控制
-      Row() {
-        SymbolGlyph($r('sys.symbol.gobackward_15'))
-          .fontSize(50)
-          .fontColor([$r('app.color.text_light')])
-          .clickEffect({
-            scale: 0.5,
-            level: ClickEffectLevel.LIGHT
-          })
-          .onClick(() => {
-            this.backForward()
-          })
-        SymbolGlyph(this.mPlayerStatus === PlayerStatus.PLAYING ? $r('sys.symbol.pause') : $r('sys.symbol.play'))
-          .fontSize(50)
-          .fontColor([$r('app.color.text_light')])
-          .clickEffect({
-            scale: 0.5,
-            level: ClickEffectLevel.LIGHT
-          })
-          .onClick(() => {
-            if (this.mPlayerStatus === PlayerStatus.PLAYING) {
-              this.pause()
-            } else {
-              this.play()
-            }
-          })
-          .margin({ right: 100, left: 100 })
-        SymbolGlyph($r('sys.symbol.goforward_30'))
-          .fontSize(50)
-          .fontColor([$r('app.color.text_light')])
-          .clickEffect({
-            scale: 0.5,
-            level: ClickEffectLevel.LIGHT
-          })
-          .onClick(() => {
-            this.fastForward()
-          })
-      }
-      .alignRules({
-        'top': { 'anchor': '__container__', 'align': VerticalAlign.Top },
-        'left': { 'anchor': '__container__', 'align': HorizontalAlign.Start },
-        'right': { 'anchor': '__container__', 'align': HorizontalAlign.End },
-        'bottom': { 'anchor': '__container__', 'align': VerticalAlign.Bottom },
-        bias: { vertical: 0.5 }
-      })
-      .alignItems(VerticalAlign.Center)
-      .justifyContent(FlexAlign.Center)
-      .height(100)
-      .width("70%")
-
-      // 返回按钮
-      Row() {
-        SymbolGlyph($r('sys.symbol.arrow_left'))
-          .fontSize(20)
-          .fontColor([$r('app.color.text_light')])
-          .width(20)
-          .height(20)
-          .clickEffect({
-            scale: 0.5,
-            level: ClickEffectLevel.LIGHT
-          })
-          .onClick(() => {
-            this.navPathStack?.pop()
-          })
-        Column() {
-          Text(this.itemName)
-            .width("70%")
-            .fontSize(13)
-            .fontColor($r('app.color.text_light'))
-            .margin({ left: 10 })
-          if (this.subName) {
-            Text(this.subName)
-              .width("70%")
-              .fontSize(11)
-              .fontColor($r('app.color.text_tip'))
-              .margin({ left: 10, top: 3 })
-          }
-        }
-      }
-      .alignRules({
-        'top': { 'anchor': '__container__', 'align': VerticalAlign.Top },
-        'left': { 'anchor': '__container__', 'align': HorizontalAlign.Start },
-      })
-      .padding({ left: 30, top: 40 })
-
-      // 实时网速
-      Row() {
-        SymbolGlyph($r('sys.symbol.network_acceleration'))
-          .fontSize(10)
-          .fontColor([$r('app.color.text_light')])
-        Text(this.currentNetDxSpeed)
-          .fontSize("10vp")
-          .fontColor($r("app.color.text_light"))
-          .margin({ left: 3 })
-      }
-      .alignItems(VerticalAlign.Center)
-      .justifyContent(FlexAlign.Center)
-      .padding({ right: 30, top: 40 })
-      .alignRules({
-        'top': { 'anchor': '__container__', 'align': VerticalAlign.Top },
-        'right': { 'anchor': '__container__', 'align': HorizontalAlign.End },
-      })
-    }.width("100%").height("100%")
-    .onClick(() => {
-      this.showAndRefreshControlPanel()
-    })
-  }
-
-  // 信息显示层
-  @Builder
-  InfoShowView() {
-    RelativeContainer() {
-      // 屏幕中间的提示
-      if (this.centerTextShow) {
-        Column() {
-          Text(this.centerText)
-            .fontSize(36)
-            .fontColor($r('app.color.text_light'))
-        }
-        .height('auto')
-        .width('auto')
-        .padding({
-          left: 20,
-          right: 20,
-          top: 10,
-          bottom: 10
-        })
-        .alignItems(HorizontalAlign.Center)
-        .justifyContent(FlexAlign.Center)
-        .borderRadius(10)
-        .backgroundColor($r('app.color.background_dark'))
-        .opacity(0.6)
-        .alignRules({
-          'top': { 'anchor': '__container__', 'align': VerticalAlign.Top },
-          'left': { 'anchor': '__container__', 'align': HorizontalAlign.Start },
-          'right': { 'anchor': '__container__', 'align': HorizontalAlign.End },
-        })
-        .margin({ top: 180 })
-      }
-      if (this.mCurrentOneSubTitle) {
-        Column() {
-          Text(this.mCurrentOneSubTitle.text)
-            .fontSize(18)
-            .fontColor($r('app.color.text_light'))
-        }
-        .height('auto')
-        .width('auto')
-        .padding({
-          left: 10,
-          right: 10,
-          top: 5,
-          bottom: 5
-        })
-        .margin({ bottom: 100 })
-        .alignItems(HorizontalAlign.Center)
-        .justifyContent(FlexAlign.Center)
-        .borderRadius(10)
-        .backgroundColor($r('app.color.background_dark'))
-        .opacity(0.6)
-        .alignRules({
-          bottom: { anchor: "__container__", align: VerticalAlign.Bottom },
-          left: { anchor: "__container__", align: HorizontalAlign.Start },
-          right: { anchor: "__container__", align: HorizontalAlign.End },
-        })
-      }
-    }
-    .width("100%").height("100%")
-  }
 
   // 构建字幕选择菜单
   @Builder
@@ -421,19 +95,59 @@ struct Player {
             this.showAndRefreshControlPanel()
           })
         // 信息显示层 整层常驻显示
-        this.InfoShowView()
+        InfoShowView({
+          centerTextShow: this.centerTextShow,
+          centerText: this.centerText,
+          currentOneSubTitle: this.mCurrentOneSubTitle
+        })
         // 盖板，点一下显示控制层
         Stack()
           .width("100%")
           .height("100%")
           .onClick(() => {
-            Logger.info("click player 22");
             this.showAndRefreshControlPanel()
           })
         // 控制条层
         // 控制条 网速 返回按钮
         if (this.showControlPanel) {
-          this.controlPanelView()
+          ControlPanelView({
+            canLast: this.mCanLast,
+            canNext: this.mCanNext,
+            subTitleList: this.mSubTitleList,
+            currentSubTitleIndex: this.mCurrentSubTitleIndex,
+            speed: this.speed,
+            currentTime: this.currentTime,
+            totalTime: this.totalTime,
+            playing: this.mPlayerStatus === PlayerStatus.PLAYING,
+            itemName: this.itemName,
+            subName: this.subName,
+            currentNetDxSpeed: this.currentNetDxSpeed,
+            fastForward: (): void => this.fastForward(),
+            backForward: (): void => this.backForward(),
+            lastEpisode: (): void => this.lastEpisode(),
+            nextEpisode: (): void => this.nextEpisode(),
+            changeScreenMode: (): void => this.changeScreenMode(),
+            onSlideOver: value => {
+              this.mSeekRecordTime = value
+              this.loadingController.open()
+              this.avPlayer?.seek(value, media.SeekMode.SEEK_NEXT_SYNC)
+              this.centerTextShow = false
+            },
+            onSliding: value => {
+              this.centerTextShow = true
+              this.centerText = StringUtil.number2time(value) + "/" + StringUtil.number2time(this.totalTime)
+              this.controlPanelShowCountDownTime = 8
+            },
+            pause: (): void => this.pause(),
+            play: (): Promise<void> => this.play(),
+            showAndRefreshControlPanel: (): void => this.showAndRefreshControlPanel(),
+            onSpeedChange: (speed: string): void => {
+              this.speed = speed
+            },
+            onCurrentSubTitleChange: (index: number): void => {
+              this.mCurrentSubTitleIndex = index
+            }
+          })
         }
       }
       .width("100%")
