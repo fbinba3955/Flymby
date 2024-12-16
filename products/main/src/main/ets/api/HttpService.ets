@@ -25,6 +25,14 @@ export function httpRequestGet(url: string, params?: Record<string, Object>) {
   }
 }
 
+export function httpRequestGetStream(url: string, params?: Record<string, Object>) {
+  if (params) {
+    return httpRequestGetStreamWithHeaders(url, params, Common.createEmbyCommonHeader());
+  } else {
+    return httpRequestGetStreamWithHeaders(url, Object({}), Common.createEmbyCommonHeader());
+  }
+}
+
 export function httpRequestGetWithHeaders(url: string, params: Record<string, Object>,
   headers: Record<string, string>): Promise<ResponseResult> {
   let httpRequest = http.createHttp();
@@ -40,6 +48,23 @@ export function httpRequestGetWithHeaders(url: string, params: Record<string, Ob
     connectTimeout: 10000,
   });
   return doHttpRequest(responseResult)
+}
+
+export function httpRequestGetStreamWithHeaders(url: string, params: Record<string, Object>,
+  headers: Record<string, string>): Promise<ResponseResult> {
+  let httpRequest = http.createHttp();
+  httpRequest.on('headersReceive', (header) => {
+
+  });
+  let paramData: Object = params
+  let responseResult = httpRequest.request(url, {
+    method: http.RequestMethod.GET,
+    extraData: paramData,
+    header: headers,
+    readTimeout: 60000,
+    connectTimeout: 10000,
+  });
+  return doHttpRequestStream(responseResult)
 }
 
 // post请求 使用通用header
@@ -122,6 +147,26 @@ function doHttpRequest(responseResult: Promise<http.HttpResponse>) {
       serverData.errorCode = resultJson.errorCode;
       serverData.errorMsg = resultJson.errorMsg;
     } else {
+      serverData.errorMsg = `${$r('app.string.http_error_message')}&${value.responseCode}`;
+    }
+    return serverData;
+  }).catch(() => {
+    serverData.errorMsg = $r('app.string.http_error_message');
+    return serverData;
+  });
+}
+
+// 执行请求，返回原始数据内容
+function doHttpRequestStream(responseResult: Promise<http.HttpResponse>) {
+  let serverData = new ResponseResult();
+  return responseResult.then((value: http.HttpResponse) => {
+    if (value.responseCode === HttpConfig.HTTP_CODE_200) {
+      let result = `${value.result}`;
+      serverData.data = result;
+      serverData.errorCode = 0;
+      serverData.errorMsg = 'success';
+    } else {
+      serverData.errorCode = value.responseCode;
       serverData.errorMsg = `${$r('app.string.http_error_message')}&${value.responseCode}`;
     }
     return serverData;
