@@ -104,7 +104,7 @@ struct Index {
           Span('隐私政策').fontColor(Color.Blue).fontSize(12)
             .onClick(() => {
               const params: Record<string, Object> = {
-                "url": "https://www.wzhi.top/?id=28",
+                "url": "https://www.wzhi.top/privacy/",
               }
               this.navPathStack?.pushPathByName('WebViewPage', params)
             })

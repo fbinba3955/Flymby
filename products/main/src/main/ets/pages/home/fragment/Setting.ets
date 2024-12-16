@@ -79,7 +79,7 @@ struct Setting {
           })
           this.SettingListItem('隐私协议', $r('sys.symbol.private_browsing_mode'), () => {
             const params: Record<string, Object> = {
-              "url": "https://www.wzhi.top/?id=28",
+              "url": "https://www.wzhi.top/privacy/",
             }
             this.navPathStack?.pushPathByName('WebViewPage', params)
           })
