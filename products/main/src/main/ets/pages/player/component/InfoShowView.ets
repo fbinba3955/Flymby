@@ -9,18 +9,17 @@ import { SubTitleView, SubTitleViewController } from "./SubTitleView";
 
 @Component
 export struct InfoShowView {
+  @Builder
+  customBuilder() {
+  };
 
-  @Builder customBuilder() {};
   // 使用父组件@Builder装饰的方法初始化子组件@BuilderParam
   @BuilderParam customBuilderParam: () => void = this.customBuilder;
-
   @Prop centerTextShow: boolean;
   @Prop centerText: string;
-
   @Prop currentTime: number = 0;
   @Prop speed: string = '1f';
   @Prop subTitleContentList: SubTitleData[] = [];
-
   subTitleViewController: SubTitleViewController = new SubTitleViewController();
 
   build() {
@@ -29,7 +28,7 @@ export struct InfoShowView {
       if (this.centerTextShow) {
         Column() {
           Text(this.centerText)
-            .fontSize(36)
+            .fontSize(32)
             .fontColor($r('app.color.text_light'))
         }
         .height('auto')
@@ -49,8 +48,9 @@ export struct InfoShowView {
           'top': { 'anchor': '__container__', 'align': VerticalAlign.Top },
           'left': { 'anchor': '__container__', 'align': HorizontalAlign.Start },
           'right': { 'anchor': '__container__', 'align': HorizontalAlign.End },
+          'bottom': { 'anchor': '__container__', 'align': VerticalAlign.Bottom },
+          bias: { vertical: 0.25 }
         })
-        .margin({ top: 180 })
       }
       Column() {
         SubTitleView({
@@ -58,19 +58,19 @@ export struct InfoShowView {
           speed: this.speed,
           subTitleContentList: this.subTitleContentList,
           controller: this.subTitleViewController,
-        }) {}
+        }) {
+        }
       }
       .alignRules({
-          bottom: { anchor: "__container__", align: VerticalAlign.Bottom },
-          left: { anchor: "__container__", align: HorizontalAlign.Start },
-          right: { anchor: "__container__", align: HorizontalAlign.End },
-          top: { anchor: "__container__", align: VerticalAlign.Top },
-        })
+        bottom: { anchor: "__container__", align: VerticalAlign.Bottom },
+        left: { anchor: "__container__", align: HorizontalAlign.Start },
+        right: { anchor: "__container__", align: HorizontalAlign.End },
+        top: { anchor: "__container__", align: VerticalAlign.Top },
+        bias: { vertical: 0.85 }
+      })
       .width("auto")
       .height("auto")
-      .margin({ top: 400 })
     }
     .width("100%").height("100%")
   }
-
 }

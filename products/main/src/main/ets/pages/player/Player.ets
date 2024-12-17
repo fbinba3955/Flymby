@@ -2,7 +2,6 @@ import { PlayerParam } from "../../viewmodel/navigation-param/PlayerParam";
 import { media } from "@kit.MediaKit";
 import { MediaSource, PlaybackResponse } from "../../viewmodel/media/PlaybackResponse";
 import LoadingDialogView from "../../view/Dialog/LoadingDialogView";
-import { statistics } from "@kit.NetworkKit";
 import { Logger } from "@ohos/common";
 import { BusinessError } from "@kit.BasicServicesKit";
 import StringUtil from "../../utils/StringUtil";
@@ -167,7 +166,6 @@ struct Player {
   @State mSubTitleContent: string | undefined = undefined // 当前字幕内容
   @State mSubTitleContentList: SubTitleData[] | undefined = undefined // 字幕列表
   @State @Watch('watchCurrentSubTitleChange') mCurrentSubTitleIndex: number = -1 // 当前字幕索引,默认-1不使用字幕。
-  private mWatchSubTitleTimer: number = 0
   @State @Watch('watchCurrentIndexChange') mCurrentIndex: number = 0
   @State playbackInfo: PlaybackResponse | undefined = undefined // 播放信息
   // 页面相关
@@ -180,8 +178,8 @@ struct Player {
   private mNetSpeedManager: NetSpeedManager = new NetSpeedManager()
   @State currentNetDxSpeed: string = '0KB/s'; // 网速
   @State aspRatio: number = 0.5;
-  @State currentTime: number = 0;
-  @State totalTime: number = 0;
+  @State currentTime: number = 0; // 当前时间 单位是毫秒
+  @State totalTime: number = 0; // 影片总时间 单位是毫秒
   @State mLoadingText: string | undefined = '加载中…'
   // 前一次的流量
   lastRxBytes: number = -1;
@@ -226,7 +224,6 @@ struct Player {
 
     this.isWatchSpeed = false
     this.mNetSpeedManager.isWatchSpeed = false
-    this.hideLoadingWithSpeed()
     this.unregisterAVPlayerCallback(this.avPlayer as media.AVPlayer)
     this.avPlayer?.release()
     this.avPlayer = undefined
@@ -293,20 +290,6 @@ struct Player {
     }
   }
 
-  showLoadingWithSpeed() {
-    this.loadingController.open()
-    this.isWatchSpeed = true
-  }
-
-  hideLoadingWithSpeed() {
-    this.isWatchSpeed = false
-    this.loadingController.close()
-  }
-
-  stopWatchSubTitle() {
-    clearInterval(this.mWatchSubTitleTimer)
-  }
-
   // 设置播放速度
   watchSpeedChange() {
     switch (this.speed) {
@@ -359,7 +342,6 @@ struct Player {
       const subTitleUrl =
         MediaRequest.getSubTitleUrl(this.itemId, this.playbackInfo?.MediaSources?.[0].Id, this.mCurrentSubTitleIndex,
           'srt')
-      Logger.info("loadSubTitle", subTitleUrl)
       this.mLoadingSubTitle = true
       const response: ResponseResult = await MediaRequest.getSubTitleContent(subTitleUrl)
       this.mLoadingSubTitle = false
@@ -394,6 +376,7 @@ struct Player {
 
   async loadMovieVideo() {
     this.itemId = this.mMovieDetail?.Id
+    this.itemName = this.mMovieDetail?.Name
     UiUtils.toast('开始播放:' + this.itemName)
     if (this.mMovieDetail) {
       const _playInfo = await this.getPlaybackInfo()
@@ -520,9 +503,9 @@ struct Player {
       }
       let mediaSource: media.MediaSource = media.createMediaSourceWithUrl(this.mediaUrl);
       let playbackStrategy: media.PlaybackStrategy = {
-        preferredWidth: 1,
-        preferredHeight: 2,
-        preferredBufferDuration: 3,
+        preferredWidth: 1920,
+        preferredHeight: 1080,
+        preferredBufferDuration: 5,
         preferredHdr: false
       };
       // 设置媒体来源和播放策略
@@ -575,6 +558,8 @@ struct Player {
           let _playedPercentage = 0
           if (this.mCurrentEpisodeInfo) {
             _playedPercentage = this.mCurrentEpisodeInfo?.UserData?.PlayedPercentage || 0
+          } else if (this.mMovieDetail) {
+            _playedPercentage = this.mMovieDetail?.UserData?.PlayedPercentage || 0
           }
           if (_playedPercentage > 0) {
             this.currentTime = this.totalTime * _playedPercentage / 100

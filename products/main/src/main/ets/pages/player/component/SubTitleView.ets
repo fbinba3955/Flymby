@@ -67,7 +67,7 @@ export struct SubTitleView {
     if (this.currentOneSubTitle?.text) {
       Column() {
         Text(StringUtil.removeHtmlTags(this.currentOneSubTitle?.text || ''))
-          .fontSize(20)
+          .fontSize(18)
           .fontColor($r('app.color.text_light'))
       }
       .alignItems(HorizontalAlign.Center)

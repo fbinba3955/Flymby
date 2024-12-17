@@ -101,7 +101,7 @@ export struct PlaySettingPage {
               .fontSize(15)
               .fontWeight(FontWeight.Bold)
               .fontColor($r('app.color.text_main'))
-            Text(`内置播放器，格式支持有限，支持字幕。`)
+            Text(`内置播放器。如果播放中出现问题，尝试切换到其他播放器。`)
               .fontSize(12)
               .fontColor($r('app.color.text_tip'))
               .margin({ top: 5 })
@@ -136,7 +136,7 @@ export struct PlaySettingPage {
               .fontSize(15)
               .fontWeight(FontWeight.Bold)
               .fontColor($r('app.color.text_main'))
-            Text(`格式支持广泛，稳定性一般，暂不支持字幕。`)
+            Text(`第三方播放器。如果播放中出现问题，尝试切换到其他播放器。`)
               .fontSize(12)
               .fontColor($r('app.color.text_tip'))
               .margin({ top: 5 })
@@ -183,24 +183,30 @@ export struct PlaySettingPage {
       }
 
       ListItem() {
-        Select(this.speeds)
-          .selected(this.mSpeedIndex)
-          .value(this.speeds[this.mSpeedIndex].value)
-          .SelectStyle()
-          .onSelect((index: number, text?: string | undefined) => {
-            this.mSpeedIndex = index;
-          })
-          .margin({
-            top: 10,
-            bottom: 10,
-            left: 10,
-            right: 10
-          })
+        Column() {
+          Select(this.speeds)
+            .selected(this.mSpeedIndex)
+            .value(this.speeds[this.mSpeedIndex].value)
+            .SelectStyle()
+            .onSelect((index: number, text?: string | undefined) => {
+              this.mSpeedIndex = index;
+            })
+          Text(`播放开始时的默认速度。`)
+            .fontSize(12)
+            .fontColor($r('app.color.text_tip'))
+            .margin({ top: 10 })
+        }
+        .padding({
+          top: 10,
+          bottom: 10,
+          left: 10,
+          right: 10
+        })
+        .alignItems(HorizontalAlign.Start)
       }
     }
   }
 
-  // 播放速度
   @Builder
   SubTitleItemGroup() {
     ListItemGroup({ style: ListItemGroupStyle.CARD }) {
@@ -243,7 +249,7 @@ export struct PlaySettingPage {
               .fontSize(15)
               .fontWeight(FontWeight.Bold)
               .fontColor($r('app.color.text_main'))
-            Text(`仅支持系统播放器，自动加载中文字幕。`)
+            Text(`播放时，自动加载中文字幕。（如果有的话）`)
               .fontSize(12)
               .fontColor($r('app.color.text_tip'))
               .margin({ top: 5 })

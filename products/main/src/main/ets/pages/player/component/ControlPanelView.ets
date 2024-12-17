@@ -9,7 +9,6 @@ import { MediaStream } from "../../../viewmodel/response/EpisodeDetailResponse";
 
 @Component
 export struct ControlPanelView {
-
   @Prop canLast: boolean = false;
   @Prop canNext: boolean = false;
   @Prop subTitleList: MediaStream[];
@@ -23,22 +22,36 @@ export struct ControlPanelView {
   @Prop currentNetDxSpeed: string;
   @Prop loadingSubTitle: boolean;
 
-  @Builder customBuilder() {};
+  @Builder
+  customBuilder() {
+  };
+
   // 使用父组件@Builder装饰的方法初始化子组件@BuilderParam
   @BuilderParam customBuilderParam: () => void = this.customBuilder;
-
-  fastForward:() => void = () => {};
-  backForward:() => void = () => {};
-  nextEpisode:() => void = () => {};
-  lastEpisode:() => void = () => {};
-  changeScreenMode:() => void = () => {};
-  onSlideOver:(value: number) => void = () => {};
-  onSliding:(value: number) => void = () => {};
-  pause:() => void = () => {};
-  play:() => void = () => {};
-  showAndRefreshControlPanel:() => void = () => {};
-  onSpeedChange:(speed: string) => void = () => {};
-  onCurrentSubTitleChange:(index: number) => void = () => {};
+  fastForward: () => void = () => {
+  };
+  backForward: () => void = () => {
+  };
+  nextEpisode: () => void = () => {
+  };
+  lastEpisode: () => void = () => {
+  };
+  changeScreenMode: () => void = () => {
+  };
+  onSlideOver: (value: number) => void = () => {
+  };
+  onSliding: (value: number) => void = () => {
+  };
+  pause: () => void = () => {
+  };
+  play: () => void = () => {
+  };
+  showAndRefreshControlPanel: () => void = () => {
+  };
+  onSpeedChange: (speed: string) => void = () => {
+  };
+  onCurrentSubTitleChange: (index: number) => void = () => {
+  };
 
   // 构建字幕选择菜单
   @Builder
@@ -87,7 +100,7 @@ export struct ControlPanelView {
             Row() {
               if (this.canLast) {
                 SymbolGlyph($r('sys.symbol.backward_end_fill'))
-                  .fontSize(24)
+                  .fontSize(20)
                   .fontColor([$r('app.color.text_light')])
                   .margin({ right: 30 })
                   .clickEffect({
@@ -101,7 +114,7 @@ export struct ControlPanelView {
               if (this.canNext) {
                 SymbolGlyph($r('sys.symbol.forward_end_fill'))
                   .fontColor([$r('app.color.text_light')])
-                  .fontSize(24)
+                  .fontSize(20)
                   .margin({ right: 30 })
                   .clickEffect({
                     scale: 0.5,
@@ -117,13 +130,13 @@ export struct ControlPanelView {
               if (this.loadingSubTitle) {
                 Text('字幕加载中……')
                   .margin({ right: 30 })
-                  .fontSize(18)
+                  .fontSize(20)
                   .fontColor($r('app.color.text_light'))
                   .margin({ right: 30 })
               }
               if (this.subTitleList && this.subTitleList.length > 0) {
                 SymbolGlyph($r('sys.symbol.textformat_size_square'))
-                  .fontSize(24)
+                  .fontSize(20)
                   .margin({ right: 30 })
                   .fontColor([$r('app.color.text_light')])
                   .clickEffect({
@@ -134,7 +147,7 @@ export struct ControlPanelView {
               }
 
               Text(this.speed.replace("f", "x"))
-                .fontSize(22)
+                .fontSize(18)
                 .margin({ right: 30 })
                 .clickEffect({
                   scale: 0.5,
@@ -168,7 +181,7 @@ export struct ControlPanelView {
                   }
                 ])
               SymbolGlyph($r('sys.symbol.rotate_left'))
-                .fontSize(24)
+                .fontSize(20)
                 .fontColor([$r('app.color.text_light')])
                 .margin({ right: 0 })
                 .clickEffect({
@@ -186,7 +199,7 @@ export struct ControlPanelView {
           .width("100%")
           .padding({ left: "10vp", right: "10vp" })
           .alignItems(VerticalAlign.Center)
-          .margin({ bottom: 5 })
+          .margin({ bottom: 0 })
 
           Row() {
             Text(StringUtil.number2time(this.currentTime))
@@ -198,11 +211,13 @@ export struct ControlPanelView {
               max: this.totalTime,
               style: SliderStyle.OutSet
             })
-              .blockColor('#191970')
-              .trackColor('#ADD8E6')
-              .selectedColor('#4169E1')
+              .blockColor($r('app.color.text_light'))// 滑块颜色
+              .blockSize({ width: 8, height: 8 })// 滑块大小
+              .trackColor($r('app.color.text_tip'))// 未滑动部分颜色
+              .selectedColor($r('app.color.text_light'))// 已滑动部分颜色
               .stepColor($r('app.color.main'))
               .stepSize(1)
+              .trackThickness(3)
               .showTips(false)
               .layoutWeight(1)
               .onChange((value: number, mode: SliderChangeMode) => {
@@ -219,18 +234,16 @@ export struct ControlPanelView {
           .alignItems(VerticalAlign.Center)
           .justifyContent(FlexAlign.Center)
         }
-        .alignItems(HorizontalAlign.Center)
-        .justifyContent(FlexAlign.Center)
-        .padding({ left: "20vp", right: "20vp" })
+        .padding({ left: "20vp", right: "20vp", top: 15 })
         .width("90%")
         .height("100%")
       }
       .alignRules({
         'bottom': { 'anchor': '__container__', 'align': VerticalAlign.Bottom },
       })
-      .height("100vp")
+      .height(80)
       .width("100%")
-      .margin({ bottom: "50vp" })
+      .margin({ bottom: 10 })
 
       // 中间控制
       Row() {
@@ -341,5 +354,4 @@ export struct ControlPanelView {
   }
 
   @Consume('navPathStack') navPathStack: NavPathStack;
-
 }
