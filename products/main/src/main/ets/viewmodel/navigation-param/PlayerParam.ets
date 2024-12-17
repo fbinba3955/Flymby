@@ -1,4 +1,4 @@
-import { UserData } from "../response/EpisodeDetailResponse"
+import { EpisodeDetailResponse, UserData } from "../response/EpisodeDetailResponse"
 import { EpisodesItem } from "../response/EpisodesResponse"
 
 /**
@@ -16,6 +16,7 @@ export class PlayerParam {
   itemName?: string
   subName?: string
   items?: EpisodesItem[]
+  item?: EpisodeDetailResponse
   currentIndex?: number
   mediaUrl?: string
   source?: string

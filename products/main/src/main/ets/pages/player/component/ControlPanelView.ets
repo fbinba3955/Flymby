@@ -21,6 +21,7 @@ export struct ControlPanelView {
   @Prop itemName: string;
   @Prop subName: string;
   @Prop currentNetDxSpeed: string;
+  @Prop loadingSubTitle: boolean;
 
   @Builder customBuilder() {};
   // 使用父组件@Builder装饰的方法初始化子组件@BuilderParam
@@ -45,11 +46,15 @@ export struct ControlPanelView {
     Flex({ direction: FlexDirection.Column, justifyContent: FlexAlign.Center, alignItems: ItemAlign.Center }) {
       ForEach(this.subTitleList, (ele: MediaStream, index) => {
         Column() {
-          Row() {
+          Column() {
             Text(ele.DisplayTitle)
               .fontSize(12)
-              .fontWeight(ele.Index === this.currentSubTitleIndex ? FontWeight.Bold : undefined)
+              .fontWeight(FontWeight.Bold)
               .fontColor(ele.Index === this.currentSubTitleIndex ? $r('app.color.main') : $r('app.color.text_main'))
+            Text(ele.Title)
+              .fontSize(10)
+              .fontColor(ele.Index === this.currentSubTitleIndex ? $r('app.color.main') : $r('app.color.text_main'))
+              .margin({ top: 3 })
           }
           .width('100%')
           .height(30)
@@ -109,6 +114,13 @@ export struct ControlPanelView {
             }
 
             Row() {
+              if (this.loadingSubTitle) {
+                Text('字幕加载中……')
+                  .margin({ right: 30 })
+                  .fontSize(18)
+                  .fontColor($r('app.color.text_light'))
+                  .margin({ right: 30 })
+              }
               if (this.subTitleList && this.subTitleList.length > 0) {
                 SymbolGlyph($r('sys.symbol.textformat_size_square'))
                   .fontSize(24)
@@ -223,7 +235,7 @@ export struct ControlPanelView {
       // 中间控制
       Row() {
         SymbolGlyph($r('sys.symbol.gobackward_15'))
-          .fontSize(50)
+          .fontSize(40)
           .fontColor([$r('app.color.text_light')])
           .clickEffect({
             scale: 0.5,
@@ -233,7 +245,7 @@ export struct ControlPanelView {
             this.backForward()
           })
         SymbolGlyph(this.playing ? $r('sys.symbol.pause') : $r('sys.symbol.play'))
-          .fontSize(50)
+          .fontSize(40)
           .fontColor([$r('app.color.text_light')])
           .clickEffect({
             scale: 0.5,
@@ -246,9 +258,9 @@ export struct ControlPanelView {
               this.play()
             }
           })
-          .margin({ right: 100, left: 100 })
+          .margin({ right: "25%", left: "25%" })
         SymbolGlyph($r('sys.symbol.goforward_30'))
-          .fontSize(50)
+          .fontSize(40)
           .fontColor([$r('app.color.text_light')])
           .clickEffect({
             scale: 0.5,

@@ -319,6 +319,11 @@ export struct EmbyEpisodeDetail {
         playerParam.items = this.mEpisodesInfo?.Items
         playerParam.currentIndex = currentIndex
         this.navPathStack?.pushPathByName('Player', playerParam)
+      } else {
+        playerParam.videoType = this.mEpisodeDetail?.Type || ''
+        playerParam.currentIndex = 0
+        playerParam.item = this.mEpisodeDetail
+        this.navPathStack?.pushPathByName('Player', playerParam)
       }
     } else {
       if (currentIndex && currentIndex > 0) {

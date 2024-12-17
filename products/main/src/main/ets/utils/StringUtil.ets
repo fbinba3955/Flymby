@@ -199,4 +199,9 @@ export default class StringUtil {
     return (hours * 3600 + minutes * 60 + seconds) * 1000 + milliseconds;
   }
 
+  static removeHtmlTags(str: string): string {
+    // 移除所有 HTML 标签
+    return str.replace(/<[^>]+>/g, '').replace(/<br\s*\/?>/g, '\n');  // 将 <br> 转换为换行符
+  }
+
 }

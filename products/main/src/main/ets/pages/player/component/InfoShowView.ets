@@ -5,6 +5,7 @@
  * @date 2024/12/16 20:04
  */
 import { SubTitleData } from "../../../viewmodel/media/SubTitleData";
+import { SubTitleView, SubTitleViewController } from "./SubTitleView";
 
 @Component
 export struct InfoShowView {
@@ -15,7 +16,12 @@ export struct InfoShowView {
 
   @Prop centerTextShow: boolean;
   @Prop centerText: string;
-  @Prop currentOneSubTitle: SubTitleData
+
+  @Prop currentTime: number = 0;
+  @Prop speed: string = '1f';
+  @Prop subTitleContentList: SubTitleData[] = [];
+
+  subTitleViewController: SubTitleViewController = new SubTitleViewController();
 
   build() {
     RelativeContainer() {
@@ -46,32 +52,23 @@ export struct InfoShowView {
         })
         .margin({ top: 180 })
       }
-      if (this.currentOneSubTitle) {
-        Column() {
-          Text(this.currentOneSubTitle.text)
-            .fontSize(18)
-            .fontColor($r('app.color.text_light'))
-        }
-        .height('auto')
-        .width('auto')
-        .padding({
-          left: 10,
-          right: 10,
-          top: 5,
-          bottom: 5
-        })
-        .margin({ bottom: 100 })
-        .alignItems(HorizontalAlign.Center)
-        .justifyContent(FlexAlign.Center)
-        .borderRadius(10)
-        .backgroundColor($r('app.color.background_dark'))
-        .opacity(0.6)
-        .alignRules({
+      Column() {
+        SubTitleView({
+          currentTime: this.currentTime,
+          speed: this.speed,
+          subTitleContentList: this.subTitleContentList,
+          controller: this.subTitleViewController,
+        }) {}
+      }
+      .alignRules({
           bottom: { anchor: "__container__", align: VerticalAlign.Bottom },
           left: { anchor: "__container__", align: HorizontalAlign.Start },
           right: { anchor: "__container__", align: HorizontalAlign.End },
+          top: { anchor: "__container__", align: VerticalAlign.Top },
         })
-      }
+      .width("auto")
+      .height("auto")
+      .margin({ top: 400 })
     }
     .width("100%").height("100%")
   }
