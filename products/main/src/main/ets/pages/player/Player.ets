@@ -46,7 +46,6 @@ struct Player {
         })
           .onLoad(async () => {
             this.surfaceID = this.xComController.getXComponentSurfaceId()
-            this.xComController.setXComponentSurfaceRect({ surfaceWidth: 0, surfaceHeight: 0 }); // 设置的长宽不是最终的
           })
           .onClick(() => {
 
@@ -99,7 +98,7 @@ struct Player {
             onSlideOver: value => {
               this.mSeekRecordTime = value
               this.loadingController.open()
-              this.avPlayer?.seek(value, media.SeekMode.SEEK_NEXT_SYNC)
+              this.avPlayer?.seek(value, media.SeekMode.SEEK_CLOSEST)
               this.centerTextShow = false
             },
             onSliding: value => {
@@ -501,15 +500,9 @@ struct Player {
       if (this.mPlayerStatus !== PlayerStatus.IDLE) {
         await this.avPlayer?.reset()
       }
-      let mediaSource: media.MediaSource = media.createMediaSourceWithUrl(this.mediaUrl);
-      let playbackStrategy: media.PlaybackStrategy = {
-        preferredWidth: 1920,
-        preferredHeight: 1080,
-        preferredBufferDuration: 5,
-        preferredHdr: false
-      };
-      // 设置媒体来源和播放策略
-      await this.avPlayer?.setMediaSource(mediaSource, playbackStrategy);
+      if (this.avPlayer) {
+        this.avPlayer.url = this.mediaUrl
+      }
     } else {
       this.avPlayer?.play()
     }

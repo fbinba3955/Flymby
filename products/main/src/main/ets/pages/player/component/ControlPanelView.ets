@@ -127,23 +127,24 @@ export struct ControlPanelView {
             }
 
             Row() {
-              if (this.loadingSubTitle) {
-                Text('字幕加载中……')
-                  .margin({ right: 30 })
-                  .fontSize(20)
-                  .fontColor($r('app.color.text_light'))
-                  .margin({ right: 30 })
-              }
               if (this.subTitleList && this.subTitleList.length > 0) {
-                SymbolGlyph($r('sys.symbol.textformat_size_square'))
-                  .fontSize(20)
-                  .margin({ right: 30 })
-                  .fontColor([$r('app.color.text_light')])
-                  .clickEffect({
-                    scale: 0.5,
-                    level: ClickEffectLevel.LIGHT
-                  })
-                  .bindMenu(this.SubTitleMenuBuilder())
+                if (this.loadingSubTitle) {
+                  LoadingProgress()
+                    .width(20)
+                    .height(20)
+                    .margin({ right: 30 })
+                    .color(0xFFFFFF)
+                } else {
+                  SymbolGlyph($r('sys.symbol.textformat_size_square'))
+                    .fontSize(20)
+                    .margin({ right: 30 })
+                    .fontColor([$r('app.color.text_light')])
+                    .clickEffect({
+                      scale: 0.5,
+                      level: ClickEffectLevel.LIGHT
+                    })
+                    .bindMenu(this.SubTitleMenuBuilder())
+                }
               }
 
               Text(this.speed.replace("f", "x"))
