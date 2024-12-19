@@ -472,6 +472,7 @@ struct Player {
 
   // 执行上一个
   lastEpisode() {
+    this.mSeekRecordTime = -1
     // 根据this.mCurrentIndex找到上一个集数
     const currentIndex = this.mEpisodeList?.findIndex(ele => ele.IndexNumber === this.mCurrentIndex) || 0
     if (currentIndex >= 0 && currentIndex > 0) {
@@ -483,6 +484,7 @@ struct Player {
 
   // 执行下一个
   nextEpisode() {
+    this.mSeekRecordTime = -1
     // 根据this.mCurrentIndex找到下一个集数
     const currentIndex = this.mEpisodeList?.findIndex(ele => ele.IndexNumber === this.mCurrentIndex) || 0
     const episodeListLength = this.mEpisodeList?.length || 0
