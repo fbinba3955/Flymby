@@ -237,7 +237,7 @@ export struct EmbyEpisodeDetail {
     if (!this.itemId) {
       throw Error('itemId is null')
     }
-    const response: ResponseResult = await MediaRequest.getPlaybackInfo(this.itemId || '')
+    const response: ResponseResult = await MediaRequest.postPlaybackInfo(this.itemId || '')
     if (response.errorCode !== 0) {
       UiUtils.toast("获取播放信息失败")
       throw Error('获取播放信息失败')
