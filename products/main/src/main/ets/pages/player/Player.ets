@@ -26,6 +26,7 @@ import { PlayerStatus } from "./model";
 import { doReportPlay, doReportProgress, doReportStop } from "./ReportUtil";
 import { NetSpeedManager } from "./manager/NetSpeedManager";
 import { SubTitleViewController } from "./component/SubTitleView";
+import { createPlaybackCommonBodyParam } from "../../api/emby/util/RequestUtil";
 
 
 @Builder
@@ -418,24 +419,31 @@ struct Player {
 
   // 获取播放信息
   async getPlaybackInfo() {
-    const response: ResponseResult = await MediaRequest.getPlaybackInfo(this.itemId || '')
+    const response: ResponseResult = await MediaRequest.postPlaybackInfo(this.itemId || '')
     if (response.errorCode !== 0) {
       UiUtils.toast("获取播放信息失败")
       return
     }
     this.playbackInfo = response.data as PlaybackResponse
+    let directUrl: string | null = null // 直连地址
     if (this.playbackInfo?.MediaSources?.length > 0) {
       const firstMediaSource: MediaSource = this.playbackInfo.MediaSources[0]
-      const playUrlParam: PlayUrlParams = {
-        PlaySessionId: this.playbackInfo?.PlaySessionId,
-        api_key: Common.embyAccessToken,
-        MediaSourceId: firstMediaSource.Id,
-        ItemId: this.itemId,
-        DeviceId: Common.embyDeviceId,
-        Container: firstMediaSource.Container
+      directUrl = firstMediaSource.DirectStreamUrl
+      if (directUrl) {
+        this.mediaUrl = MediaRequest.getEmbyBaseUrl() + directUrl
+      } else {
+        const playUrlParam: PlayUrlParams = {
+          PlaySessionId: this.playbackInfo?.PlaySessionId,
+          api_key: Common.embyAccessToken,
+          MediaSourceId: firstMediaSource.Id,
+          ItemId: this.itemId,
+          DeviceId: Common.embyDeviceId,
+          Container: firstMediaSource.Container
+        }
+        this.mediaUrl = MediaRequest.getPlayUrl(playUrlParam)
       }
-      this.mediaUrl = MediaRequest.getPlayUrl(playUrlParam)
-      console.log("============= getPlaybackInfo", this.playbackInfo, this.mediaUrl)
+      Logger.info('playbackInfo', JSON.stringify(this.playbackInfo))
+      Logger.info("mediaUrl", this.mediaUrl)
       this.play(true)
     } else {
       UiUtils.toast("无可播放资源")
@@ -618,6 +626,17 @@ struct Player {
         avPlayer.reset(); // 调用reset重置资源，触发idle状态
       }
     })
+    // 字幕监听器
+    avPlayer.on('subtitleUpdate', async (info: media.SubtitleInfo) => {
+      if (info) {
+        let text = (!info.text) ? '' : info.text
+        let startTime = (!info.startTime) ? 0 : info.startTime
+        let duration = (!info.duration) ? 0 : info.duration
+        console.info('subtitleUpdate info: text=' + text + ' startTime=' + startTime +' duration=' + duration)
+      } else {
+        console.info('subtitleUpdate info is null')
+      }
+    })
     // 状态机变化回调函数
     avPlayer.on('stateChange', async (state: string, reason: media.StateChangeReason) => {
       switch (state) {
@@ -670,6 +689,7 @@ struct Player {
     avPlayer.off('timeUpdate');
     avPlayer.off('videoSizeChange');
     avPlayer.off('durationUpdate');
+    avPlayer.off('subtitleUpdate');
   }
 
   // 展示控制面板或者刷新控制面板

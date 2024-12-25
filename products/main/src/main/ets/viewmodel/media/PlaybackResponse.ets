@@ -26,6 +26,7 @@ export interface MediaSource {
   Formats:                    Object[];
   Bitrate:                    number;
   RequiredHttpHeaders:        RequiredHTTPHeaders;
+  DirectStreamUrl:            string;
   AddApiKeyToDirectStreamUrl: boolean;
   ReadAtNativeFramerate:      boolean;
   DefaultAudioStreamIndex:    number;

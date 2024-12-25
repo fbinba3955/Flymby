@@ -104,6 +104,20 @@ export function httpRequestPostWithHeaders(url: string, params?: Record<string, 
   return doHttpRequest(responseResult)
 }
 
+// 发送POST请求
+export function httpPost(url: string, bodyParam: object): Promise<ResponseResult> {
+  let httpRequest = http.createHttp();
+  const headers = Common.createEmbyCommonHeader()
+  let responseResult = httpRequest.request(url, {
+    method: http.RequestMethod.POST,
+    extraData: bodyParam,
+    header: headers,
+    readTimeout: HttpConfig.HTTP_READ_TIMEOUT,
+    connectTimeout: HttpConfig.HTTP_READ_TIMEOUT,
+  });
+  return doHttpRequest(responseResult)
+}
+
 // post请求 带header
 export function httpRequestDeleteWithHeaders(url: string, params?: Record<string, Object>,
   headers?: Record<string, string>): Promise<ResponseResult> {

@@ -1,6 +1,6 @@
 import Constants from '../../constants/Constants';
 import { Global } from '../../constants/Global';
-import { httpRequestDelete, httpRequestGet, httpRequestGetStream, httpRequestPost } from '../HttpService';
+import { httpPost, httpRequestDelete, httpRequestGet, httpRequestGetStream, httpRequestPost } from '../HttpService';
 import ResponseResult from '../ResponseResult';
 import { Common } from '../../api/Common';
 import { LatestRequestParam } from '../../viewmodel/request/LatestRequestParam';
@@ -11,10 +11,9 @@ import { NextUpRequest } from '../../viewmodel/request/NextUpRequest';
 import { ReportProgressRequest } from '../../viewmodel/request/ReportProgressRequest';
 import { ReportPlayingRequest } from '../../viewmodel/request/ReportPlayingRequest';
 import { ReportStopRequest } from '../../viewmodel/request/ReportStopRequest';
-import { ItemsBySortRequest } from '../../viewmodel/request/ItemsBySortRequest';
-import { SortType } from '../../viewmodel/enum/SortType';
 import { GenresRequest } from '../../viewmodel/request/GenresRequest';
-import { CommonRequest } from './CommonRequest';
+import { PlaybackInfoUrlParam } from '../../viewmodel/request/PlaybackInfoUrlParam';
+import { createPlaybackCommonBodyParam } from './util/RequestUtil';
 
 export class MediaRequest {
   // 获取Emby基础地址
@@ -70,6 +69,16 @@ export class MediaRequest {
     const requestUrl =
       `${Common.getWholeUrl(Global.currentServerInfo)}${Constants.slash}${Constants.EMBY}/Items/${id}/PlaybackInfo`
     return httpRequestGet(requestUrl, requestParams)
+  }
+  // 用POST方式获取播放信息
+  static postPlaybackInfo = (id: string): Promise<ResponseResult> => {
+    const urlParam = new PlaybackInfoUrlParam()
+    urlParam.UserId = Common.getUserId()
+    // 根据urlParam拼装url
+    let requestUrl =
+      `${Common.getWholeUrl(Global.currentServerInfo)}${Constants.slash}${Constants.EMBY}/Items/${id}/PlaybackInfo`
+    requestUrl = `${requestUrl}?UserId=${urlParam.UserId}&IsPlayback=${urlParam.IsPlayback}&AutoOpenLiveStream=${urlParam.AutoOpenLiveStream}&StartTimeTicks=${urlParam.StartTimeTicks}&MaxStreamingBitrate=${urlParam.MaxStreamingBitrate}`
+    return httpPost(requestUrl, createPlaybackCommonBodyParam())
   }
   // 获取剧集集数信息
   static getShowsEpisodes = (params: ShowsEpisodesRequest): Promise<ResponseResult> => {

@@ -454,7 +454,7 @@ export struct IjkPlayer {
 
   // 获取播放信息
   async getPlaybackInfo() {
-    const response: ResponseResult = await MediaRequest.getPlaybackInfo(this.itemId || '')
+    const response: ResponseResult = await MediaRequest.postPlaybackInfo(this.itemId || '')
     if (response.errorCode !== 0) {
       UiUtils.toast("获取播放信息失败")
       return null
