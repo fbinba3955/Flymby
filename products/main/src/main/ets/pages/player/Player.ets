@@ -232,11 +232,11 @@ struct Player {
   onShown() {
     this.setOrientation(this.screenMode);
     // 轮训字幕
-    // this.mSubTitleViewController?.startWatch() // TODO
+    this.mSubTitleViewController?.startWatch()
   }
 
   onHidden() {
-    // this.mSubTitleViewController?.stopWatch() // TODO
+    this.mSubTitleViewController?.stopWatch()
   }
 
   initWindowEvent() {
@@ -338,22 +338,20 @@ struct Player {
 
   // 加载字幕
   async loadSubTitle() {
-    // TODO 先不加载字幕
-    return
-    // if (this.mCurrentSubTitleIndex >= 0 && this.itemId && this.playbackInfo?.MediaSources?.[0].Id) {
-    //   const subTitleUrl =
-    //     MediaRequest.getSubTitleUrl(this.itemId, this.playbackInfo?.MediaSources?.[0].Id, this.mCurrentSubTitleIndex,
-    //       'srt')
-    //   this.mLoadingSubTitle = true
-    //   const response: ResponseResult = await MediaRequest.getSubTitleContent(subTitleUrl)
-    //   this.mLoadingSubTitle = false
-    //   if (response.errorCode !== 0) {
-    //     UiUtils.toast("获取字幕内容失败")
-    //     throw Error('获取字幕内容失败')
-    //   }
-    //   this.mSubTitleContent = response.data as string
-    //   this.mSubTitleContentList = StringUtil.parseSrt(this.mSubTitleContent)
-    // }
+    if (this.mCurrentSubTitleIndex >= 0 && this.itemId && this.playbackInfo?.MediaSources?.[0].Id) {
+      const subTitleUrl =
+        MediaRequest.getSubTitleUrl(this.itemId, this.playbackInfo?.MediaSources?.[0].Id, this.mCurrentSubTitleIndex,
+          'srt')
+      this.mLoadingSubTitle = true
+      const response: ResponseResult = await MediaRequest.getSubTitleContent(subTitleUrl)
+      this.mLoadingSubTitle = false
+      if (response.errorCode !== 0) {
+        UiUtils.toast("获取字幕内容失败")
+        throw Error('获取字幕内容失败')
+      }
+      this.mSubTitleContent = response.data as string
+      this.mSubTitleContentList = StringUtil.parseSrt(this.mSubTitleContent)
+    }
   }
 
   // 加载视频
