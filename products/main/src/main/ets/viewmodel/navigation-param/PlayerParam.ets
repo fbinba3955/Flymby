@@ -1,3 +1,4 @@
+import { EpisodeDetailResponse, UserData } from "../response/EpisodeDetailResponse"
 import { EpisodesItem } from "../response/EpisodesResponse"
 
 /**
@@ -6,14 +7,20 @@ import { EpisodesItem } from "../response/EpisodesResponse"
  * @date 2024/12/10 08:13
  * @version 1.0
  */
-export class IjkPlayerParam {
+export class PlayerParam {
+  // 播放类型
+  // list:列表播放 items必要
+  // single:单个播放 mediaUrl必要
   videoType?: string = ""
   itemId?: string
   itemName?: string
+  subName?: string
   items?: EpisodesItem[]
+  item?: EpisodeDetailResponse
   currentIndex?: number
   mediaUrl?: string
   source?: string
+  playPercent?: number
 
   constructor() {
   }

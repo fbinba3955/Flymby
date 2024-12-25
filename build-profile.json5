@@ -6,27 +6,27 @@
         "type": "HarmonyOS",
         "material": {
           "certpath": "/Users/shijianting/.ohos/config/default_flymby_9UKaUIc7-Q3FsmJOvQxK_UNNOuw0sLqxOcTiLfDn25I=.cer",
-          "storePassword": "0000001A1B9FDF1D39E4E789C41D0D93CD6BA2CC34FDBB93C9ED6D32BB79EEEC101244F5574670DAACCA",
+          "storePassword": "0000001B6F8926791A166F38CE0D78A403BAF6E781E4D20AFC871E9202F5FDAF2253529AFA7AB40AFC26B4",
           "keyAlias": "debugKey",
-          "keyPassword": "0000001A24ACD8733B4A17D1569896B501CE01261D28DB45057F69FCC15104C8E46A017175978B1FCCE9",
+          "keyPassword": "0000001BBF0FCC88A244C0451789851B80966788DCC4BDA1FCA964BD81396A5AF0BCB050A170197587C4A7",
           "profile": "/Users/shijianting/.ohos/config/default_flymby_9UKaUIc7-Q3FsmJOvQxK_UNNOuw0sLqxOcTiLfDn25I=.p7b",
           "signAlg": "SHA256withECDSA",
           "storeFile": "/Users/shijianting/.ohos/config/default_flymby_9UKaUIc7-Q3FsmJOvQxK_UNNOuw0sLqxOcTiLfDn25I=.p12"
         }
       },
-      {
-        "name": "publish",
-        "type": "HarmonyOS",
-        "material": {
-          "storePassword": "0000001A04EB5CCC6CAE4CD23417B5D1C975116A40126BCE93816B7D8A2B5C43D7A262D8144B758BA5B0",
-          "certpath": "/Users/shijianting/DevecostudioProjects/flymby/hmKey/release.cer",
-          "keyAlias": "shijianting",
-          "keyPassword": "0000001A9DAEEF3400F5E2497BC7EBB7A2DDCEA9A0AB022B53B9CE3F5AC11D4A80612DA938C9D928A085",
-          "profile": "/Users/shijianting/DevecostudioProjects/flymby/hmKey/releaseRelease.p7b",
-          "signAlg": "SHA256withECDSA",
-          "storeFile": "/Users/shijianting/DevecostudioProjects/flymby/hmKey/yaii.p12"
-        }
-      }
+//      {
+//        "name": "default",
+//        "type": "HarmonyOS",
+//        "material": {
+//          "certpath": "/Users/shijianting/DevecostudioProjects/flymby/hmKey/release.cer",
+//          "storePassword": "0000001ADDD1E15500A0657533EFCC5E64C7AF97ABF92C97F19043CAC76E67B65820A671EFE0DF76B978",
+//          "keyAlias": "shijianting",
+//          "keyPassword": "0000001A720C54D9B3F9BD9B3FD1B0D4EBECC40599551E086245A4BE47DD32534A368DF2A0E446663062",
+//          "profile": "/Users/shijianting/DevecostudioProjects/flymby/hmKey/releaseRelease.p7b",
+//          "signAlg": "SHA256withECDSA",
+//          "storeFile": "/Users/shijianting/DevecostudioProjects/flymby/hmKey/yaii.p12"
+//        }
+//      }
     ],
     "products": [
       {

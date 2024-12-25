@@ -23,7 +23,8 @@ import to from '../../../utils/to';
 import { common } from '@kit.AbilityKit';
 import { SeasonResponse, SeasonResponseItem } from '../../../viewmodel/response/SeasonResponse';
 import { ImageType } from '../../../viewmodel/enum/ImageEnum';
-import { IjkPlayerParam } from '../../../viewmodel/navigation-param/IjkPlayerParam';
+import { PlayerParam } from '../../../viewmodel/navigation-param/PlayerParam';
+import { PreferencesManager } from '../../../utils/PreferencesManager';
 
 @Builder
 export function EmbyEpisodeDetailBuilder(name: string, param: Object) {
@@ -37,6 +38,8 @@ interface MenuItem {
 @Component
 export struct EmbyEpisodeDetail {
   @Consume('navPathStack') navPathStack: NavPathStack;
+  private preferencesManager?: PreferencesManager
+  private mPlayerIndex: number = 0
   curve = curves.interpolatingSpring(10, 1, 228, 30) //创建一个阶梯曲线
   param: Record<string, Object> = {}
   @State videoType: string = 'Series' // 影片类型 Series: 剧集, Movie: 电影 Episode:单集
@@ -309,17 +312,31 @@ export struct EmbyEpisodeDetail {
 
   // 去播放影片
   gotoPlay(currentIndex: number | undefined) {
-    const playerParam = new IjkPlayerParam()
-    if (currentIndex && currentIndex > 0) {
-      playerParam.videoType = 'episode-list'
-      playerParam.items = this.mEpisodesInfo?.Items
-      playerParam.currentIndex = currentIndex
-      this.navPathStack?.pushPathByName('IjkPlayer', playerParam)
+    const playerParam = new PlayerParam()
+    if (this.mPlayerIndex === 0) {
+      if (currentIndex && currentIndex > 0) {
+        playerParam.videoType = 'list'
+        playerParam.items = this.mEpisodesInfo?.Items
+        playerParam.currentIndex = currentIndex
+        this.navPathStack?.pushPathByName('Player', playerParam)
+      } else {
+        playerParam.videoType = this.mEpisodeDetail?.Type || ''
+        playerParam.currentIndex = 0
+        playerParam.item = this.mEpisodeDetail
+        this.navPathStack?.pushPathByName('Player', playerParam)
+      }
     } else {
-      playerParam.videoType = this.videoType || ''
-      playerParam.itemId = this.itemId || ''
-      playerParam.itemName = this.itemName || ''
-      this.navPathStack?.pushPathByName('IjkPlayer', playerParam)
+      if (currentIndex && currentIndex > 0) {
+        playerParam.videoType = 'list'
+        playerParam.items = this.mEpisodesInfo?.Items
+        playerParam.currentIndex = currentIndex
+        this.navPathStack?.pushPathByName('IjkPlayer', playerParam)
+      } else {
+        playerParam.videoType = this.videoType || ''
+        playerParam.itemId = this.itemId || ''
+        playerParam.itemName = this.itemName || ''
+        this.navPathStack?.pushPathByName('IjkPlayer', playerParam)
+      }
     }
   }
 
@@ -1105,6 +1122,10 @@ export struct EmbyEpisodeDetail {
     .onWillAppear(() => {
       let context = getContext(this) as common.UIAbilityContext
       this.mWindow = context.windowStage.getMainWindowSync()
+      this.preferencesManager = new PreferencesManager(getContext())
+      if (this.preferencesManager?.has("playerIndex")) {
+        this.mPlayerIndex = this.preferencesManager?.get("playerIndex", 0) as number
+      }
     })
     .onAppear(() => {
 

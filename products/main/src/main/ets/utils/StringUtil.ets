@@ -1,3 +1,5 @@
+import { SubTitleData } from "../viewmodel/media/SubTitleData";
+
 export default class StringUtil {
   constructor() {
   }
@@ -154,6 +156,52 @@ export default class StringUtil {
   // ms转化为ticks
   static ms2Ticks(timeMs: number): number {
     return timeMs * 10000;
+  }
+
+  // 解析字幕
+  static parseSrt(srt: string): Array<SubTitleData> {
+    const subtitles: Array<SubTitleData> = [];
+    const blocks = srt.split(/\r?\n\r?\n/);
+
+    blocks.forEach((block) => {
+      let sub: SubTitleData = new SubTitleData();
+      const lines = block.split(/\r?\n/);
+      if (lines.length >= 3) {
+        sub.id = parseInt(lines[0]);
+        const times = lines[1].split(' --> ');
+        sub.startTime = StringUtil.timeToMilliseconds(times[0]);
+        sub.endTime = StringUtil.timeToMilliseconds(times[1]);
+        sub.text = lines.slice(2).join('\n');
+        subtitles.push(sub);
+      }
+    });
+
+    return subtitles;
+  }
+
+  // 00:00:45,375 -> ms
+  static timeToMilliseconds(time: string): number {
+    // 使用正则表达式匹配小时、分钟、秒和毫秒
+    const regex = /(\d{2}):(\d{2}):(\d{2}),(\d{3})/;
+    const matches = time.match(regex);
+
+    if (!matches) {
+      throw new Error('Invalid time format');
+    }
+
+    // 提取小时、分钟、秒和毫秒
+    const hours = parseInt(matches[1]);
+    const minutes = parseInt(matches[2]);
+    const seconds = parseInt(matches[3]);
+    const milliseconds = parseInt(matches[4]);
+
+    // 计算总毫秒数
+    return (hours * 3600 + minutes * 60 + seconds) * 1000 + milliseconds;
+  }
+
+  static removeHtmlTags(str: string): string {
+    // 移除所有 HTML 标签
+    return str.replace(/<[^>]+>/g, '').replace(/<br\s*\/?>/g, '\n');  // 将 <br> 转换为换行符
   }
 
 }

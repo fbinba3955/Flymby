@@ -1,6 +1,6 @@
 import Constants from '../../constants/Constants';
 import { Global } from '../../constants/Global';
-import { httpRequestDelete, httpRequestGet, httpRequestPost } from '../HttpService';
+import { httpRequestDelete, httpRequestGet, httpRequestGetStream, httpRequestPost } from '../HttpService';
 import ResponseResult from '../ResponseResult';
 import { Common } from '../../api/Common';
 import { LatestRequestParam } from '../../viewmodel/request/LatestRequestParam';
@@ -28,6 +28,10 @@ export class MediaRequest {
   // 获取剧集集数信息地址
   static getEmbyShowsEpisodesUrl = (itemId: string) => {
     return `${this.getEmbyBaseUrl()}/Shows/${itemId}/Episodes`
+  }
+  // 获取字幕地址
+  static getSubTitleUrl = (itemId: string, mediaSourceId: string, index: number, format: string = 'srt') => {
+    return `${this.getEmbyBaseUrl()}/Videos/${itemId}/${mediaSourceId}/Subtitles/${index}/Stream.${format}`
   }
   // 获取视频播放地址
   static getPlayUrl = (params: PlayUrlParams): string => {
@@ -177,7 +181,8 @@ export class MediaRequest {
     requestParams['Recursive'] = params.Recursive || true
     requestParams['userId'] = params.userId || Common.getUserId()
     requestParams['IncludeItemTypes'] = params.IncludeItemTypes || 'Movie,Series'
-    requestParams['Fields'] = params.Fields || 'BasicSyncInfo,CanDelete,Container,PrimaryImageAspectRatio,ProductionYear,CommunityRating,OfficialRating,Prefix'
+    requestParams['Fields'] = params.Fields ||
+      'BasicSyncInfo,CanDelete,Container,PrimaryImageAspectRatio,ProductionYear,CommunityRating,OfficialRating,Prefix'
     requestParams['StartIndex'] = params.StartIndex || 0
     requestParams['EnableImageTypes'] = params.EnableImageTypes || 'Primary,Backdrop,Thumb'
     requestParams['ImageTypeLimit'] = params.ImageTypeLimit || '1'
@@ -205,5 +210,9 @@ export class MediaRequest {
   static getOneUserItem = (itemId: string): Promise<ResponseResult> => {
     const requestUrl = `${this.getEmbyBaseUrl()}/Users/${Common.getUserId()}/Items/${itemId}`
     return httpRequestGet(requestUrl, {})
+  }
+  // 获取字幕内容
+  static getSubTitleContent = (url: string): Promise<ResponseResult> => {
+    return httpRequestGetStream(url, {})
   }
 }

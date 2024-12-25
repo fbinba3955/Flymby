@@ -119,6 +119,7 @@ export interface MediaStream {
   ColorSpace?:                     string;
   TimeBase:                        string;
   VideoRange?:                     string;
+  Title:                           string;
   DisplayTitle:                    string;
   DisplayLanguage?:                string;
   NalLengthSize?:                  string;
