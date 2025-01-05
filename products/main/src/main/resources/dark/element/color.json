@@ -1,0 +1,72 @@
+{
+  "color": [
+    {
+      "name": "main",
+      "value": "#0A59F7"
+    },
+    {
+      "name": "red",
+      "value": "#FF0000"
+    },
+    {
+      "name": "white",
+      "value": "#CCC"
+    },
+    {
+      "name": "white_gray",
+      "value": "#AAA"
+    },
+    {
+      "name": "gray",
+      "value": "#999"
+    },
+    {
+      "name": "dark_gray",
+      "value": "#666"
+    },
+    {
+      "name": "start_window_background",
+      "value": "#F1F3F5"
+    },
+    {
+      "name": "text_light",
+      "value": "#FFF"
+    },
+    {
+      "name": "background_main",
+      "value": "#000000"
+    },
+    {
+      "name": "background_main_2",
+      "value": "#010101"
+    },
+    {
+      "name": "background_main_3",
+      "value": "#111111"
+    },
+    {
+      "name": "background_tip",
+      "value": "#999"
+    },
+    {
+      "name": "divide",
+      "value": "#666"
+    },
+    {
+      "name": "background_dark",
+      "value": "#000"
+    },
+    {
+      "name": "text_main",
+      "value": "#CCC"
+    },
+    {
+      "name": "text_tip",
+      "value": "#999"
+    },
+    {
+      "name": "bg_placeholder",
+      "value": "#AAA"
+    }
+  ]
+}

@@ -244,12 +244,15 @@ struct Home {
 
       Divider()
         .height(1)
+        .color($r('sys.color.ohos_id_color_button_divider'))
       Column() {
         this.mainView()
       }.width("100%").layoutWeight(1)
+      .backgroundColor($r('sys.color.ohos_id_color_sub_background'))
     }
     .width("100%")
     .justifyContent(FlexAlign.Start)
+    .backgroundColor($r('sys.color.ohos_id_color_sub_background'))
   }
 }
 

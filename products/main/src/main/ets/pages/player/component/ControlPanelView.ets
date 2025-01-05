@@ -4,6 +4,7 @@
  * @author shijianting
  * @date 2024/12/16 18:40
  */
+import { DateUtil } from "@pura/harmony-utils";
 import StringUtil from "../../../utils/StringUtil";
 import { MediaStream } from "../../../viewmodel/response/EpisodeDetailResponse";
 
@@ -14,7 +15,7 @@ export struct ControlPanelView {
   @Prop subTitleList: MediaStream[];
   @Prop currentSubTitleIndex: number;
   @Prop speed: string;
-  @Prop currentTime: number;
+  @Prop @Watch("updateSystemTime") currentTime: number;
   @Prop totalTime: number;
   @Prop playing: boolean;
   @Prop itemName: string;
@@ -66,7 +67,7 @@ export struct ControlPanelView {
               .fontColor(ele.Index === this.currentSubTitleIndex ? $r('app.color.main') : $r('app.color.text_main'))
             Text(ele.Title)
               .fontSize(10)
-              .fontColor(ele.Index === this.currentSubTitleIndex ? $r('app.color.main') : $r('app.color.text_main'))
+              .fontColor(ele.Index === this.currentSubTitleIndex ? $r('app.color.main') : $r('app.color.text_tip'))
               .margin({ top: 3 })
           }
           .width('100%')
@@ -78,7 +79,7 @@ export struct ControlPanelView {
           })
 
           if (this.subTitleList && index != this.subTitleList.length - 1) {
-            Divider().height(10).width('80%').color('#ccc')
+            Divider().height(10).width('80%').color($r('sys.color.ohos_id_color_button_divider'))
           }
         }.padding(5).height(40)
       })
@@ -92,7 +93,7 @@ export struct ControlPanelView {
         Column()
           .width("90%")
           .height("100%")
-          .backgroundColor($r('app.color.background_dark'))
+          .backgroundColor(Color.Black)
           .opacity(0.6)
           .borderRadius("10vp")
         Column() {
@@ -101,7 +102,7 @@ export struct ControlPanelView {
               if (this.canLast) {
                 SymbolGlyph($r('sys.symbol.backward_end_fill'))
                   .fontSize(20)
-                  .fontColor([$r('app.color.text_light')])
+                  .fontColor([$r('app.color.white')])
                   .margin({ right: 30 })
                   .clickEffect({
                     scale: 0.5,
@@ -113,7 +114,7 @@ export struct ControlPanelView {
               }
               if (this.canNext) {
                 SymbolGlyph($r('sys.symbol.forward_end_fill'))
-                  .fontColor([$r('app.color.text_light')])
+                  .fontColor([$r('app.color.white')])
                   .fontSize(20)
                   .margin({ right: 30 })
                   .clickEffect({
@@ -133,12 +134,12 @@ export struct ControlPanelView {
                     .width(20)
                     .height(20)
                     .margin({ right: 30 })
-                    .color(0xFFFFFF)
+                    .color($r('app.color.white'))
                 } else {
                   SymbolGlyph($r('sys.symbol.textformat_size_square'))
                     .fontSize(20)
                     .margin({ right: 30 })
-                    .fontColor([$r('app.color.text_light')])
+                    .fontColor([$r('app.color.white')])
                     .clickEffect({
                       scale: 0.5,
                       level: ClickEffectLevel.LIGHT
@@ -154,7 +155,7 @@ export struct ControlPanelView {
                   scale: 0.5,
                   level: ClickEffectLevel.LIGHT
                 })
-                .fontColor($r('app.color.text_light'))
+                .fontColor($r('app.color.white'))
                 .bindMenu([
                   {
                     value: '1x',
@@ -183,7 +184,7 @@ export struct ControlPanelView {
                 ])
               SymbolGlyph($r('sys.symbol.rotate_left'))
                 .fontSize(20)
-                .fontColor([$r('app.color.text_light')])
+                .fontColor([$r('app.color.white')])
                 .margin({ right: 0 })
                 .clickEffect({
                   scale: 0.5,
@@ -205,20 +206,20 @@ export struct ControlPanelView {
           Row() {
             Text(StringUtil.number2time(this.currentTime))
               .fontSize("10vp")
-              .fontColor($r("app.color.text_light"))
+              .fontColor($r("app.color.white"))
             Slider({
               value: this.currentTime,
               min: 0,
               max: this.totalTime,
               style: SliderStyle.OutSet
             })
-              .blockColor($r('app.color.text_light'))// 滑块颜色
-              .blockSize({ width: 8, height: 8 })// 滑块大小
-              .trackColor($r('app.color.text_tip'))// 未滑动部分颜色
-              .selectedColor($r('app.color.text_light'))// 已滑动部分颜色
+              .blockColor($r('app.color.white'))// 滑块颜色
+              .blockSize({ width: 5, height: 5 })// 滑块大小
+              .trackColor($r('app.color.dark_gray'))// 未滑动部分颜色
+              .selectedColor($r('app.color.white'))// 已滑动部分颜色
               .stepColor($r('app.color.main'))
               .stepSize(1)
-              .trackThickness(3)
+              .trackThickness(5)
               .showTips(false)
               .layoutWeight(1)
               .onChange((value: number, mode: SliderChangeMode) => {
@@ -230,7 +231,7 @@ export struct ControlPanelView {
               })
             Text(StringUtil.number2time(this.totalTime))
               .fontSize("10vp")
-              .fontColor($r("app.color.text_light"))
+              .fontColor($r("app.color.white"))
           }
           .alignItems(VerticalAlign.Center)
           .justifyContent(FlexAlign.Center)
@@ -250,7 +251,7 @@ export struct ControlPanelView {
       Row() {
         SymbolGlyph($r('sys.symbol.gobackward_15'))
           .fontSize(40)
-          .fontColor([$r('app.color.text_light')])
+          .fontColor([$r('app.color.white')])
           .clickEffect({
             scale: 0.5,
             level: ClickEffectLevel.LIGHT
@@ -260,7 +261,7 @@ export struct ControlPanelView {
           })
         SymbolGlyph(this.playing ? $r('sys.symbol.pause') : $r('sys.symbol.play'))
           .fontSize(40)
-          .fontColor([$r('app.color.text_light')])
+          .fontColor([$r('app.color.white')])
           .clickEffect({
             scale: 0.5,
             level: ClickEffectLevel.LIGHT
@@ -275,7 +276,7 @@ export struct ControlPanelView {
           .margin({ right: "25%", left: "25%" })
         SymbolGlyph($r('sys.symbol.goforward_30'))
           .fontSize(40)
-          .fontColor([$r('app.color.text_light')])
+          .fontColor([$r('app.color.white')])
           .clickEffect({
             scale: 0.5,
             level: ClickEffectLevel.LIGHT
@@ -300,7 +301,7 @@ export struct ControlPanelView {
       Row() {
         SymbolGlyph($r('sys.symbol.arrow_left'))
           .fontSize(20)
-          .fontColor([$r('app.color.text_light')])
+          .fontColor([$r('app.color.white')])
           .width(20)
           .height(20)
           .clickEffect({
@@ -314,13 +315,13 @@ export struct ControlPanelView {
           Text(this.itemName)
             .width("70%")
             .fontSize(13)
-            .fontColor($r('app.color.text_light'))
+            .fontColor($r('app.color.white'))
             .margin({ left: 10 })
           if (this.subName) {
             Text(this.subName)
               .width("70%")
               .fontSize(11)
-              .fontColor($r('app.color.text_tip'))
+              .fontColor($r('app.color.white_gray'))
               .margin({ left: 10, top: 3 })
           }
         }
@@ -331,15 +332,26 @@ export struct ControlPanelView {
       })
       .padding({ left: 30, top: 40 })
 
-      // 实时网速
+      // 右上角信息显示
       Row() {
-        SymbolGlyph($r('sys.symbol.network_acceleration'))
-          .fontSize(10)
-          .fontColor([$r('app.color.text_light')])
-        Text(this.currentNetDxSpeed)
-          .fontSize("10vp")
-          .fontColor($r("app.color.text_light"))
-          .margin({ left: 3 })
+        // 实时网速
+        Row() {
+          SymbolGlyph($r('sys.symbol.network_acceleration'))
+            .fontSize(10)
+            .fontColor([$r('app.color.white')])
+          Text(this.currentNetDxSpeed)
+            .fontSize("10vp")
+            .fontColor($r('app.color.white'))
+            .margin({ left: 3 })
+        }.width(80)
+        .justifyContent(FlexAlign.End)
+        // 当前时间
+        Row() {
+          Text(this.systemTime)
+            .fontSize("10vp")
+            .fontColor($r("app.color.white"))
+        }.width(40)
+        .justifyContent(FlexAlign.End)
       }
       .alignItems(VerticalAlign.Center)
       .justifyContent(FlexAlign.Center)
@@ -348,6 +360,7 @@ export struct ControlPanelView {
         'top': { 'anchor': '__container__', 'align': VerticalAlign.Top },
         'right': { 'anchor': '__container__', 'align': HorizontalAlign.End },
       })
+
     }.width("100%").height("100%")
     .onClick(() => {
       this.showAndRefreshControlPanel()
@@ -355,4 +368,9 @@ export struct ControlPanelView {
   }
 
   @Consume('navPathStack') navPathStack: NavPathStack;
+  @State systemTime: string = "";
+
+  updateSystemTime() {
+    this.systemTime = DateUtil.getTodayStr("HH:mm");
+  }
 }

@@ -1,11 +1,20 @@
-import { AbilityConstant, UIAbility, Want } from '@kit.AbilityKit';
+import { AbilityConstant, common, ConfigurationConstant, UIAbility, Want } from '@kit.AbilityKit';
 import { window } from '@kit.ArkUI';
 import { Logger } from '@ohos/common';
+import { AppUtil } from '@pura/harmony-utils';
+import { PreferencesManager } from '../utils/PreferencesManager';
 
 export default class MainAbility extends UIAbility {
+
+  private preferencesManager?: PreferencesManager
+
   onCreate(want: Want, launchParam: AbilityConstant.LaunchParam): void {
     Logger.info('Ability onCreate');
     console.log('========= Ability onCreate');
+  }
+
+  init() {
+    AppUtil.init(getContext() as common.UIAbilityContext);
   }
 
   onDestroy(): void {
@@ -15,7 +24,7 @@ export default class MainAbility extends UIAbility {
   onWindowStageCreate(windowStage: window.WindowStage): void {
     // Main window is created, set main page for this ability.
     Logger.info('Ability onWindowStageCreate');
-
+    this.init();
     windowStage.loadContent('pages/Index', (err) => {
       if (err.code) {
         Logger.error('Failed to load the content. Cause: %{public}s', JSON.stringify(err) ?? '');

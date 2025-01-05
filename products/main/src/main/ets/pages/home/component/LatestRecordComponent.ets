@@ -33,7 +33,7 @@ struct LatestRecordComponent {
         .margin({ bottom: "5vp" })
         .fontSize("16fp")
         .fontWeight(800)
-        .fontColor($r('app.color.text_tip'))
+        .fontColor($r('app.color.text_main'))
       Scroll() {
         Flex({ direction: FlexDirection.Row, wrap: FlexWrap.NoWrap }) {
           ForEach(this.infos, (item: LatestRecordResponse, index) => {

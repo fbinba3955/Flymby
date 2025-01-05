@@ -80,6 +80,7 @@ struct Collection {
     .height('100%')
     .width('100%')
     .layoutWeight(1)
+    .backgroundColor($r('sys.color.ohos_id_color_sub_background'))
   }
 
   // 区域View
@@ -91,7 +92,7 @@ struct Collection {
           .margin({ bottom: "5vp" })
           .fontSize("16fp")
           .fontWeight(800)
-          .fontColor($r('app.color.text_tip'))
+          .fontColor($r('app.color.text_main'))
         Scroll() {
           Row() {
             ForEach(videoType === "Movie" ? this.mMovieItems : this.mSeriesItems, (item: Item, index) => {
@@ -113,7 +114,7 @@ struct Collection {
           .margin({ bottom: "5vp" })
           .fontSize("16fp")
           .fontWeight(800)
-          .fontColor($r('app.color.text_tip'))
+          .fontColor($r('app.color.text_main'))
         Scroll() {
           Row() {
             ForEach(this.mEpisodeItems, (item: Item, index) => {

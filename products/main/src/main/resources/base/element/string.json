@@ -231,6 +231,14 @@
     {
       "name": "play_setting",
       "value": "播放设置"
+    },
+    {
+      "name": "play",
+      "value": "播放"
+    },
+    {
+      "name": "display",
+      "value": "显示"
     }
   ]
 }

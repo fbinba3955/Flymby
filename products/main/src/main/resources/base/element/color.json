@@ -9,6 +9,22 @@
       "value": "#FF0000"
     },
     {
+      "name": "white",
+      "value": "#FFF"
+    },
+    {
+      "name": "white_gray",
+      "value": "#CCC"
+    },
+    {
+      "name": "gray",
+      "value": "#999"
+    },
+    {
+      "name": "dark_gray",
+      "value": "#666"
+    },
+    {
       "name": "start_window_background",
       "value": "#F1F3F5"
     },
@@ -18,7 +34,7 @@
     },
     {
       "name": "background_main",
-      "value": "#FFFFFF"
+      "value": "#FFF"
     },
     {
       "name": "background_main_2",
