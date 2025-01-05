@@ -26,7 +26,7 @@ import { PlayerStatus } from "./model";
 import { doReportPlay, doReportProgress, doReportStop } from "./ReportUtil";
 import { NetSpeedManager } from "./manager/NetSpeedManager";
 import { SubTitleViewController } from "./component/SubTitleView";
-import { createPlaybackCommonBodyParam } from "../../api/emby/util/RequestUtil";
+import { AppUtil } from "@pura/harmony-utils";
 
 
 @Builder
@@ -230,12 +230,16 @@ struct Player {
   }
 
   onShown() {
+    // 屏幕常亮
+    AppUtil.setWindowKeepScreenOn(true)
     this.setOrientation(this.screenMode);
     // 轮训字幕
     this.mSubTitleViewController?.startWatch()
   }
 
   onHidden() {
+    // 关闭屏幕常亮
+    AppUtil.setWindowKeepScreenOn(false)
     this.mSubTitleViewController?.stopWatch()
   }
 
@@ -545,6 +549,9 @@ struct Player {
   watchPlayStatusChange() {
     switch (this.mPlayerStatus) {
       case PlayerStatus.INITIALIZED:
+        let playStrategy : media.PlaybackStrategy = {preferredWidth: 1, preferredHeight: 2, preferredBufferDuration: 5,
+          preferredHdr: false};
+        this.avPlayer?.setPlaybackStrategy(playStrategy)
         this.avPlayer?.prepare(); // 初始化完成，进入准备状态
         break;
       case PlayerStatus.PREPARED:
