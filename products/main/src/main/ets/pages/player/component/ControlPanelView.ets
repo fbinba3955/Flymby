@@ -4,6 +4,7 @@
  * @author shijianting
  * @date 2024/12/16 18:40
  */
+import { DateUtil } from "@pura/harmony-utils";
 import StringUtil from "../../../utils/StringUtil";
 import { MediaStream } from "../../../viewmodel/response/EpisodeDetailResponse";
 
@@ -14,7 +15,7 @@ export struct ControlPanelView {
   @Prop subTitleList: MediaStream[];
   @Prop currentSubTitleIndex: number;
   @Prop speed: string;
-  @Prop currentTime: number;
+  @Prop @Watch("updateSystemTime") currentTime: number;
   @Prop totalTime: number;
   @Prop playing: boolean;
   @Prop itemName: string;
@@ -331,15 +332,26 @@ export struct ControlPanelView {
       })
       .padding({ left: 30, top: 40 })
 
-      // 实时网速
+      // 右上角信息显示
       Row() {
-        SymbolGlyph($r('sys.symbol.network_acceleration'))
-          .fontSize(10)
-          .fontColor([$r('app.color.white')])
-        Text(this.currentNetDxSpeed)
-          .fontSize("10vp")
-          .fontColor($r('app.color.white'))
-          .margin({ left: 3 })
+        // 实时网速
+        Row() {
+          SymbolGlyph($r('sys.symbol.network_acceleration'))
+            .fontSize(10)
+            .fontColor([$r('app.color.white')])
+          Text(this.currentNetDxSpeed)
+            .fontSize("10vp")
+            .fontColor($r('app.color.white'))
+            .margin({ left: 3 })
+        }.width(80)
+        .justifyContent(FlexAlign.End)
+        // 当前时间
+        Row() {
+          Text(this.systemTime)
+            .fontSize("10vp")
+            .fontColor($r("app.color.white"))
+        }.width(40)
+        .justifyContent(FlexAlign.End)
       }
       .alignItems(VerticalAlign.Center)
       .justifyContent(FlexAlign.Center)
@@ -348,6 +360,7 @@ export struct ControlPanelView {
         'top': { 'anchor': '__container__', 'align': VerticalAlign.Top },
         'right': { 'anchor': '__container__', 'align': HorizontalAlign.End },
       })
+
     }.width("100%").height("100%")
     .onClick(() => {
       this.showAndRefreshControlPanel()
@@ -355,4 +368,9 @@ export struct ControlPanelView {
   }
 
   @Consume('navPathStack') navPathStack: NavPathStack;
+  @State systemTime: string = "";
+
+  updateSystemTime() {
+    this.systemTime = DateUtil.getTodayStr("HH:mm");
+  }
 }
