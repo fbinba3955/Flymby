@@ -244,9 +244,11 @@ struct Home {
 
       Divider()
         .height(1)
+        .color($r('app.color.divide'))
       Column() {
         this.mainView()
       }.width("100%").layoutWeight(1)
+      .backgroundColor($r('app.color.background_main'))
     }
     .width("100%")
     .justifyContent(FlexAlign.Start)

@@ -393,7 +393,7 @@ export struct EmbyEpisodeDetail {
         }
 
         SymbolGlyph($r('sys.symbol.arrow_left'))
-          .fontColor([$r('app.color.text_light')])
+          .fontColor([Color.White])
           .fontSize("20fp")
           .alignRules({
             'top': { 'anchor': '__container__', 'align': VerticalAlign.Top },
@@ -1047,6 +1047,7 @@ export struct EmbyEpisodeDetail {
       Row() {
         SymbolGlyph($r('sys.symbol.arrow_left'))
           .fontSize("20fp")
+          .fontColor([Color.White])
           .margin({ right: "20vp" })
           .clickEffect({
             scale: 0.5,

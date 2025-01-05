@@ -75,7 +75,7 @@ struct Index {
   tabBuilder(index: number, name: string, icon: Resource) {
     Column() {
       SymbolGlyph(icon)
-        .fontColor(this.currentIndex === index ? ['#007DFF'] : ['#000'])
+        .fontColor(this.currentIndex === index ? [$r('app.color.main')] : [$r('app.color.text_main')])
         .fontSize(20)
       Text(name)
         .fontColor(this.currentIndex === index ? $r('app.color.main') : $r('app.color.text_main'))
@@ -219,7 +219,7 @@ struct Index {
           .width('100%')
           .height('100%')
           .margin({ top: 0 })
-          .backgroundColor('#F1F3F5')
+          .backgroundColor($r('app.color.background_main'))
           .animationMode(AnimationMode.NO_ANIMATION)
           if (this.privateShow) {
             // 隐私协议声明部分

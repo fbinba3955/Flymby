@@ -31,7 +31,7 @@ struct Setting {
     ListItem({ style: ListItemStyle.CARD }) {
       Row(){
         SymbolGlyph(icon)
-          .fontColor(['#007DFF'])
+          .fontColor([$r('app.color.main'), $r('app.color.text_main')])
           .fontSize(18)
           .margin({right: '8vp'})
           .renderingStrategy(SymbolRenderingStrategy.MULTIPLE_COLOR)
