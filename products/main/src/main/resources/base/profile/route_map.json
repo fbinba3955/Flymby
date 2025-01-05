@@ -71,6 +71,14 @@
       "data": {
         "description": "PlaySettingPage"
       }
+    },
+    {
+      "name": "DisplaySettingPage",
+      "pageSourceFile": "src/main/ets/pages/setting/DisplaySettingPage.ets",
+      "buildFunction": "DisplaySettingPageBuilder",
+      "data": {
+        "description": "DisplaySettingPage"
+      }
     }
   ]
 }

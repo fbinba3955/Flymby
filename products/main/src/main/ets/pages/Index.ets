@@ -8,7 +8,7 @@ import Home from './home/fragment/Home'
 import { Logger } from '@ohos/common'
 import { resourceManager } from '@kit.LocalizationKit'
 import DeviceUtil from '../utils/DeviceUtil'
-import { bundleManager, common } from '@kit.AbilityKit'
+import { bundleManager, common, ConfigurationConstant } from '@kit.AbilityKit'
 import { PreferencesManager } from '../utils/PreferencesManager'
 
 interface tabItem {
@@ -49,6 +49,10 @@ struct Index {
   init() {
     DeviceUtil.getWindowCutoutAvoidArea(getContext(this))
     this.bundleInfo = bundleManager.getBundleInfoForSelfSync(bundleManager.BundleFlag.GET_BUNDLE_INFO_WITH_APPLICATION)
+    this.preferencesManager = new PreferencesManager(getContext())
+    // 设置显示模式
+    const displayMode = this.preferencesManager?.get("displayIndex", ConfigurationConstant.ColorMode.COLOR_MODE_LIGHT) as number
+    getContext() .getApplicationContext().setColorMode(displayMode)
   }
 
   changeTabIndex: (tabIndex: number) => void =

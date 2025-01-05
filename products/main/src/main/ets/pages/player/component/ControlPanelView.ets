@@ -78,7 +78,7 @@ export struct ControlPanelView {
           })
 
           if (this.subTitleList && index != this.subTitleList.length - 1) {
-            Divider().height(10).width('80%').color($r('app.color.divide'))
+            Divider().height(10).width('80%').color($r('sys.color.ohos_id_color_button_divider'))
           }
         }.padding(5).height(40)
       })

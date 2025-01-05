@@ -63,20 +63,22 @@ struct Setting {
 
       List({ space: "10vp", initialIndex: 0 }) {
         ListItemGroup({ style: ListItemGroupStyle.CARD }) {
-          this.SettingListItem(getContext().resourceManager.getStringSync($r('app.string.play_setting')), $r('sys.symbol.play_round_rectangle'), () => {
+          this.SettingListItem(getContext().resourceManager.getStringSync($r('app.string.play')), $r('sys.symbol.play_round_rectangle'), () => {
             const params: Record<string, Object> = {}
             this.navPathStack?.pushPathByName('PlaySettingPage', params)
           })
-          // this.SettingListItem('下载', $r('sys.symbol.download'))
-          // this.SettingListItem('显示', $r('sys.symbol.sun_max'))
+          this.SettingListItem(getContext().resourceManager.getStringSync($r('app.string.display')), $r('sys.symbol.circle_lefthalf_inset_filled'), () => {
+            const params: Record<string, Object> = {}
+            this.navPathStack?.pushPathByName('DisplaySettingPage', params)
+          })
         }
         ListItemGroup({ style: ListItemGroupStyle.CARD }) {
-          this.SettingListItem('博客', $r('sys.symbol.share'), () => {
-            const params: Record<string, Object> = {
-              "url": "www.wzhi.top",
-            }
-            this.navPathStack?.pushPathByName('WebViewPage', params)
-          })
+          // this.SettingListItem('博客', $r('sys.symbol.share'), () => {
+          //   const params: Record<string, Object> = {
+          //     "url": "www.wzhi.top",
+          //   }
+          //   this.navPathStack?.pushPathByName('WebViewPage', params)
+          // })
           this.SettingListItem('隐私协议', $r('sys.symbol.private_browsing_mode'), () => {
             const params: Record<string, Object> = {
               "url": "https://www.wzhi.top/privacy/",
@@ -94,9 +96,10 @@ struct Setting {
       .width('100%')
       .multiSelectable(true)
     }
-    .margin({top: 50})
+    .padding({top: 50})
     .width('100%')
     .height('100%')
+    .backgroundColor($r('sys.color.ohos_id_color_sub_background'))
   }
 }
 

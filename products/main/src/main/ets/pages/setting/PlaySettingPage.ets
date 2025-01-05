@@ -295,7 +295,7 @@ export struct PlaySettingPage {
       .width('100%')
       .backgroundColor($r('sys.color.ohos_id_color_sub_background'))
     }
-    .title(getContext().resourceManager.getStringSync($r('app.string.play_setting')))
+    .title(getContext().resourceManager.getStringSync($r('app.string.play')))
     .onWillAppear(() => {
       this.onWillAppear()
     })
