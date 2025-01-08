@@ -5,8 +5,11 @@
  * @date 2025/1/8 17:13
  */
 
+import { Logger } from "@ohos/common";
 import { httpRequestPostWithHeaders } from "../../../api/HttpService";
+import ResponseResult from "../../../api/ResponseResult";
 import to from "../../../utils/to";
+import { Request } from "../api/Request";
 
 
 @Builder
@@ -55,20 +58,17 @@ export struct Home {
   }
 
   @Consume('navPathStack') navPathStack: NavPathStack;
+  request: Request = new Request()
 
   onWillAppear() {
     this.init()
   }
 
   async init() {
-    const param: Record<string, Object> = {
-      "username": "admin",
-      "password": "Sjt3953395",
+    const response: ResponseResult = await this.request.login('admin', 'Sjt3953395')
+    if (response.errorCode !== 0) {
+      Logger.warn("失败了")
     }
-    const header: Record<string, string> = {
-      "Content-Type": "application/json",
-    }
-    const result = await to(httpRequestPostWithHeaders("http://home.881023.top:13378/login", param, header))
   }
 
   onWillDisappear() {

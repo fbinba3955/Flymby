@@ -161,6 +161,7 @@ function doHttpRequest(responseResult: Promise<http.HttpResponse>) {
       serverData.errorCode = resultJson.errorCode;
       serverData.errorMsg = resultJson.errorMsg;
     } else {
+      serverData.errorCode = value.responseCode;
       serverData.errorMsg = `${$r('app.string.http_error_message')}&${value.responseCode}`;
     }
     return serverData;
