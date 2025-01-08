@@ -79,6 +79,14 @@
       "data": {
         "description": "DisplaySettingPage"
       }
+    },
+    {
+      "name": "AudioBookShelfHome",
+      "pageSourceFile": "src/main/ets/pages/audiobookshelf/page/Home.ets",
+      "buildFunction": "AudioBookShelfHomeBuilder",
+      "data": {
+        "description": "AudioBookShelfHome"
+      }
     }
   ]
 }

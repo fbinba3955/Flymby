@@ -1,4 +1,5 @@
 import { AlertDialog } from '@kit.ArkUI'
+import BuildProfile from 'BuildProfile';
 import UiUtil from '../../../utils/UiUtil';
 
 interface ArrObject {
@@ -91,6 +92,11 @@ struct Setting {
             }
             this.navPathStack?.pushPathByName('WebViewPage', params)
           })
+          if (BuildProfile.DEBUG) {
+            this.SettingListItem('测试页面', $r('sys.symbol.tip_fit_test'), () => {
+              this.navPathStack?.pushPathByName('AudioBookShelfHome', null)
+            })
+          }
         }
       }
       .width('100%')

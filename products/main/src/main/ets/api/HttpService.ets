@@ -105,7 +105,7 @@ export function httpRequestPostWithHeaders(url: string, params?: Record<string, 
 }
 
 // 发送POST请求
-export function httpPost(url: string, bodyParam: object): Promise<ResponseResult> {
+export function httpEmbyPost(url: string, bodyParam: object): Promise<ResponseResult> {
   let httpRequest = http.createHttp();
   const headers = Common.createEmbyCommonHeader()
   let responseResult = httpRequest.request(url, {
@@ -118,7 +118,7 @@ export function httpPost(url: string, bodyParam: object): Promise<ResponseResult
   return doHttpRequest(responseResult)
 }
 
-// post请求 带header
+// DELETE请求 带header
 export function httpRequestDeleteWithHeaders(url: string, params?: Record<string, Object>,
   headers?: Record<string, string>): Promise<ResponseResult> {
   let httpRequest = http.createHttp();

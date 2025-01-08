@@ -1,6 +1,6 @@
 import Constants from '../../constants/Constants';
 import { Global } from '../../constants/Global';
-import { httpPost, httpRequestDelete, httpRequestGet, httpRequestGetStream, httpRequestPost } from '../HttpService';
+import { httpEmbyPost, httpRequestDelete, httpRequestGet, httpRequestGetStream, httpRequestPost } from '../HttpService';
 import ResponseResult from '../ResponseResult';
 import { Common } from '../../api/Common';
 import { LatestRequestParam } from '../../viewmodel/request/LatestRequestParam';
@@ -78,7 +78,7 @@ export class MediaRequest {
     let requestUrl =
       `${Common.getWholeUrl(Global.currentServerInfo)}${Constants.slash}${Constants.EMBY}/Items/${id}/PlaybackInfo`
     requestUrl = `${requestUrl}?UserId=${urlParam.UserId}&IsPlayback=${urlParam.IsPlayback}&AutoOpenLiveStream=${urlParam.AutoOpenLiveStream}&StartTimeTicks=${urlParam.StartTimeTicks}&MaxStreamingBitrate=${urlParam.MaxStreamingBitrate}`
-    return httpPost(requestUrl, createPlaybackCommonBodyParam())
+    return httpEmbyPost(requestUrl, createPlaybackCommonBodyParam())
   }
   // 获取剧集集数信息
   static getShowsEpisodes = (params: ShowsEpisodesRequest): Promise<ResponseResult> => {
