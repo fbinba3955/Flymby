@@ -13,6 +13,9 @@ import ResponseResult from "../../../api/ResponseResult";
 import { LibraryModel } from "../model/data/LibraryModel";
 import { LibrariesListResp } from "../model/resp/LibrariesListResp";
 import { SymbolGlyphModifier } from "@kit.ArkUI";
+import { LibraryItemsResp } from "../model/resp/LibraryItemsResp";
+import LoadingDialogView from "../../../view/Dialog/LoadingDialogView";
+import UiUtils from "../../../utils/UiUtil";
 
 
 @Builder
@@ -22,6 +25,7 @@ export function AudioBookShelfHomeBuilder(name: string, audioBookShelfLoginInfo:
 
 @Component
 export struct AbsHome {
+
   @Builder
   LibraryItemView(library: LibraryModel) {
     Text(library.name)
@@ -86,6 +90,14 @@ export struct AbsHome {
   @State title: string = 'Audio Book Shelf';
   @State refreshing: boolean = false
   @State mLibraries: LibraryModel[] = []
+  @State mLibraryItems: LibraryModel[] = []
+
+  loadingController: CustomDialogController = new CustomDialogController({
+    builder: LoadingDialogView({ loadingText: '加载中…' }),
+    autoCancel: true,
+    customStyle: true,
+  })
+
   @State menuItems: Array<NavigationMenuItem> = [
     {
       value: 'search',
@@ -114,28 +126,30 @@ export struct AbsHome {
 
   async init() {
     AbsCommon.absToken = this.param?.token as string
-    Logger.info("========== absToken" + AbsCommon.absToken)
+    this.loadingController.open()
     const response: ResponseResult = await this.absRequest.getAllLibraries()
+    this.loadingController.close()
     if (response.errorCode === 0) {
       const data = response.data as LibrariesListResp
       this.mLibraries = data.libraries as LibraryModel[]
       // 根据libraryId获取items
       if (this.mLibraries.length > 0) {
         // 遍历获取所有library的items
-        this.mLibraries.forEach((library) => {
-          this.getLibraryItems(library.id || '')
+        this.mLibraries.forEach((library, index) => {
+          this.getLibraryItems(library.id || '', index)
         })
       }
     } else {
-      Logger.info("========== getAllLibraries fail")
+      UiUtils.toast("获取数据失败")
     }
   }
 
   // 根据libraryId获取items
-  async getLibraryItems(libraryId: string) {
+  async getLibraryItems(libraryId: string, index: number) {
     const response: ResponseResult = await this.absRequest.getLibraryItems(libraryId)
     if (response.errorCode === 0) {
-      // const data = response.data as LibraryItemsResp
+      const data = response.data as LibraryItemsResp
+      this.mLibraryItems[index].items = data.results
       Logger.info("========== getLibraryItems success")
     } else {
       Logger.info("========== getLibraryItems fail")

@@ -1,3 +1,5 @@
+import { LibraryItemModel } from "./LibraryItemModel";
+
 export interface LibraryModel {
   id?:              string;
   name?:            string;
@@ -11,6 +13,7 @@ export interface LibraryModel {
   lastScanVersion?: null | string;
   createdAt?:       number;
   lastUpdate?:      number;
+  items?:           LibraryItemModel[];
 }
 
 export interface Folder {

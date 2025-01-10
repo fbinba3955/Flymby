@@ -17,7 +17,7 @@ const getAllLibrariesApi = API + "/libraries"
  */
 export class AbsRequest {
 
-  static baseUrl:string = 'http://home.881023.top:13378'
+  static baseUrl:string = ''
 
   // 是否已经初始化成功
   static initFinish() {
@@ -35,7 +35,7 @@ export class AbsRequest {
       const failResult = new ResponseResult()
       failResult.errorCode = code
       failResult.errorMsg = msg
-      reject(failResult)
+      resolve(failResult)
     })
   }
 

@@ -216,6 +216,7 @@ export default struct Servers {
           AbsServerListView({
             serverList: this.absList,
             onSelectServer: async (serverInfo: AudioBookShelfLoginInfo) => {
+              AbsRequest.baseUrl = serverInfo.baseUrl
               // 执行abs登录操作
               this.loadingController.open()
               const response: ResponseResult = await this.absRequest.login(serverInfo.userName, serverInfo.password)
@@ -226,7 +227,7 @@ export default struct Servers {
                 if (!StringUtil.isNullStr(accessToken)) {
                   serverInfo.token = accessToken
                   AbsCommon.absToken = accessToken
-                  // 进入ads主页
+                  // 进入abs主页
                   this.navPathStack?.pushPathByName('AudioBookShelfHome', serverInfo)
                 } else {
                   UiUtils.toast("登录失败")
