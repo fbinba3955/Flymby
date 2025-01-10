@@ -1,6 +1,6 @@
 import { httpRequestGetWithHeaders, httpRequestPostWithHeaders } from "../../../api/HttpService"
 import ResponseResult from "../../../api/ResponseResult"
-import { Common } from "../Common"
+import { AbsCommon } from "../AbsCommon"
 
 const header: Record<string, string> = {
   "Content-Type": "application/json",
@@ -15,18 +15,18 @@ const getAllLibrariesApi = API + "/libraries"
 /**
  * audio book shelf接口
  */
-export class Request {
+export class AbsRequest {
 
   static baseUrl:string = 'http://home.881023.top:13378'
 
   // 是否已经初始化成功
   static initFinish() {
-    return !!Request.baseUrl
+    return !!AbsRequest.baseUrl
   }
 
   // 是否已经登录
   static loginFinish() {
-    return !!Common.absToken
+    return !!AbsCommon.absToken
   }
 
   // 创建通用的失败promise
@@ -43,29 +43,37 @@ export class Request {
   createCommonHeader(): Record<string, string> {
     const header: Record<string, string> = {}
     header['Content-Type'] = 'application/json'
-    header['Authorization'] = "Bearer " + Common.absToken
+    header['Authorization'] = "Bearer " + AbsCommon.absToken
     return header
   }
 
   // 登录
   login(username: string, password: string): Promise<ResponseResult> {
-    if (Request.initFinish() === false) {
+    if (AbsRequest.initFinish() === false) {
       return this.createFailPromise(-1009, 'baseUrl is not init')
     }
     const param: Record<string, Object> = {
       "username": username,
       "password": password,
     }
-    return httpRequestPostWithHeaders(Request.baseUrl + loginApi, param, header)
+    return httpRequestPostWithHeaders(AbsRequest.baseUrl + loginApi, param, header)
   }
 
   // 获取所有的library
   getAllLibraries(): Promise<ResponseResult> {
-    if (Request.loginFinish() === false) {
+    if (AbsRequest.loginFinish() === false) {
       return this.createFailPromise(-1008, 'not login')
     }
-    return httpRequestGetWithHeaders(Request.baseUrl + getAllLibrariesApi, {}, this.createCommonHeader())
+    return httpRequestGetWithHeaders(AbsRequest.baseUrl + getAllLibrariesApi, {}, this.createCommonHeader())
   }
 
+  // Get a Library's Items
+  // 获取一个library的items
+  getLibraryItems(libraryId: string): Promise<ResponseResult> {
+    if (AbsRequest.loginFinish() === false) {
+      return this.createFailPromise(-1008, 'not login')
+    }
+    return httpRequestGetWithHeaders(AbsRequest.baseUrl + API + '/libraries/' + libraryId + '/items', {}, this.createCommonHeader())
+  }
 }
 

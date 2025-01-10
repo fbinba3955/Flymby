@@ -2,9 +2,9 @@ import ResponseResult from "../../../api/ResponseResult"
 import StringUtil from "../../../utils/StringUtil"
 import UiUtils from "../../../utils/UiUtil"
 import InputGroup from "../../../view/InputGroup"
-import { Request } from "../../audiobookshelf/api/Request"
+import { AbsRequest } from "../../audiobookshelf/api/AbsRequest"
 import { AudioBookShelfLoginInfo } from "../../audiobookshelf/model/AudioBookShelfLoginInfo"
-import { LoginResultResp } from "../../audiobookshelf/model/LoginResultResp"
+import { LoginResultResp } from "../../audiobookshelf/model/resp/LoginResultResp"
 
 /**
  * 添加audioBookShelf服务器页面
@@ -19,7 +19,7 @@ export struct AddAbsServerView {
   @State isHttps: boolean = false
   @State isConfirmLoading: boolean = false
   @Prop serverList: AudioBookShelfLoginInfo[]
-  request: Request = new Request()
+  absRequest: AbsRequest = new AbsRequest()
 
   @Builder
   customBuilder() {
@@ -59,7 +59,7 @@ export struct AddAbsServerView {
       );
       serverInfo.remark = this.serverName
       this.isConfirmLoading = true
-      const response: ResponseResult = await this.request.login('admin', 'Sjt3953395')
+      const response: ResponseResult = await this.absRequest.login(this.serverUserName, this.serverPassword)
       this.isConfirmLoading = false
       const data: LoginResultResp = response.data as LoginResultResp
       if (response.errorCode === 0) {

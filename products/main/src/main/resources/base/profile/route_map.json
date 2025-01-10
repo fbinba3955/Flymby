@@ -82,7 +82,7 @@
     },
     {
       "name": "AudioBookShelfHome",
-      "pageSourceFile": "src/main/ets/pages/audiobookshelf/page/Home.ets",
+      "pageSourceFile": "src/main/ets/pages/audiobookshelf/page/AbsHome.ets",
       "buildFunction": "AudioBookShelfHomeBuilder",
       "data": {
         "description": "AudioBookShelfHome"
