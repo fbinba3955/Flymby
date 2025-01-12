@@ -16,7 +16,13 @@ import { SymbolGlyphModifier } from "@kit.ArkUI";
 import { LibraryItemsResp } from "../model/resp/LibraryItemsResp";
 import LoadingDialogView from "../../../view/Dialog/LoadingDialogView";
 import UiUtils from "../../../utils/UiUtil";
+import { LibraryItemModel } from "../model/data/LibraryItemModel";
+import { CommonStyles } from "../../../styles/CommonStyles";
 
+class LibraryGroup {
+  items?: LibraryModel[]
+  id?: string
+}
 
 @Builder
 export function AudioBookShelfHomeBuilder(name: string, audioBookShelfLoginInfo: AudioBookShelfLoginInfo) {
@@ -28,11 +34,56 @@ export struct AbsHome {
 
   @Builder
   LibraryItemView(library: LibraryModel) {
-    Text(library.name)
-      .margin({ bottom: "5vp" })
-      .fontSize("16fp")
-      .fontWeight(800)
-      .fontColor($r('app.color.text_main'))
+    Column() {
+      Text(library.name)
+        .margin({ bottom: "5vp" })
+        .fontSize("16fp")
+        .fontWeight(800)
+        .fontColor($r('app.color.text_main'))
+      this.MediaItemView(library.id || '')
+    }
+    .alignItems(HorizontalAlign.Start)
+    .margin({ bottom: 10 })
+  }
+
+  @Builder
+  MediaItemView(id: string) {
+    Scroll() {
+      Row() {
+        ForEach(this.mLibraryGroups.find(ele => ele.id === id)?.items || [], (libraryItemModel: LibraryItemModel, index) => {
+          Column() {
+            Image(AbsRequest.baseUrl + libraryItemModel.media?.coverPath)// 直接加载网络地址，请填写一个具体的网络图片地址
+              .alt($r('app.media.ic_no_image_1_1'))// 使用alt，在网络图片加载成功前使用占位图
+              .width(128)
+              .height(128)
+              .objectFit(ImageFit.Cover)
+              .backgroundColor($r('app.color.background_main'))
+              .borderRadius("5vp")
+              .margin({ bottom: 3 })
+            Text(libraryItemModel.media?.metadata?.title)
+              .fontSize(12)
+              .fontColor($r('app.color.text_main'))
+              .width(128)
+              .height(30)
+              .padding({left: 5, right: 5})
+              .maxLines(2)
+          }
+          .margin({ right: 8 })
+          .alignItems(HorizontalAlign.Center)
+          .clickEffect(CommonStyles.itemClickEffect)
+          .onClick(() => {
+            // const params: Record<string, Object> = {
+            //   "ParentId": libraryItemModel.id + "",
+            //   "ParentName": libraryItemModel.name,
+            // }
+            // this.navPathStack?.pushPathByName('MediaStorePage', params)
+          })
+        })
+      }
+      .alignSelf(ItemAlign.Start)
+    }
+    .scrollable(ScrollDirection.Horizontal)
+    .scrollBar(BarState.Off)
   }
 
   build() {
@@ -41,7 +92,7 @@ export struct AbsHome {
         Refresh({ refreshing: $$this.refreshing }) {
           Scroll() {
             Column() {
-              ForEach(this.mLibraries, (library: LibraryModel, index) => {
+              ForEach(this.mLibraryItems, (library: LibraryModel, index) => {
                 Column() {
                   this.LibraryItemView(library)
                 }
@@ -89,8 +140,13 @@ export struct AbsHome {
   param?: AudioBookShelfLoginInfo
   @State title: string = 'Audio Book Shelf';
   @State refreshing: boolean = false
-  @State mLibraries: LibraryModel[] = []
   @State mLibraryItems: LibraryModel[] = []
+  @State @Watch('libraryGroupsChange') mLibraryGroups: LibraryGroup[] = []
+
+  libraryGroupsChange() {
+    Logger.info("=========== libraryGroupsChange:" + JSON.stringify(this.mLibraryGroups))
+    Logger.info("=========== libraryGroupsChange1222:" + JSON.stringify(this.mLibraryGroups?.[0]?.items))
+  }
 
   loadingController: CustomDialogController = new CustomDialogController({
     builder: LoadingDialogView({ loadingText: '加载中…' }),
@@ -131,11 +187,11 @@ export struct AbsHome {
     this.loadingController.close()
     if (response.errorCode === 0) {
       const data = response.data as LibrariesListResp
-      this.mLibraries = data.libraries as LibraryModel[]
+      this.mLibraryItems = data.libraries as LibraryModel[]
       // 根据libraryId获取items
-      if (this.mLibraries.length > 0) {
+      if (this.mLibraryItems.length > 0) {
         // 遍历获取所有library的items
-        this.mLibraries.forEach((library, index) => {
+        this.mLibraryItems.forEach((library, index) => {
           this.getLibraryItems(library.id || '', index)
         })
       }
@@ -149,7 +205,10 @@ export struct AbsHome {
     const response: ResponseResult = await this.absRequest.getLibraryItems(libraryId)
     if (response.errorCode === 0) {
       const data = response.data as LibraryItemsResp
-      this.mLibraryItems[index].items = data.results
+      const libraryGroup: LibraryGroup = new LibraryGroup()
+      libraryGroup.id = libraryId
+      libraryGroup.items = data.results
+      this.mLibraryGroups.push(libraryGroup)
       Logger.info("========== getLibraryItems success")
     } else {
       Logger.info("========== getLibraryItems fail")
