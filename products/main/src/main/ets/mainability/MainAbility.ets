@@ -1,12 +1,10 @@
 import { AbilityConstant, common, ConfigurationConstant, UIAbility, Want } from '@kit.AbilityKit';
 import { window } from '@kit.ArkUI';
 import { Logger } from '@ohos/common';
-import { AppUtil } from '@pura/harmony-utils';
+import { AppUtil, LogUtil } from '@pura/harmony-utils';
 import { PreferencesManager } from '../utils/PreferencesManager';
 
 export default class MainAbility extends UIAbility {
-
-  private preferencesManager?: PreferencesManager
 
   onCreate(want: Want, launchParam: AbilityConstant.LaunchParam): void {
     Logger.info('Ability onCreate');
@@ -14,7 +12,8 @@ export default class MainAbility extends UIAbility {
   }
 
   init() {
-    AppUtil.init(getContext() as common.UIAbilityContext);
+    AppUtil.init(getContext(this) as common.UIAbilityContext);
+    LogUtil.init(0x1010, 'flymby', true);
   }
 
   onDestroy(): void {

@@ -18,9 +18,9 @@
         "name": "MainAbility",
         "srcEntry": "./ets/mainability/MainAbility.ets",
         "description": "$string:ability_desc",
-        "icon": "$media:startIcon",
+        "icon": "$media:app_icon",
         "label": "$string:ability_label",
-        "startWindowIcon": "$media:startIcon",
+        "startWindowIcon": "$media:app_icon",
         "startWindowBackground": "$color:start_window_background",
         "exported": true,
         "skills": [

@@ -26,7 +26,8 @@ import { PlayerStatus } from "./model";
 import { doReportPlay, doReportProgress, doReportStop } from "./ReportUtil";
 import { NetSpeedManager } from "./manager/NetSpeedManager";
 import { SubTitleViewController } from "./component/SubTitleView";
-import { AppUtil } from "@pura/harmony-utils";
+import { AppUtil, LogUtil } from "@pura/harmony-utils";
+import { AvManager } from "./AvManager";
 
 
 @Builder
@@ -142,6 +143,7 @@ struct Player {
   param: PlayerParam = new PlayerParam()
   @Consume('navPathStack') navPathStack: NavPathStack
   private preferencesManager?: PreferencesManager
+  private avManager: AvManager = new AvManager()
   // 播放器相关
   private avPlayer: media.AVPlayer | undefined = undefined
   xComController: XComponentController = new XComponentController()
@@ -221,12 +223,12 @@ struct Player {
     if (this.videoType !== 'single') {
       doReportStop(this.playbackInfo as PlaybackResponse, this.itemId || '', this.currentTime)
     }
-
     this.isWatchSpeed = false
     this.mNetSpeedManager.isWatchSpeed = false
     this.unregisterAVPlayerCallback(this.avPlayer as media.AVPlayer)
     this.avPlayer?.release()
     this.avPlayer = undefined
+    this.avManager.destroy()
   }
 
   onShown() {
@@ -549,12 +551,18 @@ struct Player {
   watchPlayStatusChange() {
     switch (this.mPlayerStatus) {
       case PlayerStatus.INITIALIZED:
-        let playStrategy : media.PlaybackStrategy = {preferredWidth: 1, preferredHeight: 2, preferredBufferDuration: 5,
-          preferredHdr: false};
+        let playStrategy: media.PlaybackStrategy = {
+          preferredWidth: 1,
+          preferredHeight: 2,
+          preferredBufferDuration: 5,
+          preferredHdr: false
+        };
         this.avPlayer?.setPlaybackStrategy(playStrategy)
         this.avPlayer?.prepare(); // 初始化完成，进入准备状态
         break;
       case PlayerStatus.PREPARED:
+        // 在这里注册播控中心
+        this.registerAVSession()
         if (this.mSeekRecordTime > 0) {
           this.avPlayer?.seek(this.mSeekRecordTime);
           this.avPlayer?.play(); // 准备完成
@@ -593,6 +601,19 @@ struct Player {
     }
   }
 
+  // 注册播控中心
+  registerAVSession() {
+    this.avManager.createAvSession(getContext(this), "flymbyPlayer1", "video",
+      this.avManager.createMetadata(this.itemId || '', this.itemName || '', this.totalTime, ""), {
+        onSuccess: () => {
+          LogUtil.info('registerAVSession - ', 'AVSession create success.');
+        },
+        onError: (error: BusinessError | string) => {
+          UiUtils.toast("创建播放器失败")
+        }
+      })
+  }
+
   // 注册avplayer回调函数
   registerAVPlayerCallback(avPlayer: media.AVPlayer) {
     // startRenderFrame首帧渲染回调函数
@@ -608,6 +629,11 @@ struct Player {
     // 监控影片播放时间,时间间隔是100ms
     avPlayer.on('timeUpdate', (time: number) => {
       this.currentTime = time
+      const progressInfo: Record<string, Object> = {
+        "position": time,
+        "duration": this.totalTime,
+      }
+      this.avManager.report('progress', progressInfo)
     })
     // 时长返回监听
     avPlayer.on('durationUpdate', (duration: number) => {
@@ -639,7 +665,7 @@ struct Player {
         let text = (!info.text) ? '' : info.text
         let startTime = (!info.startTime) ? 0 : info.startTime
         let duration = (!info.duration) ? 0 : info.duration
-        console.info('subtitleUpdate info: text=' + text + ' startTime=' + startTime +' duration=' + duration)
+        console.info('subtitleUpdate info: text=' + text + ' startTime=' + startTime + ' duration=' + duration)
       } else {
         console.info('subtitleUpdate info is null')
       }
@@ -663,10 +689,12 @@ struct Player {
         case 'playing': // play成功调用后触发该状态机上报
           console.info('AVPlayer state playing called.');
           this.mPlayerStatus = PlayerStatus.PLAYING;
+          this.avManager.report('play', {})
           break;
         case 'paused': // pause成功调用后触发该状态机上报
           console.info('AVPlayer state paused called.');
           this.mPlayerStatus = PlayerStatus.PAUSED;
+          this.avManager.report('pause', {})
           break;
         case 'completed': // 播放结束后触发该状态机上报
           console.info('AVPlayer state completed called.');
@@ -675,6 +703,7 @@ struct Player {
         case 'stopped': // stop接口成功调用后触发该状态机上报
           console.info('AVPlayer state stopped called.');
           this.mPlayerStatus = PlayerStatus.STOPPED;
+          this.avManager.report('pause', {})
           break;
         case 'released':
           console.info('AVPlayer state released called.');
