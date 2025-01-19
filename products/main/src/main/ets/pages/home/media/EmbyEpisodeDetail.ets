@@ -313,16 +313,23 @@ export struct EmbyEpisodeDetail {
   // 去播放影片
   gotoPlay(currentIndex: number | undefined) {
     const playerParam = new PlayerParam()
+    const coverUrl = CommonRequest.getImageUrl({
+      itemId: this.mSeriesDetail?.Id ||this.mEpisodeDetail?.Id ||  '',
+      maxWidth: 800,
+      imageType: ImageType.主要图片
+    })
     if (this.mPlayerIndex === 0) {
       if (currentIndex && currentIndex > 0) {
         playerParam.videoType = 'list'
         playerParam.items = this.mEpisodesInfo?.Items
         playerParam.currentIndex = currentIndex
+        playerParam.coverUrl = coverUrl
         this.navPathStack?.pushPathByName('Player', playerParam)
       } else {
         playerParam.videoType = this.mEpisodeDetail?.Type || ''
         playerParam.currentIndex = 0
         playerParam.item = this.mEpisodeDetail
+        playerParam.coverUrl = coverUrl
         this.navPathStack?.pushPathByName('Player', playerParam)
       }
     } else {
@@ -330,11 +337,13 @@ export struct EmbyEpisodeDetail {
         playerParam.videoType = 'list'
         playerParam.items = this.mEpisodesInfo?.Items
         playerParam.currentIndex = currentIndex
+        playerParam.coverUrl = coverUrl
         this.navPathStack?.pushPathByName('IjkPlayer', playerParam)
       } else {
         playerParam.videoType = this.videoType || ''
         playerParam.itemId = this.itemId || ''
         playerParam.itemName = this.itemName || ''
+        playerParam.coverUrl = coverUrl
         this.navPathStack?.pushPathByName('IjkPlayer', playerParam)
       }
     }

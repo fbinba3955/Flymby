@@ -27,6 +27,10 @@ export struct ControlPanelView {
   customBuilder() {
   };
 
+  aboutToAppear(): void {
+    this.updateSystemTime()
+  }
+
   // 使用父组件@Builder装饰的方法初始化子组件@BuilderParam
   @BuilderParam customBuilderParam: () => void = this.customBuilder;
   fastForward: () => void = () => {

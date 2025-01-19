@@ -27,7 +27,7 @@ import { doReportPlay, doReportProgress, doReportStop } from "./ReportUtil";
 import { NetSpeedManager } from "./manager/NetSpeedManager";
 import { SubTitleViewController } from "./component/SubTitleView";
 import { AppUtil, LogUtil } from "@pura/harmony-utils";
-import { AvManager } from "./AvManager";
+import { AvManager, AvSessionCallback, AvSessionListener } from "./AvManager";
 
 
 @Builder
@@ -228,7 +228,8 @@ struct Player {
     this.unregisterAVPlayerCallback(this.avPlayer as media.AVPlayer)
     this.avPlayer?.release()
     this.avPlayer = undefined
-    this.avManager.destroy()
+    this.avManager?.removeAvSessionListener()
+    this.avManager?.destroy()
   }
 
   onShown() {
@@ -562,35 +563,15 @@ struct Player {
         break;
       case PlayerStatus.PREPARED:
         // 在这里注册播控中心
-        this.registerAVSession()
-        if (this.mSeekRecordTime > 0) {
-          this.avPlayer?.seek(this.mSeekRecordTime);
-          this.avPlayer?.play(); // 准备完成
-        } else {
-          // 设置播放器的初始速度
-          if (this.preferencesManager?.has("playSpeed")) {
-            this.speed = this.preferencesManager?.get("playSpeed", "1f") as string
+        this.registerAVSession({
+          onSuccess: () => { // 播控中心注册成功
+            this.startPlay()
+          },
+          onError: (error: BusinessError | string) => {
+            UiUtils.toast("播控中心注册失败")
+            this.startPlay()
           }
-          // 定位到上次播放位置
-          this.currentTime = 0
-          let _playedPercentage = 0
-          if (this.mCurrentEpisodeInfo) {
-            _playedPercentage = this.mCurrentEpisodeInfo?.UserData?.PlayedPercentage || 0
-          } else if (this.mMovieDetail) {
-            _playedPercentage = this.mMovieDetail?.UserData?.PlayedPercentage || 0
-          }
-          if (_playedPercentage > 0) {
-            this.currentTime = this.totalTime * _playedPercentage / 100
-            this.avPlayer?.seek(this.currentTime);
-          }
-          this.loadSubTitle()
-          this.avPlayer?.play(); // 准备完成
-          // 上报开始播放
-          doReportPlay(this.playbackInfo as PlaybackResponse, this.itemId || '', this.currentTime)
-          // 开始循环上报播放进度
-          this.startReportProgress()
-        }
-        this.mSeekRecordTime = -1
+        })
         break;
       case PlayerStatus.COMPLETED:
         this.nextEpisode()
@@ -601,15 +582,70 @@ struct Player {
     }
   }
 
+  // 开始播放
+  startPlay() {
+    if (this.mSeekRecordTime > 0) {
+      this.avPlayer?.seek(this.mSeekRecordTime);
+      this.avPlayer?.play(); // 准备完成
+    } else {
+      // 设置播放器的初始速度
+      if (this.preferencesManager?.has("playSpeed")) {
+        this.speed = this.preferencesManager?.get("playSpeed", "1f") as string
+      }
+      // 定位到上次播放位置
+      this.currentTime = 0
+      let _playedPercentage = 0
+      if (this.mCurrentEpisodeInfo) {
+        _playedPercentage = this.mCurrentEpisodeInfo?.UserData?.PlayedPercentage || 0
+      } else if (this.mMovieDetail) {
+        _playedPercentage = this.mMovieDetail?.UserData?.PlayedPercentage || 0
+      }
+      if (_playedPercentage > 0) {
+        this.currentTime = this.totalTime * _playedPercentage / 100
+        this.avPlayer?.seek(this.currentTime);
+      }
+      this.loadSubTitle()
+      this.avPlayer?.play(); // 准备完成
+      // 上报开始播放
+      doReportPlay(this.playbackInfo as PlaybackResponse, this.itemId || '', this.currentTime)
+      // 开始循环上报播放进度
+      this.startReportProgress()
+    }
+    this.mSeekRecordTime = -1
+  }
+
   // 注册播控中心
-  registerAVSession() {
+  registerAVSession(callback?: AvSessionCallback) {
     this.avManager.createAvSession(getContext(this), "flymbyPlayer1", "video",
-      this.avManager.createMetadata(this.itemId || '', this.itemName || '', this.totalTime, ""), {
+      this.avManager.createMetadata(this.itemId || '', this.itemName || '', this.totalTime, this.param.coverUrl || ""), {
         onSuccess: () => {
+          const self = this;
           LogUtil.info('registerAVSession - ', 'AVSession create success.');
+          this.avManager.setAvSessionListener({
+            sessionPlayCallback() {
+              self.play()
+            },
+            sessionStopCallback() {
+              self.pause()
+            },
+            sessionPauseCallback(){
+              self.pause()
+            },
+            sessionSeekCallback(position: number) {
+              self.avPlayer?.seek(position)
+            },
+            sessionFastForwardCallback(index?: number) {
+              self.fastForward()
+            },
+            sessionRewindCallback(index?: number) {
+              self.backForward()
+            }
+          })
+          this.avManager.initAvSessionListener()
+          callback?.onSuccess()
         },
         onError: (error: BusinessError | string) => {
-          UiUtils.toast("创建播放器失败")
+          callback?.onError(error)
         }
       })
   }

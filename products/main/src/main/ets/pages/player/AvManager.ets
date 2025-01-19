@@ -5,29 +5,25 @@ import { AppUtil, LogUtil } from '@pura/harmony-utils';
 
 const TAG: string = 'AvManager - '
 
-interface AvSessionCallback {
+export interface AvSessionCallback {
   onSuccess: () => void,
   onError: (error: BusinessError | string) => void
 }
 
 export interface AvSessionListener {
-  sessionPlayCallback(): void;
-
-  sessionPauseCallback(): void;
-
-  sessionStopCallback(): void;
-
-  sessionFastForwardCallback(time?: number): void;
-
-  sessionRewindCallback(time?: number): void;
-
-  sessionSeekCallback(seekTime: number): void;
+  sessionPlayCallback: () => void;
+  sessionPauseCallback: () => void;
+  sessionStopCallback: () => void;
+  sessionFastForwardCallback: (time?: number) => void;
+  sessionRewindCallback: (time?: number) => void;
+  sessionSeekCallback: (seekTime: number) => void;
 }
 
 export class AvManager {
   mCurrentAVSession?: avSession.AVSession
   mAvSessionListener?: AvSessionListener
   mRegisterFinished: boolean = false
+  mCurrentPlayState: number = 0
 
   // 设置播控中心监听器
   setAvSessionListener(listener: AvSessionListener) {
@@ -35,7 +31,12 @@ export class AvManager {
   }
 
   // 创建媒体数据
-  createMetadata(id: string, title: string, duration: number, imageUrl: string): avSession.AVMetadata {
+  createMetadata(
+    id: string,
+    title: string,
+    duration: number,
+    imageUrl: string
+  ): avSession.AVMetadata {
     let metadata: avSession.AVMetadata = {
       assetId: id,
       title: title,
@@ -110,6 +111,19 @@ export class AvManager {
       (seekTime: number) => this.mAvSessionListener?.sessionSeekCallback(seekTime)); // 设置跳转节点监听事件
   }
 
+  // 取消播控中心的监听器
+  public async removeAvSessionListener() {
+    if (!this.mCurrentAVSession) {
+      return;
+    }
+    this.mCurrentAVSession.off('play');
+    this.mCurrentAVSession.off('pause');
+    this.mCurrentAVSession.off('stop');
+    this.mCurrentAVSession.off('fastForward');
+    this.mCurrentAVSession.off('rewind');
+    this.mCurrentAVSession.off('seek');
+  }
+
   // 上报状态到播控中心
   public report(type: string, data: Record<string, Object>) {
     if (this.mRegisterFinished === false) {
@@ -117,17 +131,34 @@ export class AvManager {
     }
     switch (type) {
       case 'play':
+        LogUtil.info(TAG, `Report : type = play, data = ${JSON.stringify(data)}`);
+        this.mCurrentPlayState = avSession.PlaybackState.PLAYBACK_STATE_PLAY
         this.setAvSessionPlayState({
           state: avSession.PlaybackState.PLAYBACK_STATE_PLAY,
         });
         break;
+      case 'init':
+        this.mCurrentPlayState = avSession.PlaybackState.PLAYBACK_STATE_INITIAL
+        this.setAvSessionPlayState({
+          state: avSession.PlaybackState.PLAYBACK_STATE_INITIAL,
+        });
+        break;
+      case 'prepare':
+        this.mCurrentPlayState = avSession.PlaybackState.PLAYBACK_STATE_PREPARE
+        this.setAvSessionPlayState({
+          state: avSession.PlaybackState.PLAYBACK_STATE_PREPARE,
+        });
+        break;
       case 'pause':
+        LogUtil.info(TAG, `Report : type = pause, data = ${JSON.stringify(data)}`);
+        this.mCurrentPlayState = avSession.PlaybackState.PLAYBACK_STATE_PAUSE
         this.setAvSessionPlayState({
           state: avSession.PlaybackState.PLAYBACK_STATE_PAUSE,
         });
         break;
       case 'progress':
         this.setAvSessionPlayState({
+          state: this.mCurrentPlayState,
           position: {
             // 播放位置
             elapsedTime: data['position'] as number, // 已用时间，单位毫秒（ms）
