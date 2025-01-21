@@ -6,6 +6,7 @@ import DeviceUtil from '../../../utils/DeviceUtil'
 import to from '../../../utils/to'
 import UiUtils from '../../../utils/UiUtil'
 import LoadingDialogView from '../../../view/Dialog/LoadingDialogView'
+import ImageView from '../../../view/ImageView'
 import SmallCircleText from '../../../view/SmallCircleText'
 import { ImageType } from '../../../viewmodel/enum/ImageEnum'
 import { Item, ItemsResponse } from '../../../viewmodel/response/ItemsResponse'
@@ -80,15 +81,15 @@ struct PersonDetailPage {
   @Builder
   headerView() {
     Stack() {
-      Image(CommonRequest.getImageUrl({
+      ImageView({imageUrl: CommonRequest.getImageUrl({
         itemId: this.mPersonId || '',
         maxWidth: 800,
         imageType: ImageType.主要图片
-      }))
-        .objectFit(ImageFit.Cover)
-        .alt($r('app.media.ic_no_image_16_9'))
+      }), defaultImageFit: ImageFit.Cover})
+        .margin({bottom: "5vp"})
         .height("100%")
         .width("100%")
+        .margin({bottom: "5vp"})
       RelativeContainer() {
         Column() {
           Text(this.mPersonDetail?.Name)

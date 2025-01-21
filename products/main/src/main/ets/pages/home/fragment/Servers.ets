@@ -174,7 +174,7 @@ export default struct Servers {
           .fontSize(18)
           .flexGrow(1)
         SymbolGlyph($r('sys.symbol.plus'))
-          .fontSize(16)
+          .fontSize(18)
           .fontColor([$r('app.color.text_main')])
           .margin({ left: "10vp" })
           .onClick(() => this.showAdd = true)
