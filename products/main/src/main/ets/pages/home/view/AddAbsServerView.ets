@@ -58,6 +58,7 @@ export struct AddAbsServerView {
         url
       );
       serverInfo.remark = this.serverName
+      AbsRequest.baseUrl = url
       this.isConfirmLoading = true
       const response: ResponseResult = await this.absRequest.login(this.serverUserName, this.serverPassword)
       this.isConfirmLoading = false
