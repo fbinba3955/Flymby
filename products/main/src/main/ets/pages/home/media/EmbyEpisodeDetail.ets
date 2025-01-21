@@ -836,10 +836,14 @@ export struct EmbyEpisodeDetail {
     .margin({ top: "10vp" })
   }
 
+  PeopleModel() {
+    return this.mSeriesDetail?.People || this.mEpisodeDetail?.People || [];
+  }
+
   @Builder
   People() {
     // 导演 + 演员
-    if (this.mEpisodeDetail?.People && this.mEpisodeDetail?.People.length > 0) {
+    if (this.PeopleModel().length > 0) {
       Column() {
         Row() {
           Text($r('app.string.actor'))
@@ -853,7 +857,7 @@ export struct EmbyEpisodeDetail {
 
         Scroll() {
           Row() {
-            ForEach(this.mEpisodeDetail?.People, (person: Person) => {
+            ForEach(this.PeopleModel(), (person: Person) => {
               Column() {
                 Image(CommonRequest.getImageUrl({
                   itemId: person.Id || '',

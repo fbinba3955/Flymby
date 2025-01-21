@@ -26,8 +26,6 @@ struct Home {
   @Consume('navPathStack') navPathStack:NavPathStack;
   // 标题
   @State title: Resource | string = $r('app.string.welcome_use')
-  // 是否是vip
-  @State isVip: boolean = false
   // 当前的userId
   @State mUserId: string | undefined = undefined
   // token
@@ -218,12 +216,6 @@ struct Home {
           .fontWeight(600)
           .fontSize(18)
           .flexGrow(1)
-        if (this.isVip) {
-          Image($r('app.media.ic_vip'))
-            .autoResize(true)
-            .width("20vp")
-            .height("20vp")
-        }
         SymbolGlyph($r('sys.symbol.magnifyingglass'))
           .fontSize(16)
           .fontColor([$r('app.color.text_main')])
