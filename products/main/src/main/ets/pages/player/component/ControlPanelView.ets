@@ -7,6 +7,7 @@
 import { DateUtil } from "@pura/harmony-utils";
 import StringUtil from "../../../utils/StringUtil";
 import { MediaStream } from "../../../viewmodel/response/EpisodeDetailResponse";
+import { AVCastPicker, AVCastPickerState } from "@kit.AVSessionKit";
 
 @Component
 export struct ControlPanelView {
@@ -103,35 +104,6 @@ export struct ControlPanelView {
         Column() {
           Row() {
             Row() {
-              if (this.canLast) {
-                SymbolGlyph($r('sys.symbol.backward_end_fill'))
-                  .fontSize(20)
-                  .fontColor([$r('app.color.white')])
-                  .margin({ right: 30 })
-                  .clickEffect({
-                    scale: 0.5,
-                    level: ClickEffectLevel.LIGHT
-                  })
-                  .onClick(() => {
-                    this.lastEpisode()
-                  })
-              }
-              if (this.canNext) {
-                SymbolGlyph($r('sys.symbol.forward_end_fill'))
-                  .fontColor([$r('app.color.white')])
-                  .fontSize(20)
-                  .margin({ right: 30 })
-                  .clickEffect({
-                    scale: 0.5,
-                    level: ClickEffectLevel.LIGHT
-                  })
-                  .onClick(() => {
-                    this.nextEpisode()
-                  })
-              }
-            }
-
-            Row() {
               if (this.subTitleList && this.subTitleList.length > 0) {
                 if (this.loadingSubTitle) {
                   LoadingProgress()
@@ -151,7 +123,14 @@ export struct ControlPanelView {
                     .bindMenu(this.SubTitleMenuBuilder())
                 }
               }
-
+              // AVCastPicker({
+              //   normalColor: Color.White,
+              //   onStateChange: this.onStateChange
+              // })
+              //   .width(20)
+              //   .height(20)
+              //   .margin({ right: 30 })
+              //   .border({ width: 0, color: Color.White })
               Text(this.speed.replace("f", "x"))
                 .fontSize(18)
                 .margin({ right: 30 })
@@ -208,6 +187,34 @@ export struct ControlPanelView {
           .margin({ bottom: 0 })
 
           Row() {
+            Row() {
+              if (this.canLast) {
+                SymbolGlyph($r('sys.symbol.backward_end_fill'))
+                  .fontSize(20)
+                  .fontColor([$r('app.color.white')])
+                  .margin({ right: 30 })
+                  .clickEffect({
+                    scale: 0.5,
+                    level: ClickEffectLevel.LIGHT
+                  })
+                  .onClick(() => {
+                    this.lastEpisode()
+                  })
+              }
+              if (this.canNext) {
+                SymbolGlyph($r('sys.symbol.forward_end_fill'))
+                  .fontColor([$r('app.color.white')])
+                  .fontSize(20)
+                  .margin({ right: 30 })
+                  .clickEffect({
+                    scale: 0.5,
+                    level: ClickEffectLevel.LIGHT
+                  })
+                  .onClick(() => {
+                    this.nextEpisode()
+                  })
+              }
+            }
             Text(StringUtil.number2time(this.currentTime))
               .fontSize("10vp")
               .fontColor($r("app.color.white"))
@@ -251,7 +258,7 @@ export struct ControlPanelView {
       .width("100%")
       .margin({ bottom: 10 })
 
-      // 中间控制
+      // 底部控制
       Row() {
         SymbolGlyph($r('sys.symbol.gobackward_15'))
           .fontSize(40)
@@ -301,7 +308,7 @@ export struct ControlPanelView {
       .height(100)
       .width("70%")
 
-      // 返回按钮
+      // 左上角
       Row() {
         SymbolGlyph($r('sys.symbol.arrow_left'))
           .fontSize(20)
@@ -317,24 +324,29 @@ export struct ControlPanelView {
           })
         Column() {
           Text(this.itemName)
-            .width("70%")
+            .constraintSize({maxWidth: "70%"})
             .fontSize(13)
             .fontColor($r('app.color.white'))
             .margin({ left: 10 })
           if (this.subName) {
             Text(this.subName)
-              .width("70%")
+              .constraintSize({maxWidth: "70%"})
               .fontSize(11)
               .fontColor($r('app.color.white_gray'))
               .margin({ left: 10, top: 3 })
           }
         }
+        .alignItems(HorizontalAlign.Start)
       }
       .alignRules({
         'top': { 'anchor': '__container__', 'align': VerticalAlign.Top },
         'left': { 'anchor': '__container__', 'align': HorizontalAlign.Start },
       })
-      .padding({ left: 30, top: 40 })
+      .margin({ top: 30, left: 20 })
+      .padding({ left: 10, top: 10, right: 10, bottom: 10 })
+      .backgroundColor($r('app.color.black'))
+      .borderRadius("10vp")
+      .opacity(0.6)
 
       // 右上角信息显示
       Row() {
@@ -347,19 +359,24 @@ export struct ControlPanelView {
             .fontSize("10vp")
             .fontColor($r('app.color.white'))
             .margin({ left: 3 })
-        }.width(80)
+        }
+        .margin({right: 10})
         .justifyContent(FlexAlign.End)
         // 当前时间
         Row() {
           Text(this.systemTime)
             .fontSize("10vp")
             .fontColor($r("app.color.white"))
-        }.width(40)
+        }
         .justifyContent(FlexAlign.End)
       }
       .alignItems(VerticalAlign.Center)
       .justifyContent(FlexAlign.Center)
-      .padding({ right: 30, top: 40 })
+      .padding(10)
+      .margin({ top: 30, right: 20 })
+      .backgroundColor($r('app.color.black'))
+      .borderRadius("10vp")
+      .opacity(0.6)
       .alignRules({
         'top': { 'anchor': '__container__', 'align': VerticalAlign.Top },
         'right': { 'anchor': '__container__', 'align': HorizontalAlign.End },
@@ -373,6 +390,15 @@ export struct ControlPanelView {
 
   @Consume('navPathStack') navPathStack: NavPathStack;
   @State systemTime: string = "";
+
+  // 应用可以通过onStateChange接口监听组件显示/消失状态，当组件显示时建议不要销毁AVCastPicker的显示；当组件消失时，再根据业务隐藏AVCastPicker。
+  private onStateChange(state: AVCastPickerState) {
+    if (state == AVCastPickerState.STATE_APPEARING) {
+      console.log('The picker starts showing.');
+    } else if (state == AVCastPickerState.STATE_DISAPPEARING) {
+      console.log('The picker finishes presenting.');
+    }
+  }
 
   updateSystemTime() {
     this.systemTime = DateUtil.getTodayStr("HH:mm");

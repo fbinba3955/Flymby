@@ -40,7 +40,7 @@ struct LatestRecordComponent {
             Column() {
               Stack({alignContent: Alignment.TopEnd}){
                 Image(CommonRequest.getImageUrlById(this.createImageUrlParams(item.Id)))// 直接加载网络地址，请填写一个具体的网络图片地址
-                  .alt($r('app.media.ic_no_image_9_16'))// 使用alt，在网络图片加载成功前使用占位图
+                  .alt($r('app.media.ic_placeholder'))// 使用alt，在网络图片加载成功前使用占位图
                   .height("130vp")
                   .width("90vp")
                   .objectFit(ImageFit.Cover)
