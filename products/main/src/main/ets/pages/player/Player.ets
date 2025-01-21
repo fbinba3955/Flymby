@@ -27,7 +27,7 @@ import { doReportPlay, doReportProgress, doReportStop } from "./ReportUtil";
 import { NetSpeedManager } from "./manager/NetSpeedManager";
 import { SubTitleViewController } from "./component/SubTitleView";
 import { AppUtil, LogUtil } from "@pura/harmony-utils";
-import { AvManager, AvSessionCallback, AvSessionListener } from "./AvManager";
+import { AvManager, AvSessionCallback } from "./AvManager";
 
 
 @Builder
@@ -37,6 +37,7 @@ export function PlayerBuilder(name: string, playerParam: PlayerParam) {
 
 @Component
 struct Player {
+
   build() {
     NavDestination() {
       Stack() {
@@ -617,7 +618,8 @@ struct Player {
   // 注册播控中心
   registerAVSession(callback?: AvSessionCallback) {
     this.avManager.createAvSession(getContext(this), "flymbyPlayer1", "video",
-      this.avManager.createMetadata(this.itemId || '', this.itemName || '', this.totalTime, this.param.coverUrl || ""), {
+      this.avManager.createMetadata(this.itemId || '', this.subName || '', this.itemName || '', this.totalTime,
+        this.param.coverUrl || ""), {
         onSuccess: type => {
           const self = this;
           LogUtil.info('registerAVSession - ', 'AVSession create success.');
@@ -629,13 +631,13 @@ struct Player {
               sessionStopCallback() {
                 self.pause()
               },
-              sessionPauseCallback(){
+              sessionPauseCallback() {
                 self.pause()
               },
-              sessionPlayNextCallback(){
+              sessionPlayNextCallback() {
                 self.nextEpisode()
               },
-              sessionPlayPreviousCallback(){
+              sessionPlayPreviousCallback() {
                 self.lastEpisode()
               },
               sessionSeekCallback(position: number) {

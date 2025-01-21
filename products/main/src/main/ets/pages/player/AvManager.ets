@@ -27,6 +27,7 @@ export class AvManager {
   mSessionId: string | undefined = undefined
   mRegisterFinished: boolean = false
   mCurrentPlayState: number = 0
+  castController: avSession.AVCastController | undefined = undefined;
 
   // 设置播控中心监听器
   setAvSessionListener(listener: AvSessionListener) {
@@ -37,12 +38,14 @@ export class AvManager {
   createMetadata(
     id: string,
     title: string,
+    subTitle: string,
     duration: number,
     imageUrl: string
   ): avSession.AVMetadata {
     let metadata: avSession.AVMetadata = {
       assetId: id,
       title: title,
+      subtitle: subTitle || '',
       mediaImage: imageUrl,
       duration: duration
     }
@@ -216,6 +219,52 @@ export class AvManager {
       });
     }
   }
+
+  getAVCastController() {
+    // 如支持投播，可使用下面接口监听设备连接状态的变化
+    this.mCurrentAVSession?.on('outputDeviceChange', async (connectState: avSession.ConnectionState,
+      device: avSession.OutputDeviceInfo) => {
+      // 可以通过当前设备及设备连接状态来更新应用内播放界面的显示
+      let currentDevice: avSession.DeviceInfo = device?.devices?.[0];
+      if (currentDevice.castCategory === avSession.AVCastCategory.CATEGORY_REMOTE && connectState === avSession.ConnectionState.STATE_CONNECTED) { // 设备连接成功
+        console.info(`Device connected: ${device}`);
+        this.castController = await this.mCurrentAVSession?.getAVCastController();
+        console.info('Succeeded in getting a cast controller');
+        // 查询当前播放的状态
+        let avPlaybackState = await this.castController?.getAVPlaybackState();
+        console.info(`Succeeded in AVPlaybackState resource obtained: ${avPlaybackState}`);
+        // 监听播放状态的变化
+        this.castController?.on('playbackStateChange', 'all', (state: avSession.AVPlaybackState) => {
+          console.info(`Succeeded in Playback state changed: ${state}`);
+        });
+        if (currentDevice.supportedProtocols === avSession.ProtocolType.TYPE_CAST_PLUS_STREAM) {
+          LogUtil.info(TAG, 'This device supports cast+ streaming protocol');
+          // 此设备支持cast+投播协议
+        } else if (currentDevice.supportedProtocols === avSession.ProtocolType.TYPE_DLNA) {
+          LogUtil.info(TAG, 'This device supports DLNA casting protocol');
+          // 此设备支持DLNA投播协议
+        }
+        // 此设备支持chinaDRM，监听许可证请求事件，也可在发起DRM资源投播前监听。
+        // if (currentDevice.supportedDrmCapabilities?.includes('3d5e6d35-9b9a-41e8-b843-dd3c6e72c42c')) {
+        //   this.castController?.on('keyRequest', this.keyRequestCallback);
+        // }
+      }
+    })
+  }
+
+  // 处理DRM许可证请求事件
+  // private keyRequestCallback: avSession.KeyRequestCallback = async (assetId: string, requestData: Uint8Array) => {
+  //   // 根据assetId获取对应的DRM url
+  //   let drmUrl: string = 'http://license.xxx.xxx.com:8080/drmproxy/getLicense';
+  //   // 从服务器获取许可证，具体实现可参考附录。
+  //   let licenseResponseData = await this.getLicense(drmUrl, requestData);
+  //   try {
+  //     // 处理DRM许可证响应
+  //     await this.castController?.processMediaKeyResponse(assetId, licenseResponseData);
+  //   } catch (error) {
+  //     console.error(`Failed to process the response corresponding to the media key. Error: ${error}`);
+  //   }
+  // }
 
   public async destroy() {
     await this.mCurrentAVSession?.deactivate();
