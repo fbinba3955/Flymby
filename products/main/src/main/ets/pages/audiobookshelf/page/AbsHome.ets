@@ -52,7 +52,7 @@ export struct AbsHome {
       Row() {
         ForEach(this.mLibraryGroups.find(ele => ele.id === id)?.items || [], (libraryItemModel: LibraryItemModel, index) => {
           Column() {
-            Image(AbsRequest.baseUrl + libraryItemModel.media?.coverPath)// 直接加载网络地址，请填写一个具体的网络图片地址
+            Image(AbsRequest.createCoverUrl(libraryItemModel.id || ''))// 直接加载网络地址，请填写一个具体的网络图片地址
               .alt($r('app.media.ic_no_image_1_1'))// 使用alt，在网络图片加载成功前使用占位图
               .width(128)
               .height(128)

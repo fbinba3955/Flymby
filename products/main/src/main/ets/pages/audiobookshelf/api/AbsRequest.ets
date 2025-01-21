@@ -29,6 +29,12 @@ export class AbsRequest {
     return !!AbsCommon.absToken
   }
 
+  // 获取封面url
+  static createCoverUrl(id: string): string {
+    // http://{domain}/api/items/18ea7ea2-fc47-4207-b547-2ebb28e16b46/cover
+    return AbsRequest.baseUrl + API + '/items/' + id + '/cover'
+  }
+
   // 创建通用的失败promise
   createFailPromise(code: number, msg: string): Promise<ResponseResult> {
     return new Promise((resolve, reject) => {
