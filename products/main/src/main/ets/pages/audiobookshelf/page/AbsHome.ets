@@ -18,6 +18,7 @@ import LoadingDialogView from "../../../view/Dialog/LoadingDialogView";
 import UiUtils from "../../../utils/UiUtil";
 import { LibraryItemModel } from "../model/data/LibraryItemModel";
 import { CommonStyles } from "../../../styles/CommonStyles";
+import ImageView from "../../../view/ImageView";
 
 class LibraryGroup {
   items?: LibraryModel[]
@@ -52,13 +53,9 @@ export struct AbsHome {
       Row() {
         ForEach(this.mLibraryGroups.find(ele => ele.id === id)?.items || [], (libraryItemModel: LibraryItemModel, index) => {
           Column() {
-            Image(AbsRequest.createCoverUrl(libraryItemModel.id || ''))// 直接加载网络地址，请填写一个具体的网络图片地址
-              .alt($r('app.media.ic_no_image_1_1'))// 使用alt，在网络图片加载成功前使用占位图
+            ImageView({imageUrl: AbsRequest.createCoverUrl(libraryItemModel.id || '')})
               .width(128)
               .height(128)
-              .objectFit(ImageFit.Cover)
-              .backgroundColor($r('app.color.background_main'))
-              .borderRadius("5vp")
               .margin({ bottom: 3 })
             Text(libraryItemModel.media?.metadata?.title)
               .fontSize(12)
