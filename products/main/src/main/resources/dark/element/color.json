@@ -13,6 +13,10 @@
       "value": "#CCC"
     },
     {
+      "name": "black",
+      "value": "#000"
+    },
+    {
       "name": "white_gray",
       "value": "#AAA"
     },
