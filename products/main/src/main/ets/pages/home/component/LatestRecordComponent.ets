@@ -7,6 +7,7 @@ import { GetImageUrlByIdRequestData } from '../../../viewmodel/common/GetImageUr
 import { LatestRecordResponse } from '../../../viewmodel/response/LatestRecordResponse'
 import router from '@ohos.router'
 import SmallCircleText from '../../../view/SmallCircleText'
+import ImageView from '../../../view/ImageView'
 
 @Component
 struct LatestRecordComponent {
@@ -39,14 +40,10 @@ struct LatestRecordComponent {
           ForEach(this.infos, (item: LatestRecordResponse, index) => {
             Column() {
               Stack({alignContent: Alignment.TopEnd}){
-                Image(CommonRequest.getImageUrlById(this.createImageUrlParams(item.Id)))// 直接加载网络地址，请填写一个具体的网络图片地址
-                  .alt($r('app.media.ic_placeholder'))// 使用alt，在网络图片加载成功前使用占位图
-                  .height("130vp")
-                  .width("90vp")
-                  .objectFit(ImageFit.Cover)
-                  .autoResize(true)
-                  .backgroundColor($r('app.color.bg_placeholder'))
-                  .borderRadius("5vp")
+                ImageView({imageUrl: CommonRequest.getImageUrlById(this.createImageUrlParams(item.Id))})
+                  .margin({bottom: "5vp"})
+                  .width(90)
+                  .height(130)
                   .margin({bottom: "5vp"})
                 if (item.UserData?.UnplayedItemCount > 0) {
                   SmallCircleText({text: item.UserData?.UnplayedItemCount + ""})

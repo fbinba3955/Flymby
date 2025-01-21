@@ -1,6 +1,6 @@
 import { CommonRequest } from '../../../api/emby/CommonRequest'
 import { CommonStyles } from '../../../styles/CommonStyles'
-import Image16_9 from '../../../view/Image16_9'
+import ImageView from '../../../view/ImageView'
 import { GetImageUrlByIdRequestData } from '../../../viewmodel/common/GetImageUrlByIdRequestData'
 import { Item, MediaSortResponse } from '../../../viewmodel/home/MediaSortResponse'
 
@@ -32,9 +32,10 @@ struct MediaSortComponent {
         Flex({ direction: FlexDirection.Row, wrap: FlexWrap.NoWrap }) {
           ForEach(this.mediaSortResult?.Items, (item: Item, index) => {
             Column() {
-              Image16_9({imageUrl: CommonRequest.getImageUrlById(this.createImageUrlParams(item.Id))})
+              ImageView({imageUrl: CommonRequest.getImageUrlById(this.createImageUrlParams(item.Id))})
                 .margin({bottom: "5vp"})
-                .width("100%")
+                .width(128)
+                .height(72)
               Text(item.Name)
                 .fontSize("10fp")
                 .fontColor($r('app.color.text_main'))

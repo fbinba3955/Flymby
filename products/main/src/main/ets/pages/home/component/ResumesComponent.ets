@@ -3,7 +3,7 @@
  */
 import { CommonRequest } from '../../../api/emby/CommonRequest'
 import { CommonStyles } from '../../../styles/CommonStyles'
-import Image16_9 from '../../../view/Image16_9'
+import ImageView from '../../../view/ImageView'
 import { GetImageUrlByIdRequestData } from '../../../viewmodel/common/GetImageUrlByIdRequestData'
 import { Item, ResumesResponse } from '../../../viewmodel/home/ResumesResponse'
 
@@ -62,8 +62,10 @@ struct ResumesRecordComponent {
             Column() {
               Flex({ alignItems: ItemAlign.Center, justifyContent: FlexAlign.Center }) {
                 Stack({alignContent: Alignment.Bottom}) {
-                  Image16_9({ imageUrl: CommonRequest.getImageUrlById(this.createImageUrlParams(item.Id)) })
+                  ImageView({ imageUrl: CommonRequest.getImageUrlById(this.createImageUrlParams(item.Id)) })
                     .alignSelf(ItemAlign.Center)
+                    .width(128)
+                    .height(72)
                   Flex({alignItems: ItemAlign.End, justifyContent: FlexAlign.End}){
                     Progress({ value: item?.UserData.PlayedPercentage, total: 100, type: ProgressType.Linear })
                       .width("100%").height(2).backgroundColor($r('app.color.background_main'))

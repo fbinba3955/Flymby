@@ -25,6 +25,7 @@ import { SeasonResponse, SeasonResponseItem } from '../../../viewmodel/response/
 import { ImageType } from '../../../viewmodel/enum/ImageEnum';
 import { PlayerParam } from '../../../viewmodel/navigation-param/PlayerParam';
 import { PreferencesManager } from '../../../utils/PreferencesManager';
+import ImageView from '../../../view/ImageView';
 
 @Builder
 export function EmbyEpisodeDetailBuilder(name: string, param: Object) {
@@ -353,15 +354,15 @@ export struct EmbyEpisodeDetail {
   @Builder
   headerView() {
     Stack() {
-      Image(CommonRequest.getImageUrl({
+      ImageView({imageUrl: CommonRequest.getImageUrl({
         itemId: this.mEpisodeDetail?.Id || this.mSeriesDetail?.Id ||  '',
         maxWidth: 800,
         imageType: ImageType.主要图片
-      }))
-        .objectFit(ImageFit.Cover)
-        .alt($r('app.media.ic_no_image_16_9'))
+      }), defaultImageFit: ImageFit.Cover})
+        .margin({bottom: "5vp"})
         .height("100%")
         .width("100%")
+        .margin({bottom: "5vp"})
       RelativeContainer() {
         Column() {
           Text(this.mEpisodeDetail?.SeriesName || this.mEpisodeDetail?.Name)// 电影使用Name,剧集使用SeriesName
