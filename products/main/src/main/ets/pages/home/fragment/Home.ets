@@ -217,7 +217,7 @@ struct Home {
           .fontSize(18)
           .flexGrow(1)
         SymbolGlyph($r('sys.symbol.magnifyingglass'))
-          .fontSize(16)
+          .fontSize(18)
           .fontColor([$r('app.color.text_main')])
           .margin({ left: "10vp" })
           .clickEffect({

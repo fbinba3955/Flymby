@@ -618,30 +618,40 @@ struct Player {
   registerAVSession(callback?: AvSessionCallback) {
     this.avManager.createAvSession(getContext(this), "flymbyPlayer1", "video",
       this.avManager.createMetadata(this.itemId || '', this.itemName || '', this.totalTime, this.param.coverUrl || ""), {
-        onSuccess: () => {
+        onSuccess: type => {
           const self = this;
           LogUtil.info('registerAVSession - ', 'AVSession create success.');
-          this.avManager.setAvSessionListener({
-            sessionPlayCallback() {
-              self.play()
-            },
-            sessionStopCallback() {
-              self.pause()
-            },
-            sessionPauseCallback(){
-              self.pause()
-            },
-            sessionSeekCallback(position: number) {
-              self.avPlayer?.seek(position)
-            },
-            sessionFastForwardCallback(index?: number) {
-              self.fastForward()
-            },
-            sessionRewindCallback(index?: number) {
-              self.backForward()
-            }
-          })
-          this.avManager.initAvSessionListener()
+          if (type === 'init') {
+            this.avManager.setAvSessionListener({
+              sessionPlayCallback() {
+                self.play()
+              },
+              sessionStopCallback() {
+                self.pause()
+              },
+              sessionPauseCallback(){
+                self.pause()
+              },
+              sessionPlayNextCallback(){
+                self.nextEpisode()
+              },
+              sessionPlayPreviousCallback(){
+                self.lastEpisode()
+              },
+              sessionSeekCallback(position: number) {
+                self.avPlayer?.seek(position)
+              },
+              sessionFastForwardCallback(index?: number) {
+                self.fastForward()
+              },
+              sessionRewindCallback(index?: number) {
+                self.backForward()
+              }
+            })
+            // 注册播控中心监听器
+            // 先不注册上一首下一首，功能不太灵光
+            this.avManager.initAvSessionListener(['play', 'pause', 'stop', 'fastForward', 'rewind', 'seek'])
+          }
           callback?.onSuccess()
         },
         onError: (error: BusinessError | string) => {
