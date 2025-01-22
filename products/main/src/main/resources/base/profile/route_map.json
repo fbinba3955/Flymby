@@ -87,6 +87,14 @@
       "data": {
         "description": "AudioBookShelfHome"
       }
+    },
+    {
+      "name": "AudioBookShelfDetail",
+      "pageSourceFile": "src/main/ets/pages/audiobookshelf/page/AbsDetail.ets",
+      "buildFunction": "AudioBookShelfDetailBuilder",
+      "data": {
+        "description": "AudioBookShelfDetail"
+      }
     }
   ]
 }

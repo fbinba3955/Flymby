@@ -70,11 +70,10 @@ export struct AbsHome {
           .justifyContent(FlexAlign.Start)
           .clickEffect(CommonStyles.itemClickEffect)
           .onClick(() => {
-            // const params: Record<string, Object> = {
-            //   "ParentId": libraryItemModel.id + "",
-            //   "ParentName": libraryItemModel.name,
-            // }
-            // this.navPathStack?.pushPathByName('MediaStorePage', params)
+            const params: Record<string, string> = {
+              "itemId": libraryItemModel.id + "",
+            }
+            this.navPathStack?.pushPathByName('AudioBookShelfDetail', params)
           })
         })
       }

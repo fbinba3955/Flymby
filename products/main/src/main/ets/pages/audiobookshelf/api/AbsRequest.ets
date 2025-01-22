@@ -81,5 +81,13 @@ export class AbsRequest {
     }
     return httpRequestGetWithHeaders(AbsRequest.baseUrl + API + '/libraries/' + libraryId + '/items', {}, this.createCommonHeader())
   }
+
+  // 获取一个item的详细信息
+  getItem(id: string): Promise<ResponseResult> {
+    if (AbsRequest.loginFinish() === false) {
+      return this.createFailPromise(-1008, 'not login')
+    }
+    return httpRequestGetWithHeaders(AbsRequest.baseUrl + API + '/items/' + id, {}, this.createCommonHeader())
+  }
 }
 
