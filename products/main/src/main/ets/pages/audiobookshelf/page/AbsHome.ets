@@ -61,12 +61,13 @@ export struct AbsHome {
               .fontSize(12)
               .fontColor($r('app.color.text_main'))
               .width(128)
-              .height(30)
               .padding({left: 5, right: 5})
               .maxLines(2)
           }
+          .height(158)
           .margin({ right: 8 })
           .alignItems(HorizontalAlign.Center)
+          .justifyContent(FlexAlign.Start)
           .clickEffect(CommonStyles.itemClickEffect)
           .onClick(() => {
             // const params: Record<string, Object> = {
@@ -77,6 +78,7 @@ export struct AbsHome {
           })
         })
       }
+      .height(158)
       .alignSelf(ItemAlign.Start)
     }
     .scrollable(ScrollDirection.Horizontal)
@@ -107,7 +109,11 @@ export struct AbsHome {
             })
           }.width("100%")
         }
+        .onRefreshing(() => {
+          this.init()
+        })
       }
+      .backgroundColor($r('sys.color.ohos_id_color_sub_background'))
       .alignRules({
         'top': { 'anchor': '__container__', 'align': VerticalAlign.Top },
         'left': { 'anchor': '__container__', 'align': HorizontalAlign.Start },
@@ -182,6 +188,7 @@ export struct AbsHome {
     this.loadingController.open()
     const response: ResponseResult = await this.absRequest.getAllLibraries()
     this.loadingController.close()
+    this.refreshing = false
     if (response.errorCode === 0) {
       const data = response.data as LibrariesListResp
       this.mLibraryItems = data.libraries as LibraryModel[]
