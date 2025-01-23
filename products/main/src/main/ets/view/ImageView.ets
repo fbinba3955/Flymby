@@ -3,7 +3,7 @@ import { LogUtil } from "@pura/harmony-utils"
 @Component
 struct ImageView {
 
-  @Prop imageUrl: string = ''
+  @Prop imageUrl: string | null = ''
   @Prop defaultImageFit: ImageFit = ImageFit.Cover
 
   @State state: string = 'init'
