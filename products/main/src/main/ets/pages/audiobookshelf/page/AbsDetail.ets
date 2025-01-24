@@ -14,11 +14,12 @@ import { ItemResp } from "../model/resp/ItemResp";
 import { common } from "@kit.AbilityKit";
 import { window } from "@kit.ArkUI";
 import { WidthHeightData } from "../../../viewmodel/common/WidthHeightData";
-import { LogUtil } from "@pura/harmony-utils";
+import { DialogUtil, LogUtil } from "@pura/harmony-utils";
 
 interface ChapterGroupItem {
   label: string
-  checked: boolean
+  start: number
+  end: number
 }
 
 
@@ -47,32 +48,7 @@ export struct AudioBookShelfDetail {
             })
             .margin({top: 10})
             .id('column_cover')
-            Column() {
-              Text(this.titleFull)
-                .fontWeight(FontWeight.Bold)
-                .fontSize(24)
-                .maxLines(2)
-              Text(this.subTitleFull)
-                .fontSize(16)
-                .maxLines(2)
-                .margin({top: 10})
-              Text(this.detailInfo?.media?.metadata?.description || '')
-                .fontSize(14)
-                .maxLines(4)
-                .width(300)
-                .fontColor($r('app.color.text_tip'))
-                .margin({top: 10})
-            }
-            .width(350)
-            .alignRules({
-              'top': { 'anchor': 'column_cover', 'align': VerticalAlign.Bottom },
-              'left': { 'anchor': '__container__', 'align': HorizontalAlign.Start },
-              'right': { 'anchor': '__container__', 'align': HorizontalAlign.End }
-            })
-            .id('column_info')
-            .margin({top: 20})
-            .alignItems(HorizontalAlign.Center)
-
+            this.buildContentView()
             Column() {
               if (this.detailInfo?.media?.chapters?.length && this.detailInfo?.media?.chapters?.length > 0) {
                 this.buildChaptersView()
@@ -112,12 +88,57 @@ export struct AudioBookShelfDetail {
   }
 
   @Builder
+  buildContentView() {
+    Column() {
+      Text(this.titleFull)
+        .fontWeight(FontWeight.Bold)
+        .fontSize(24)
+        .maxLines(2)
+      Text(this.subTitleFull)
+        .fontSize(16)
+        .maxLines(2)
+        .margin({top: 10})
+      Text(this.detailInfo?.media?.metadata?.description || '')
+        .fontSize(14)
+        .maxLines(4)
+        .width(300)
+        .fontColor($r('app.color.text_tip'))
+        .margin({top: 10})
+        .onClick(() => {
+          DialogUtil.showConfirmDialog({
+            title: "简介",
+            message: this.detailInfo?.media?.metadata?.description || '',
+            confirm: "确定",
+            onAction: () => {
+
+            }
+          })
+        })
+    }
+    .width(350)
+    .alignRules({
+      'top': { 'anchor': 'column_cover', 'align': VerticalAlign.Bottom },
+      'left': { 'anchor': '__container__', 'align': HorizontalAlign.Start },
+      'right': { 'anchor': '__container__', 'align': HorizontalAlign.End }
+    })
+    .id('column_info')
+    .margin({top: 20})
+    .alignItems(HorizontalAlign.Center)
+  }
+
+  @Builder
   buildChaptersView() {
     Column() {
       Row() {
-        Text($r('app.string.chapter'))
-          .flexGrow(1)
-          .fontSize(16)
+        Row() {
+          Text($r('app.string.chapter'))
+            .fontSize(16)
+          Text(this.chapterGroup.find((ele, idx) => idx === this.checkedGroupIndex)?.label || '')
+            .fontSize(12)
+            .fontColor($r('app.color.text_tip'))
+            .margin({left: 10})
+        }
+        .flexGrow(1)
         Text(this.detailInfo?.media?.chapters?.length + '')
           .fontSize(16)
           .margin({right: 10})
@@ -134,49 +155,69 @@ export struct AudioBookShelfDetail {
         this.chapterDetailShow = !this.chapterDetailShow
       })
       if (this.chapterDetailShow) {
+        // 章节组
         Column() {
-          Grid() {
-            ForEach(this.chapterGroup, (group: ChapterGroupItem, index) => {
-              GridItem() {
-                Button(group.label, { type: ButtonType.Capsule, stateEffect: false})
-                  .fontColor($r('app.color.text_main'))
-                  .fontWeight(group.checked ? FontWeight.Bold : FontWeight.Normal)
-                  .borderWidth(group.checked ? 1 : 0)
-                  .borderColor($r('app.color.text_main'))
-                  .fontSize(10)
-                  .backgroundColor($r('app.color.background_main'))
-                  .height(25)
-                  .onClick(() => {
-                    if (group.checked) {
-                      return
-                    }
-                    let _list: ChapterGroupItem[] = this.chapterGroup.map((ele, i) => {
-                      if (index === i) {
-                        return {
-                          label: ele.label,
-                          checked: true
-                        } as ChapterGroupItem
-                      } else {
-                        return {
-                          label: ele.label,
-                          checked: false
-                        } as ChapterGroupItem
+          if (this.screenMode === window.Orientation.USER_ROTATION_LANDSCAPE) {
+            Grid() {
+              ForEach(this.chapterGroup, (group: ChapterGroupItem, index) => {
+                GridItem() {
+                  Button(group.label, { type: ButtonType.Capsule, stateEffect: false})
+                    .fontColor($r('app.color.text_main'))
+                    .fontWeight(this.checkedGroupIndex === index ? FontWeight.Bold : FontWeight.Normal)
+                    .borderWidth(this.checkedGroupIndex === index ? 1 : 0)
+                    .borderColor($r('app.color.text_main'))
+                    .fontSize(10)
+                    .backgroundColor($r('app.color.background_main'))
+                    .height(25)
+                    .onClick(() => {
+                      if (this.checkedGroupIndex === index) {
+                        return
                       }
+                      this.checkedGroupIndex = index
                     })
-                    this.chapterGroup = _list
-                    LogUtil.info('AudioBookShelfDetail', JSON.stringify(this.chapterGroup))
-                  })
+                }
+              })
+            }
+            .width('100%')
+            .padding({right: 5, left: 5})
+            .columnsTemplate('repeat(auto-fit, 70)')
+            .columnsGap(10)
+            .rowsGap(10)
+          } else {
+            Scroll() {
+              Row() {
+                ForEach(this.chapterGroup, (group: ChapterGroupItem, index) => {
+                  Button(group.label, { type: ButtonType.Capsule, stateEffect: false})
+                    .fontColor($r('app.color.text_main'))
+                    .fontWeight(this.checkedGroupIndex === index ? FontWeight.Bold : FontWeight.Normal)
+                    .borderWidth(this.checkedGroupIndex === index ? 1 : 0)
+                    .borderColor($r('app.color.text_main'))
+                    .fontSize(10)
+                    .backgroundColor($r('app.color.background_main'))
+                    .height(25)
+                    .margin({right: 5})
+                    .onClick(() => {
+                      if (this.checkedGroupIndex === index) {
+                        return
+                      }
+                      this.checkedGroupIndex = index
+                    })
+                })
               }
-            })
+              .padding({right: 10, left: 10, top: 5, bottom: 5})
+              .alignItems(VerticalAlign.Center)
+              .justifyContent(FlexAlign.Start)
+            }
+            .scrollable(ScrollDirection.Horizontal)
+            .scrollBar(BarState.Off)
           }
-          .width('100%')
-          .padding({right: 5, left: 5})
-          .columnsTemplate('repeat(auto-fit, 70)')
-          .columnsGap(10)
-          .rowsGap(10)
         }
         .height(200)
         .width("100%")
+        // 章节列表
+        Column() {
+
+        }
       }
     }
     .borderRadius(5)
@@ -193,6 +234,7 @@ export struct AudioBookShelfDetail {
   @State subTitleFull: string = ''
   @State chapterDetailShow: boolean = false
   @State chapterGroup: ChapterGroupItem[] = []
+  @State checkedGroupIndex: number = 0 // 选中的章节组索引
   itemId: string = ''
   mWindow: window.Window | undefined = undefined
   @State windowWidth: number = 0
@@ -240,6 +282,11 @@ export struct AudioBookShelfDetail {
     const whData: WidthHeightData = UiUtils.getWindowWH(this.mWindow)
     this.windowWidth = whData.width
     this.windowHeight = whData.height
+    if (this.windowWidth > this.windowHeight) {
+      this.screenMode = window.Orientation.USER_ROTATION_LANDSCAPE
+    } else {
+      this.screenMode = window.Orientation.USER_ROTATION_PORTRAIT
+    }
   }
 
   async init() {
@@ -251,6 +298,10 @@ export struct AudioBookShelfDetail {
       const data: ItemResp = response.data as ItemResp
       this.detailInfo = data
       this.chapterGroup = this.formatChapterGroup()
+      // 默认选中第一个组
+      if (this.chapterGroup.length > 0) {
+        this.checkedGroupIndex === 0
+      }
       this.titleFull = data.media?.metadata?.title || ''
       // 截断_title,超过20个字符的部分用...代替
       if (this.titleFull.length > 20) {
@@ -284,7 +335,8 @@ export struct AudioBookShelfDetail {
           if (groupStr.length > 0) {
             group.push({
               label: groupStr,
-              checked: false
+              start: index - 50,
+              end: index - 1
             })
           }
           groupStr = ''
@@ -295,7 +347,8 @@ export struct AudioBookShelfDetail {
       if (groupStr.length > 0) {
         group.push({
           label: groupStr,
-          checked: false
+          start: index - 50,
+          end: index - 1
         })
       }
       return group
