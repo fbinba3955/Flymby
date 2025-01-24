@@ -35,6 +35,11 @@ export class AbsRequest {
     return AbsRequest.baseUrl + API + '/items/' + id + '/cover'
   }
 
+  static createAudioUrl(id: string, ino: string): string {
+    // http://{domain}/api/items/18ea7ea2-fc47-4207-b547-2ebb28e16b46/audio
+    return AbsRequest.baseUrl + API + '/items/' + id + '/file/' + ino + '?token=' + AbsCommon.absToken
+  }
+
   // 创建通用的失败promise
   createFailPromise(code: number, msg: string): Promise<ResponseResult> {
     return new Promise((resolve, reject) => {

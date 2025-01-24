@@ -247,6 +247,9 @@
     {
       "name": "display",
       "value": "显示"
+    },    {
+      "name": "chapter",
+      "value": "章节"
     }
   ]
 }

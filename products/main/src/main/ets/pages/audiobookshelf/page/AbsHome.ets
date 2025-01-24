@@ -53,7 +53,7 @@ export struct AbsHome {
       Row() {
         ForEach(this.mLibraryGroups.find(ele => ele.id === id)?.items || [], (libraryItemModel: LibraryItemModel, index) => {
           Column() {
-            ImageView({imageUrl: AbsRequest.createCoverUrl(libraryItemModel.id || '')})
+            ImageView({imageUrl: libraryItemModel.media?.coverPath ? AbsRequest.createCoverUrl(libraryItemModel.id || '') : null})
               .width(128)
               .height(128)
               .margin({ bottom: 3 })
