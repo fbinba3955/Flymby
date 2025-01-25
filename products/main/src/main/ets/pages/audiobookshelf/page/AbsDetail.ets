@@ -10,7 +10,7 @@ import UiUtils from "../../../utils/UiUtil";
 import LoadingDialogView from "../../../view/Dialog/LoadingDialogView";
 import ImageView from "../../../view/ImageView";
 import { AbsRequest } from "../api/AbsRequest";
-import { ItemResp } from "../model/resp/ItemResp";
+import { AudioFile, Chapter, ItemResp } from "../model/resp/ItemResp";
 import { common } from "@kit.AbilityKit";
 import { window } from "@kit.ArkUI";
 import { WidthHeightData } from "../../../viewmodel/common/WidthHeightData";
@@ -30,14 +30,13 @@ export function AudioBookShelfDetailBuilder(name: string, params: Record<string,
 
 @Component
 export struct AudioBookShelfDetail {
-
   build() {
     NavDestination() {
       RelativeContainer() {
         Scroll() {
           Column() {
             Column() {
-              ImageView({imageUrl: AbsRequest.createCoverUrl(this.itemId || '')})
+              ImageView({ imageUrl: AbsRequest.createCoverUrl(this.itemId || '') })
                 .width(300)
                 .height(300)
             }
@@ -46,8 +45,9 @@ export struct AudioBookShelfDetail {
               'left': { 'anchor': '__container__', 'align': HorizontalAlign.Start },
               'right': { 'anchor': '__container__', 'align': HorizontalAlign.End }
             })
-            .margin({top: 10})
+            .margin({ top: 10 })
             .id('column_cover')
+
             this.buildContentView()
             Column() {
               if (this.detailInfo?.media?.chapters?.length && this.detailInfo?.media?.chapters?.length > 0) {
@@ -59,10 +59,30 @@ export struct AudioBookShelfDetail {
               'left': { 'anchor': '__container__', 'align': HorizontalAlign.Start },
               'right': { 'anchor': '__container__', 'align': HorizontalAlign.End }
             })
-            .margin({top: 20})
+            .margin({ top: 20 })
             .alignItems(HorizontalAlign.Center)
+            .id('column_chapters')
+
+            // 章节列表
+            Column() {
+              if (this.checkedChapters.length > 0) {
+                this.buildChapterList()
+              }
+            }
+            .alignRules({
+              'top': { 'anchor': 'column_chapters', 'align': VerticalAlign.Bottom },
+              'left': { 'anchor': '__container__', 'align': HorizontalAlign.Start },
+              'right': { 'anchor': '__container__', 'align': HorizontalAlign.End }
+            })
+            .margin({ top: 5 })
+            .padding({
+              top: 5,
+              bottom: 5
+            })
+
           }
           .width("100%")
+          .margin({ bottom: 100 })
         }
         .scrollable(ScrollDirection.Vertical)
         .scrollBar(BarState.Off)
@@ -97,13 +117,13 @@ export struct AudioBookShelfDetail {
       Text(this.subTitleFull)
         .fontSize(16)
         .maxLines(2)
-        .margin({top: 10})
+        .margin({ top: 10 })
       Text(this.detailInfo?.media?.metadata?.description || '')
         .fontSize(14)
         .maxLines(4)
         .width(300)
         .fontColor($r('app.color.text_tip'))
-        .margin({top: 10})
+        .margin({ top: 10 })
         .onClick(() => {
           DialogUtil.showConfirmDialog({
             title: "简介",
@@ -122,7 +142,7 @@ export struct AudioBookShelfDetail {
       'right': { 'anchor': '__container__', 'align': HorizontalAlign.End }
     })
     .id('column_info')
-    .margin({top: 20})
+    .margin({ top: 20 })
     .alignItems(HorizontalAlign.Center)
   }
 
@@ -132,97 +152,131 @@ export struct AudioBookShelfDetail {
       Row() {
         Row() {
           Text($r('app.string.chapter'))
-            .fontSize(16)
-          Text(this.chapterGroup.find((ele, idx) => idx === this.checkedGroupIndex)?.label || '')
-            .fontSize(12)
-            .fontColor($r('app.color.text_tip'))
-            .margin({left: 10})
+            .fontSize(14)
+            .fontWeight(FontWeight.Bold)
         }
         .flexGrow(1)
-        Text(this.detailInfo?.media?.chapters?.length + '')
-          .fontSize(16)
-          .margin({right: 10})
-        SymbolGlyph(this.chapterDetailShow ? $r('sys.symbol.chevron_up_circle'): $r('sys.symbol.chevron_down_circle'))
-          .fontColor([$r('app.color.text_main')])
-          .fontSize(16)
+
+        Text("共" + this.detailInfo?.media?.chapters?.length + '章')
+          .fontSize(14)
       }
-      .padding({top: 10, bottom: 10, left: 15, right: 15})
-      .height(50)
-      .width("100%")
-      .alignItems(VerticalAlign.Center)
-      .justifyContent(FlexAlign.Start)
-      .onClick(() => {
-        this.chapterDetailShow = !this.chapterDetailShow
+      .padding({
+        top: 10,
+        left: 10,
+        right: 10
       })
-      if (this.chapterDetailShow) {
-        // 章节组
-        Column() {
-          if (this.screenMode === window.Orientation.USER_ROTATION_LANDSCAPE) {
-            Grid() {
+      .width("100%")
+      .alignItems(VerticalAlign.Bottom)
+      .justifyContent(FlexAlign.Start)
+
+      // 章节组
+      Column() {
+        if (this.screenMode === window.Orientation.USER_ROTATION_LANDSCAPE) {
+          Grid() {
+            ForEach(this.chapterGroup, (group: ChapterGroupItem, index) => {
+              GridItem() {
+                Button(group.label, { type: ButtonType.Capsule, stateEffect: false })
+                  .fontColor($r('app.color.text_main'))
+                  .fontWeight(this.checkedGroupIndex === index ? FontWeight.Bold : FontWeight.Normal)
+                  .borderWidth(this.checkedGroupIndex === index ? 1 : 0)
+                  .borderColor($r('app.color.text_main'))
+                  .fontSize(10)
+                  .backgroundColor($r('app.color.background_main'))
+                  .height(25)
+                  .onClick(() => {
+                    if (this.checkedGroupIndex === index) {
+                      return
+                    }
+                    this.checkedGroupIndex = index
+                  })
+              }
+            })
+          }
+          .width('100%')
+          .padding({ right: 5, left: 5 })
+          .columnsTemplate('repeat(auto-fit, 70)')
+          .columnsGap(10)
+          .rowsGap(10)
+        } else {
+          Scroll() {
+            Row() {
               ForEach(this.chapterGroup, (group: ChapterGroupItem, index) => {
-                GridItem() {
-                  Button(group.label, { type: ButtonType.Capsule, stateEffect: false})
-                    .fontColor($r('app.color.text_main'))
-                    .fontWeight(this.checkedGroupIndex === index ? FontWeight.Bold : FontWeight.Normal)
-                    .borderWidth(this.checkedGroupIndex === index ? 1 : 0)
-                    .borderColor($r('app.color.text_main'))
-                    .fontSize(10)
-                    .backgroundColor($r('app.color.background_main'))
-                    .height(25)
-                    .onClick(() => {
-                      if (this.checkedGroupIndex === index) {
-                        return
-                      }
-                      this.checkedGroupIndex = index
-                    })
-                }
+                Button(group.label, { type: ButtonType.Capsule, stateEffect: false })
+                  .fontColor($r('app.color.text_main'))
+                  .fontWeight(this.checkedGroupIndex === index ? FontWeight.Bold : FontWeight.Normal)
+                  .borderWidth(this.checkedGroupIndex === index ? 1 : 0)
+                  .borderColor($r('app.color.text_main'))
+                  .fontSize(10)
+                  .backgroundColor($r('app.color.background_main'))
+                  .height(25)
+                  .margin({ right: 5 })
+                  .onClick(() => {
+                    if (this.checkedGroupIndex === index) {
+                      return
+                    }
+                    this.checkedGroupIndex = index
+                  })
               })
             }
-            .width('100%')
-            .padding({right: 5, left: 5})
-            .columnsTemplate('repeat(auto-fit, 70)')
-            .columnsGap(10)
-            .rowsGap(10)
-          } else {
-            Scroll() {
-              Row() {
-                ForEach(this.chapterGroup, (group: ChapterGroupItem, index) => {
-                  Button(group.label, { type: ButtonType.Capsule, stateEffect: false})
-                    .fontColor($r('app.color.text_main'))
-                    .fontWeight(this.checkedGroupIndex === index ? FontWeight.Bold : FontWeight.Normal)
-                    .borderWidth(this.checkedGroupIndex === index ? 1 : 0)
-                    .borderColor($r('app.color.text_main'))
-                    .fontSize(10)
-                    .backgroundColor($r('app.color.background_main'))
-                    .height(25)
-                    .margin({right: 5})
-                    .onClick(() => {
-                      if (this.checkedGroupIndex === index) {
-                        return
-                      }
-                      this.checkedGroupIndex = index
-                    })
-                })
-              }
-              .padding({right: 10, left: 10, top: 5, bottom: 5})
-              .alignItems(VerticalAlign.Center)
-              .justifyContent(FlexAlign.Start)
-            }
-            .scrollable(ScrollDirection.Horizontal)
-            .scrollBar(BarState.Off)
+            .padding({
+              right: 10,
+              left: 10,
+              top: 5,
+              bottom: 5
+            })
+            .alignItems(VerticalAlign.Center)
+            .justifyContent(FlexAlign.Start)
           }
-        }
-        .height(200)
-        .width("100%")
-        // 章节列表
-        Column() {
-
+          .scrollable(ScrollDirection.Horizontal)
+          .scrollBar(BarState.Off)
         }
       }
+      .width("100%")
+      .padding({
+        top: 5,
+        bottom: 5
+      })
     }
     .borderRadius(5)
     .backgroundColor($r('app.color.background_tip'))
-    .width("90%")
+    .flexGrow(1)
+    .margin({ left: 10, right: 10 })
+  }
+
+  @Builder
+  buildChapterList() {
+    List({ space: "10vp", initialIndex: 0 }) {
+      ListItemGroup({ style: ListItemGroupStyle.CARD }) {
+        ForEach(this.checkedChapters, (chapter: AudioFile, index) => {
+          ListItem({ style: ListItemStyle.CARD }) {
+            Column() {
+              Row() {
+                Text((chapter?.index || 0) + "")
+                  .fontSize(11)
+                  .fontColor($r('app.color.text_main'))
+                  .padding({ left: 5, right: 5 })
+                  .margin({ right: 10 })
+                  .maxLines(2)
+                Text(this.detailInfo?.media?.chapters?.[(chapter?.index || 1) - 1]?.title || '')
+                  .fontSize(11)
+                  .fontColor($r('app.color.text_main'))
+                  .maxLines(2)
+                  .layoutWeight(1)
+              }
+              .alignItems(VerticalAlign.Center)
+              .justifyContent(FlexAlign.Start)
+              .width("100%")
+              .layoutWeight(1)
+              Divider()
+                .height(1)
+                .color($r('app.color.divide'))
+            }
+            .width("100%")
+          }
+          .height(40)
+        })
+      }
+    }
   }
 
   @Consume('navPathStack') navPathStack: NavPathStack;
@@ -234,7 +288,8 @@ export struct AudioBookShelfDetail {
   @State subTitleFull: string = ''
   @State chapterDetailShow: boolean = false
   @State chapterGroup: ChapterGroupItem[] = []
-  @State checkedGroupIndex: number = 0 // 选中的章节组索引
+  @State @Watch("updateChapters") checkedGroupIndex: number = -1 // 选中的章节组索引
+  @State checkedChapters: AudioFile[] = [] // 选中的章节
   itemId: string = ''
   mWindow: window.Window | undefined = undefined
   @State windowWidth: number = 0
@@ -319,6 +374,17 @@ export struct AudioBookShelfDetail {
     } else {
       UiUtils.toast('获取item信息失败:' + response.errorMsg)
     }
+  }
+
+  updateChapters() {
+    const checkedGroup = this.chapterGroup[this.checkedGroupIndex]
+    // 获取其中的开始与结束index
+    const start = checkedGroup.start
+    const end = checkedGroup.end
+    // 所有章节中找到对应的章节
+    this.checkedChapters = this.detailInfo?.media?.audioFiles?.filter((ele, idx) => {
+      return ele.index && (ele.index >= start && ele.index <= end)
+    }) || []
   }
 
   // 格式化章节分组数据
