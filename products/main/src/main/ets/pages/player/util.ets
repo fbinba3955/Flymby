@@ -37,4 +37,4 @@ function calculatePlayerSize(param: CalculatePlayerSizeParam): CalculatePlayerSi
   return result;
 }
 
-export { calculatePlayerSize }
+export { calculatePlayerSize };

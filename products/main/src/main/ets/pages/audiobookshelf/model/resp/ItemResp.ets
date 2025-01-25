@@ -82,6 +82,7 @@ export interface AudioFile {
   embeddedCoverArt?:     null;
   metaTags?:             MetaTags;
   mimeType?:             string;
+  chapter?:              Chapter; // 手动加的
 }
 
 export interface MetaTags {

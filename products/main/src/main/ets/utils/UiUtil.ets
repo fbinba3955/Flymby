@@ -9,7 +9,19 @@ interface UiUtilsInterface {
   setWindowNormal: Function
   getCurrentWindow: Function,
   isHorizontal: Function,
-  getWindowWH: Function
+  getWindowWH: Function,
+  setOrientationListener: Function,
+  removeOrientationListener: Function
+}
+
+export interface WindowInfo {
+  width: number,
+  height: number,
+  screenMode: number
+}
+
+export interface WindowOrientationChange {
+  onWindowOrientationChange(windowInfo: WindowInfo): void
 }
 
 // 通用的toast提示
@@ -18,6 +30,47 @@ const toast: (message: string) => void = (message: string) => {
     message: message,
     duration: 3000,
   });
+}
+
+let win: window.Window | undefined = undefined
+
+// 窗口转向时屏幕尺寸监听器
+const setOrientationListener : (context: common.UIAbilityContext, windowOrientationChange: WindowOrientationChange) => WindowInfo = (context: common.UIAbilityContext, windowOrientationChange: WindowOrientationChange) => {
+  win = context.windowStage.getMainWindowSync();
+  let width = 0
+  let height = 0
+  let screenMode = 0
+  win?.on("windowSizeChange", size => {
+    width = size.width
+    height = size.height
+    if (width > height) {
+      screenMode = window.Orientation.USER_ROTATION_LANDSCAPE
+    } else {
+      screenMode = window.Orientation.USER_ROTATION_PORTRAIT
+    }
+    windowOrientationChange?.onWindowOrientationChange({
+      width: width,
+      height: height,
+      screenMode: screenMode
+    })
+  })
+  const whData: WidthHeightData = UiUtils.getWindowWH(win)
+  width = whData.width
+  height = whData.height
+  if (width > height) {
+    screenMode = window.Orientation.USER_ROTATION_LANDSCAPE
+  } else {
+    screenMode = window.Orientation.USER_ROTATION_PORTRAIT
+  }
+  return {
+    width: width,
+    height: height,
+    screenMode: screenMode
+  }
+}
+
+const removeOrientationListener = () => {
+  win?.off("windowSizeChange")
 }
 
 /**
@@ -80,6 +133,8 @@ const UiUtils: UiUtilsInterface = {
   getCurrentWindow: getCurrentWindow,
   isHorizontal: isHorizontal,
   getWindowWH: getWindowWH,
+  setOrientationListener: setOrientationListener,
+  removeOrientationListener: removeOrientationListener
 }
 
 
