@@ -118,4 +118,11 @@ export default class Constants {
   static readonly EMBY: string = 'emby';
 
   static readonly slash: string = "/"
+
+  /**
+   * StorageLink keys
+   */
+  static readonly SL_AUDIO_PARAM_LIST: string = 'audio_param_list'; // 音频播放列表
+  static readonly SL_AUDIO_LIST_INDEX: string = 'audio_list_index'; // 音频播放列表索引
+  static readonly SL_AUDIO_PLAYING: string = 'audio_playing'; // 音频播放状态
 }

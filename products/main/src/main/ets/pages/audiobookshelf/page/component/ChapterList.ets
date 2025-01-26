@@ -5,6 +5,7 @@ export struct ChapterList {
 
   @Prop checkedChapters: AudioFile[] = []
   @Prop detailInfo: ItemResp | undefined = undefined
+  @Prop currentAudioFile: AudioFile | undefined = undefined
 
   onItemClick: (chapter: AudioFile) => void = () => {
   };
@@ -27,6 +28,12 @@ export struct ChapterList {
                   .fontColor($r('app.color.text_main'))
                   .maxLines(2)
                   .layoutWeight(1)
+                if (this.currentAudioFile?.ino === chapter.ino) {
+                  SymbolGlyph()
+                    .fontSize(12)
+                    .fontColor([$r('app.color.text_main')])
+                    .margin({ right: 10 })
+                }
               }
               .alignItems(VerticalAlign.Center)
               .justifyContent(FlexAlign.Start)

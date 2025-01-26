@@ -12,12 +12,14 @@ import { AbsRequest } from "../api/AbsRequest";
 import { AudioFile, Chapter, ItemResp } from "../model/resp/ItemResp";
 import { common } from "@kit.AbilityKit";
 import { window } from "@kit.ArkUI";
-import { WidthHeightData } from "../../../viewmodel/common/WidthHeightData";
 import { LogUtil } from "@pura/harmony-utils";
 import { CoverContent } from "./component/CoverContent";
 import { ChapterGroupItem } from "../model/data/ChapterGroupItem";
 import { ChapterHeader } from "./component/ChapterHeader";
 import { ChapterList } from "./component/ChapterList";
+import { AudioParam } from "../../../viewmodel/common/AudioParam";
+import Constants from "../../../constants/Constants";
+import { AudioPlayView } from "../../player/component/AudioPlayView";
 
 
 @Builder
@@ -65,8 +67,10 @@ export struct AudioBookShelfDetail {
                   ChapterList({
                     checkedChapters: this.checkedChapters,
                     detailInfo: this.detailInfo,
+                    currentAudioFile: this.currentChapter,
                     onItemClick: (chapter: AudioFile) => {
-
+                      const _playIndex = this.detailInfo?.media?.audioFiles?.findIndex(ele => ele.ino === chapter.ino)
+                      this.playOne(_playIndex || 0)
                     }
                   })
                 }
@@ -79,7 +83,7 @@ export struct AudioBookShelfDetail {
 
             }
             .width("100%")
-            .margin({ bottom: 100 })
+            .margin({ bottom: 60 })
           }
           .scrollable(ScrollDirection.Vertical)
           .scrollBar(BarState.Off)
@@ -91,15 +95,17 @@ export struct AudioBookShelfDetail {
           'right': { 'anchor': '__container__', 'align': HorizontalAlign.End }
         })
 
-        Stack() {
-
+        if (this.showPlayView) {
+          Stack() {
+            AudioPlayView()
+          }
+          .width('100%')
+          .alignRules({
+            'bottom': { 'anchor': '__container__', 'align': VerticalAlign.Bottom },
+            'right': { 'anchor': '__container__', 'align': HorizontalAlign.End },
+            'left': { 'anchor': '__container__', 'align': HorizontalAlign.Start }
+          })
         }
-        .width('100%')
-        .alignRules({
-          'top': { 'anchor': '__container__', 'align': VerticalAlign.Top },
-          'left': { 'anchor': '__container__', 'align': HorizontalAlign.Start },
-          'right': { 'anchor': '__container__', 'align': HorizontalAlign.End }
-        })
       }
       .height('100%')
       .width('100%')
@@ -122,6 +128,8 @@ export struct AudioBookShelfDetail {
   }
 
   @Consume('navPathStack') navPathStack: NavPathStack;
+  @StorageLink(Constants.SL_AUDIO_PARAM_LIST) audioParamList: AudioParam[] = [] // 播放列表
+  @StorageLink(Constants.SL_AUDIO_LIST_INDEX) @Watch('audioIndexChange') audioParamIndex: number = -1 // 当前播放的音频索引
   params?: Record<string, string>
   @State title: string = 'AudioBookShelf';
   @State detailInfo: ItemResp | undefined = undefined
@@ -132,6 +140,8 @@ export struct AudioBookShelfDetail {
   @State chapterGroup: ChapterGroupItem[] = []
   @State @Watch("updateChapters") checkedGroupIndex: number = -1 // 选中的章节组索引
   @State checkedChapters: AudioFile[] = [] // 选中的章节
+  @State currentChapter: AudioFile | undefined = undefined
+  @State showPlayView: boolean = false
   itemId: string = ''
   mWindow: window.Window | undefined = undefined
   @State windowWidth: number = 0
@@ -144,6 +154,10 @@ export struct AudioBookShelfDetail {
     autoCancel: true,
     customStyle: true,
   })
+
+  audioIndexChange() {
+    this.currentChapter = this.audioParamList[this.audioParamIndex] as AudioFile
+  }
 
   onWillAppear() {
     this.itemId = (this.params && this.params['itemId']) || ''
@@ -175,25 +189,6 @@ export struct AudioBookShelfDetail {
     this.windowWidth = _windowInfo.width
     this.windowHeight = _windowInfo.height
     LogUtil.info('init  ', 'windowInfo:' + JSON.stringify(_windowInfo))
-    // let win = context.windowStage.getMainWindowSync();
-    // this.mWindow = win
-    // this.mWindow?.on("windowSizeChange", size => {
-    //   this.windowWidth = size.width
-    //   this.windowHeight = size.height
-    //   if (this.windowWidth > this.windowHeight) {
-    //     this.screenMode = window.Orientation.USER_ROTATION_LANDSCAPE
-    //   } else {
-    //     this.screenMode = window.Orientation.USER_ROTATION_PORTRAIT
-    //   }
-    // })
-    // const whData: WidthHeightData = UiUtils.getWindowWH(this.mWindow)
-    // this.windowWidth = whData.width
-    // this.windowHeight = whData.height
-    // if (this.windowWidth > this.windowHeight) {
-    //   this.screenMode = window.Orientation.USER_ROTATION_LANDSCAPE
-    // } else {
-    //   this.screenMode = window.Orientation.USER_ROTATION_PORTRAIT
-    // }
   }
 
   async init() {
@@ -231,6 +226,7 @@ export struct AudioBookShelfDetail {
       } else {
         this.subTitle = this.subTitleFull
       }
+      this.saveAudioParamList()
     } else {
       UiUtils.toast('获取item信息失败:' + response.errorMsg)
     }
@@ -280,5 +276,22 @@ export struct AudioBookShelfDetail {
       }
       return group
     }
+  }
+
+  saveAudioParamList() {
+    const audioParamList: AudioParam[] = this.detailInfo?.media?.audioFiles?.map((ele: AudioFile) => {
+      return {
+        title: ele.chapter?.title || '',
+        coverUrl: AbsRequest.createCoverUrl(this.itemId),
+        audioUrl: AbsRequest.createAudioUrl(this.itemId, ele.ino || ''),
+        artist: this.subTitleFull,
+      } as AudioParam
+    }) || []
+    this.audioParamList = audioParamList
+  }
+
+  playOne(audioIndex: number) {
+    this.audioParamIndex = audioIndex
+    this.showPlayView = true
   }
 }
