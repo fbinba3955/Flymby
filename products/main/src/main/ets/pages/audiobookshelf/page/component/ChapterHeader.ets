@@ -1,6 +1,5 @@
 import { ChapterGroupItem } from "../../model/data/ChapterGroupItem"
 import { ItemResp } from "../../model/resp/ItemResp"
-import { window } from "@kit.ArkUI"
 import { LogUtil } from "@pura/harmony-utils"
 
 @Component
@@ -39,42 +38,46 @@ export struct ChapterHeader {
           .alignItems(VerticalAlign.Bottom)
           .justifyContent(FlexAlign.Start)
         }
-        ListItem() {
-          Column() {
-            Scroll() {
-              Row() {
-                ForEach(this.chapterGroup, (group: ChapterGroupItem, index) => {
-                  Button(group.label, { type: ButtonType.Capsule, stateEffect: false })
-                    .fontColor($r('app.color.text_main'))
-                    .fontWeight(this.checkedGroupIndex === index ? FontWeight.Bold : FontWeight.Normal)
-                    .borderWidth(this.checkedGroupIndex === index ? 1 : 0)
-                    .borderColor($r('app.color.text_main'))
-                    .fontSize(10)
-                    .backgroundColor($r('app.color.background_main_3'))
-                    .height(25)
-                    .margin({ right: 5 })
-                    .onClick(() => {
-                      LogUtil.info('ChapterHeader', 'onGroupChange', index+"")
-                      if (this.checkedGroupIndex === index) {
-                        return
-                      }
-                      this.onGroupChange(index)
-                    })
+        if (this.chapterGroup.length > 1) {
+          ListItem() {
+            Column() {
+              Scroll() {
+                Row() {
+                  ForEach(this.chapterGroup, (group: ChapterGroupItem, index) => {
+                    Button(group.label, { type: ButtonType.Capsule, stateEffect: false })
+                      .fontColor($r('app.color.text_main'))
+                      .fontWeight(this.checkedGroupIndex === index ? FontWeight.Bold : FontWeight.Normal)
+                      .borderWidth(this.checkedGroupIndex === index ? 1 : 0)
+                      .borderColor($r('app.color.text_main'))
+                      .fontSize(10)
+                      .backgroundColor($r('app.color.background_main_3'))
+                      .height(25)
+                      .margin({ right: 5 })
+                      .onClick(() => {
+                        LogUtil.info('ChapterHeader', 'onGroupChange', index+"")
+                        if (this.checkedGroupIndex === index) {
+                          return
+                        }
+                        this.onGroupChange(index)
+                      })
+                  })
+                }
+                .padding({
+                  right: 10,
+                  left: 10,
+                  top: 5,
+                  bottom: 5
                 })
+                .alignItems(VerticalAlign.Center)
+                .justifyContent(FlexAlign.Start)
               }
-              .padding({
-                right: 10,
-                left: 10,
-                top: 5,
-                bottom: 5
-              })
-              .alignItems(VerticalAlign.Center)
-              .justifyContent(FlexAlign.Start)
+              .scrollable(ScrollDirection.Horizontal)
+              .scrollBar(BarState.Off)
+              .width("100%")
             }
-            .scrollable(ScrollDirection.Horizontal)
-            .scrollBar(BarState.Off)
+            .alignItems(HorizontalAlign.Start)
+            .width("100%")
           }
-          .width("100%")
         }
       }
     }
