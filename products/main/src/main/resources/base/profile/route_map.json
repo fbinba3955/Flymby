@@ -95,6 +95,14 @@
       "data": {
         "description": "AudioBookShelfDetail"
       }
+    },
+    {
+      "name": "AudioPlaying",
+      "pageSourceFile": "src/main/ets/pages/player/AudioPlaying.ets",
+      "buildFunction": "AudioPlayingBuilder",
+      "data": {
+        "description": "AudioPlaying"
+      }
     }
   ]
 }
