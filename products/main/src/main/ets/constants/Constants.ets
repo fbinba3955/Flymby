@@ -118,6 +118,7 @@ export default class Constants {
   static readonly EMBY: string = 'emby';
 
   static readonly slash: string = "/"
+  static readonly audioMediaService: string = "audioMediaService";
 
   /**
    * StorageLink keys

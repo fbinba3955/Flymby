@@ -105,11 +105,7 @@ export struct AudioPlayBottomBarView {
           SymbolGlyph($r('sys.symbol.backward_end_fill'))
             .glyphStyle()
             .onClick(() => {
-              if (this.playing) {
-                this.onPause();
-              } else {
-                this.onPlay();
-              }
+              this.onPrevAudio()
             })
           SymbolGlyph(this.playing ? $r('sys.symbol.pause_fill') : $r('sys.symbol.play_fill'))
             .glyphStyle()
@@ -123,11 +119,7 @@ export struct AudioPlayBottomBarView {
           SymbolGlyph($r('sys.symbol.forward_end_fill'))
             .glyphStyle()
             .onClick(() => {
-              if (this.playing) {
-                this.onPause()
-              } else {
-                this.onPlay()
-              }
+              this.onNextAudio()
             })
         }
       }

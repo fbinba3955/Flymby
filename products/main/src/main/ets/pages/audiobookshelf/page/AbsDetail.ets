@@ -100,6 +100,7 @@ export struct AudioBookShelfDetail {
             AudioPlayView()
           }
           .width('100%')
+          .height(56)
           .alignRules({
             'bottom': { 'anchor': '__container__', 'align': VerticalAlign.Bottom },
             'right': { 'anchor': '__container__', 'align': HorizontalAlign.End },
