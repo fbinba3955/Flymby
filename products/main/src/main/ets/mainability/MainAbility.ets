@@ -1,8 +1,7 @@
-import { AbilityConstant, common, ConfigurationConstant, UIAbility, Want } from '@kit.AbilityKit';
+import { AbilityConstant, common, UIAbility, Want } from '@kit.AbilityKit';
 import { window } from '@kit.ArkUI';
 import { Logger } from '@ohos/common';
 import { AppUtil, LogUtil } from '@pura/harmony-utils';
-import { PreferencesManager } from '../utils/PreferencesManager';
 
 export default class MainAbility extends UIAbility {
 

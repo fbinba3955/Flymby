@@ -119,6 +119,8 @@ export default class Constants {
 
   static readonly slash: string = "/"
   static readonly audioMediaService: string = "audioMediaService";
+  static readonly EMBY_SORT_TYPE: string = 'emby_sort_type'; // emby 媒体显示排序-类型
+  static readonly EMBY_SORT_ORDER: string = 'emby_sort_order'; // emby 媒体显示排序-升降
 
   /**
    * StorageLink keys
