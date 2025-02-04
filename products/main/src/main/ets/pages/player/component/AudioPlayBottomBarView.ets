@@ -10,6 +10,10 @@ export struct AudioPlayBottomBarView {
   @StorageLink(Constants.SL_AUDIO_PARAM_LIST) audioParamList: AudioParam[] = [] // 播放列表
   @StorageLink(Constants.SL_AUDIO_LIST_INDEX) audioListIndex: number = 0
   @StorageLink(Constants.SL_AUDIO_PLAYING) @Watch('animationFun') playing: boolean = false
+  @StorageLink(Constants.SL_AUDIO_CURRENT_TIME) currentTime: string = '00:00'
+  @StorageLink(Constants.SL_AUDIO_TOTAL_TIME) totalTime: string = '00:00'
+  @StorageLink(Constants.SL_AUDIO_PROGRESS) progress: number = 0
+  @StorageLink(Constants.SL_AUDIO_PROGRESS_MAX) progressMax: number = 0
 
   @State imageRotate: number = 0;
   private backDisplaySyncSlow: displaySync.DisplaySync | undefined = undefined;
@@ -132,6 +136,11 @@ export struct AudioPlayBottomBarView {
       .onClick(() => {
         this.onChangeToFullscreen()
       })
+      if (this.progressMax > 0) {
+        Progress({ value: this.progress, total: this.progressMax, type: ProgressType.Linear })
+          .width("100%").height(2).backgroundColor($r('app.color.background_main'))
+          .style({ strokeWidth: 2})
+      }
     }
     .width("100%")
     .height(56)

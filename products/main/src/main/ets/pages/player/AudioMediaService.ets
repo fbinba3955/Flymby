@@ -53,7 +53,7 @@ export class AudioMediaService {
   private context: common.UIAbilityContext | undefined = AppStorage.get('context');
   public avPlayer?: media.AVPlayer;
   private session?: avSession.AVSession;
-  private songItem: AudioParam = new AudioParam();
+  private songItem: AudioParam = new AudioParam(); // 当前正在播放的音乐
   private playMode: MusicPlayMode = MusicPlayMode.ORDER;
   private state: AudioPlayerState = AudioPlayerState.IDLE;
   private isFirst: boolean = true;
@@ -78,9 +78,13 @@ export class AudioMediaService {
   };
   private updateTimeCall: (updateTime: number) => void = (updateTime: number) => {
     if (this.isCurrent) {
-      AppStorage.setOrCreate('currentTime', MediaTools.msToCountdownTime(updateTime));
-      AppStorage.setOrCreate<number>('progress', updateTime);
+      AppStorage.setOrCreate(Constants.SL_AUDIO_CURRENT_TIME, MediaTools.msToCountdownTime(updateTime));
+      AppStorage.setOrCreate<number>(Constants.SL_AUDIO_PROGRESS, updateTime);
     }
+  };
+  private updateDurationCall: (duration: number) => void = (duration: number) => {
+    AppStorage.setOrCreate(Constants.SL_AUDIO_TOTAL_TIME, MediaTools.msToCountdownTime(duration));
+    AppStorage.setOrCreate<number>(Constants.SL_AUDIO_PROGRESS_MAX, duration);
   };
   private stateCall: (state: string) => Promise<void> = async (state: string) => {
     switch (state) {
@@ -147,6 +151,7 @@ export class AudioMediaService {
         break;
     }
     this.updateIsPlay(this.state === AudioPlayerState.PLAY);
+    this.updateNeedShow(this.state !== AudioPlayerState.IDLE && this.state !== AudioPlayerState.RELEASED);
   };
   private playCall: () =>void = () => {
     LogUtil.info(TAG, `on play , do play task`);
@@ -209,6 +214,8 @@ export class AudioMediaService {
     this.avPlayer.on('error', this.errorCall);
 
     this.avPlayer.on('timeUpdate', this.updateTimeCall);
+
+    this.avPlayer.on('durationUpdate', this.updateDurationCall);
 
     this.avPlayer.on('stateChange', this.stateCall)
   }
@@ -292,10 +299,13 @@ export class AudioMediaService {
    *
    * @param musicIndex
    */
-  async loadAssent(musicIndex: number) {
+  async loadAssent(musicIndex: number = this.musicIndex) {
     if (musicIndex >= this.songList.length) {
       LogUtil.error(TAG, `current musicIndex ${musicIndex}`);
       return;
+    }
+    if (this.musicIndex !== musicIndex) {
+      AppStorage.set(Constants.SL_AUDIO_LIST_INDEX, musicIndex);
     }
     BackgroundUtil.startContinuousTask(this.context);
     this.updateMusicIndex(musicIndex);
@@ -341,7 +351,7 @@ export class AudioMediaService {
   }
 
   private updateIsPlay(isPlay: boolean) {
-    AppStorage.setOrCreate<boolean>('isPlay', isPlay);
+    AppStorage.setOrCreate<boolean>(Constants.SL_AUDIO_PLAYING, isPlay);
     this.setPlayState({
       state: isPlay ? avSession.PlaybackState.PLAYBACK_STATE_PLAY : avSession.PlaybackState.PLAYBACK_STATE_PAUSE,
       position: {
@@ -349,6 +359,10 @@ export class AudioMediaService {
         updateTime: new Date().getTime()
       }
     });
+  }
+
+  private updateNeedShow(isNeedShow: boolean) {
+    AppStorage.setOrCreate<boolean>(Constants.SL_AUDIO_NEED_SHOW, isNeedShow);
   }
 
   /**
@@ -365,14 +379,14 @@ export class AudioMediaService {
     }
   }
 
-  private getCurrentTime() {
+  public getCurrentTime() {
     if (this.isPrepared && this.avPlayer) {
       return this.avPlayer.currentTime;
     }
     return 0;
   }
 
-  private getDuration() {
+  public getDuration() {
     if (this.isPrepared && this.avPlayer) {
       return this.avPlayer.duration;
     }
@@ -510,6 +524,17 @@ export class AudioMediaService {
       await this.avPlayer.reset();
     }
     this.isPrepared = false;
+  }
+
+  changeResource() {
+    this.updateIsPlay(false);
+    this.stop();
+    this.reset();
+    let list: AudioParam[] | undefined = AppStorage.get(Constants.SL_AUDIO_PARAM_LIST);
+    let index: number | undefined = AppStorage.get(Constants.SL_AUDIO_LIST_INDEX);
+    this.songList = list || [];
+    this.musicIndex = index || 0;
+    this.isFirst = true;
   }
 
   /**

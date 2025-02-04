@@ -1,5 +1,6 @@
 import Constants from "../../../constants/Constants"
 import { AudioParam } from "../../../viewmodel/common/AudioParam"
+import { AudioMediaService } from "../AudioMediaService"
 import { AudioPlayBottomBarView } from "./AudioPlayBottomBarView"
 
 @Component
@@ -14,15 +15,17 @@ export struct AudioPlayView {
         },
         onNextAudio: () => {
           this.audioListIndex = (this.audioListIndex + 1) % this.audioParamList.length
+          this.audioMediaService.loadAssent(this.audioListIndex)
         },
         onPrevAudio: () => {
           this.audioListIndex = (this.audioListIndex - 1 + this.audioParamList.length) % this.audioParamList.length
+          this.audioMediaService.loadAssent(this.audioListIndex)
         },
         onPlay: () => {
-          this.playing = true
+          this.audioMediaService.loadAssent(this.audioListIndex)
         },
         onPause: () => {
-          this.playing = false
+          this.audioMediaService.pause()
         }
       })
         .width("100%")
@@ -41,5 +44,14 @@ export struct AudioPlayView {
   @StorageLink(Constants.SL_AUDIO_PARAM_LIST) audioParamList: AudioParam[] = [] // 播放列表
   @StorageLink(Constants.SL_AUDIO_LIST_INDEX) audioListIndex: number = 0
   @StorageLink(Constants.SL_AUDIO_PLAYING) playing: boolean = false
+
+  @State currentTime: number = 0
+  @State totalTime: number = 0
+
+  audioMediaService: AudioMediaService = AudioMediaService.getInstance()
+
+  aboutToAppear(): void {
+
+  }
 
 }

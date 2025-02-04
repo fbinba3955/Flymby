@@ -20,6 +20,7 @@ import { ChapterList } from "./component/ChapterList";
 import { AudioParam } from "../../../viewmodel/common/AudioParam";
 import Constants from "../../../constants/Constants";
 import { AudioPlayView } from "../../player/component/AudioPlayView";
+import { AudioMediaService } from "../../player/AudioMediaService";
 
 
 @Builder
@@ -69,8 +70,14 @@ export struct AudioBookShelfDetail {
                     detailInfo: this.detailInfo,
                     currentAudioFile: this.currentChapter,
                     onItemClick: (chapter: AudioFile) => {
+                      this.saveAudioParamList()
                       const _playIndex = this.detailInfo?.media?.audioFiles?.findIndex(ele => ele.ino === chapter.ino)
-                      this.playOne(_playIndex || 0)
+                      this.audioParamIndex = _playIndex || 0
+                      this.audioMediaService = AudioMediaService.getInstance()
+                      if (this.detailInfo?.id !== this.absCurrentId) {
+                        this.audioMediaService.changeResource()
+                      }
+                      this.audioMediaService.loadAssent(this.audioParamIndex)
                     }
                   })
                 }
@@ -95,7 +102,7 @@ export struct AudioBookShelfDetail {
           'right': { 'anchor': '__container__', 'align': HorizontalAlign.End }
         })
 
-        if (this.showPlayView) {
+        if (this.needShow) {
           Stack() {
             AudioPlayView()
           }
@@ -131,6 +138,10 @@ export struct AudioBookShelfDetail {
   @Consume('navPathStack') navPathStack: NavPathStack;
   @StorageLink(Constants.SL_AUDIO_PARAM_LIST) audioParamList: AudioParam[] = [] // 播放列表
   @StorageLink(Constants.SL_AUDIO_LIST_INDEX) @Watch('audioIndexChange') audioParamIndex: number = -1 // 当前播放的音频索引
+  @StorageLink(Constants.SL_AUDIO_PLAYING) playing: boolean = false
+  @StorageLink(Constants.SL_AUDIO_NEED_SHOW) needShow: boolean = false
+  @StorageLink(Constants.SL_ABS_CURRENT_ID) absCurrentId: string = ''
+  audioMediaService: AudioMediaService | undefined = undefined
   params?: Record<string, string>
   @State title: string = 'AudioBookShelf';
   @State detailInfo: ItemResp | undefined = undefined
@@ -227,7 +238,6 @@ export struct AudioBookShelfDetail {
       } else {
         this.subTitle = this.subTitleFull
       }
-      this.saveAudioParamList()
     } else {
       UiUtils.toast('获取item信息失败:' + response.errorMsg)
     }
@@ -291,8 +301,4 @@ export struct AudioBookShelfDetail {
     this.audioParamList = audioParamList
   }
 
-  playOne(audioIndex: number) {
-    this.audioParamIndex = audioIndex
-    this.showPlayView = true
-  }
 }

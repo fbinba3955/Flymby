@@ -125,7 +125,13 @@ export default class Constants {
   /**
    * StorageLink keys
    */
+  static readonly SL_ABS_CURRENT_ID: string = 'abs_current_id'; // audio book shelf current id
   static readonly SL_AUDIO_PARAM_LIST: string = 'audio_param_list'; // 音频播放列表
   static readonly SL_AUDIO_LIST_INDEX: string = 'audio_list_index'; // 音频播放列表索引
   static readonly SL_AUDIO_PLAYING: string = 'audio_playing'; // 音频播放状态
+  static readonly SL_AUDIO_CURRENT_TIME: string = 'audio_current_time'; // 音频播放时间
+  static readonly SL_AUDIO_TOTAL_TIME: string = 'audio_total_time'; // 音频总时间
+  static readonly SL_AUDIO_PROGRESS: string = 'audio_progress'; // 音频播放进度
+  static readonly SL_AUDIO_PROGRESS_MAX: string = 'audio_progress_max'; // 音频播放进度最大值
+  static readonly SL_AUDIO_NEED_SHOW: string = 'audio_need_show'; // 音频进度是否需要展示
 }
