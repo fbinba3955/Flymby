@@ -73,11 +73,11 @@ export struct AudioBookShelfDetail {
                       this.saveAudioParamList()
                       const _playIndex = this.detailInfo?.media?.audioFiles?.findIndex(ele => ele.ino === chapter.ino)
                       this.audioParamIndex = _playIndex || 0
-                      this.audioMediaService = AudioMediaService.getInstance()
                       if (this.detailInfo?.id !== this.absCurrentId) {
-                        this.audioMediaService.changeResource()
+                        this.audioMediaService?.changeResource()
                       }
-                      this.audioMediaService.loadAssent(this.audioParamIndex)
+                      this.absCurrentId = this.detailInfo?.id || ''
+                      this.audioMediaService?.loadAssent(this.audioParamIndex)
                     }
                   })
                 }
@@ -173,6 +173,7 @@ export struct AudioBookShelfDetail {
 
   onWillAppear() {
     this.itemId = (this.params && this.params['itemId']) || ''
+    this.audioMediaService = AudioMediaService.getInstance()
     this.initWindowEvent()
     this.init()
   }
@@ -231,7 +232,7 @@ export struct AudioBookShelfDetail {
       } else {
         this.title = this.titleFull
       }
-      this.subTitleFull = data.media?.metadata?.authors?.map(ele => ele.name).join() || '作者：未知'
+      this.subTitleFull = data.media?.metadata?.authors?.map(ele => ele.name).join() || ''
       // 截断subTitle,超过20个字符的部分用...代替
       if (this.subTitle.length > 20) {
         this.subTitle = this.subTitle.substring(0, 20) + '...'
@@ -293,9 +294,11 @@ export struct AudioBookShelfDetail {
     const audioParamList: AudioParam[] = this.detailInfo?.media?.audioFiles?.map((ele: AudioFile) => {
       return {
         title: ele.chapter?.title || '',
+        collection: this.titleFull,
         coverUrl: AbsRequest.createCoverUrl(this.itemId),
         audioUrl: AbsRequest.createAudioUrl(this.itemId, ele.ino || ''),
         artist: this.subTitleFull,
+        ino: ele.ino || ''
       } as AudioParam
     }) || []
     this.audioParamList = audioParamList

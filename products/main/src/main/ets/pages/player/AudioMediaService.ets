@@ -175,12 +175,12 @@ export class AudioMediaService {
   };
 
   constructor() {
-    let list: AudioParam[] | undefined = AppStorage.get(Constants.SL_AUDIO_PARAM_LIST);
-    let index: number | undefined = AppStorage.get(Constants.SL_AUDIO_LIST_INDEX);
-    if (list) {
-      this.songList = list;
-      this.musicIndex = index || 0;
-    }
+    // let list: AudioParam[] | undefined = AppStorage.get(Constants.SL_AUDIO_PARAM_LIST);
+    // let index: number | undefined = AppStorage.get(Constants.SL_AUDIO_LIST_INDEX);
+    // if (list) {
+    //   this.songList = list;
+    //   this.musicIndex = index || 0;
+    // }
     this.initAudioPlayer();
   }
 
