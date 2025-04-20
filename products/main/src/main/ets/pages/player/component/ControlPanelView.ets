@@ -315,13 +315,6 @@ export struct ControlPanelView {
           .fontColor([$r('app.color.white')])
           .width(20)
           .height(20)
-          .clickEffect({
-            scale: 0.5,
-            level: ClickEffectLevel.LIGHT
-          })
-          .onClick(() => {
-            this.navPathStack?.pop()
-          })
         Column() {
           Text(this.itemName)
             .constraintSize({maxWidth: "70%"})
@@ -347,6 +340,13 @@ export struct ControlPanelView {
       .backgroundColor($r('app.color.black'))
       .borderRadius("10vp")
       .opacity(0.6)
+      .clickEffect({
+        scale: 0.5,
+        level: ClickEffectLevel.LIGHT
+      })
+      .onClick(() => {
+        this.navPathStack?.pop()
+      })
 
       // 右上角信息显示
       Row() {

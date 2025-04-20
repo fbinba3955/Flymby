@@ -178,7 +178,7 @@ export default struct Servers {
           .fontColor([$r('app.color.text_main')])
           .margin({ left: "10vp" })
           .onClick(() => this.showAdd = true)
-          .bindSheet($$this.showAdd, this.sheetView('abs'), this.createSheetOption('abs'))
+          .bindSheet($$this.showAdd, this.sheetView(), this.createSheetOption())
       }
       .width("100%")
       .height("60vp")
