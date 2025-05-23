@@ -1,4 +1,3 @@
-import { promptAction, router } from '@kit.ArkUI';
 import { CommonRequest } from '../../../api/emby/CommonRequest';
 import { MediaRequest } from '../../../api/emby/MediaRequest';
 import ResponseResult from '../../../api/ResponseResult';
@@ -57,11 +56,10 @@ struct Collection {
             .width("100%")
             .padding(10)
             .alignItems(HorizontalAlign.Start)
-            .flexGrow(1)
+            .justifyContent(FlexAlign.Start)
           }
         }
         .width("100%")
-        .height("100%")
         .scrollBar(BarState.Off)
         .padding({bottom: 200})
       }
@@ -80,6 +78,8 @@ struct Collection {
     .height('100%')
     .width('100%')
     .layoutWeight(1)
+    .alignItems(HorizontalAlign.Start)
+    .justifyContent(FlexAlign.Start)
     .backgroundColor($r('sys.color.ohos_id_color_sub_background'))
   }
 

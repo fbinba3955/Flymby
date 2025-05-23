@@ -204,4 +204,13 @@ export default class StringUtil {
     return str.replace(/<[^>]+>/g, '').replace(/<br\s*\/?>/g, '\n');  // 将 <br> 转换为换行符
   }
 
+  // 截取字符串的前几位和后几位，中间用省略号代替
+  static splitText(originText: string, startCharLong: number, endCharLong: number): string {
+    // 如果title超过10个字符，截取前5个后5个，中间有…替代，返回string格式数据
+    if (originText.length > startCharLong + endCharLong) {
+      return originText.slice(0, startCharLong) + '…' + originText.slice(-endCharLong)
+    } else {
+      return originText
+    }
+  }
 }

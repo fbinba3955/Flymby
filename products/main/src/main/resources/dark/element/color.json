@@ -13,6 +13,10 @@
       "value": "#CCC"
     },
     {
+      "name": "black",
+      "value": "#000"
+    },
+    {
       "name": "white_gray",
       "value": "#AAA"
     },
@@ -46,7 +50,7 @@
     },
     {
       "name": "background_tip",
-      "value": "#999"
+      "value": "#111"
     },
     {
       "name": "divide",

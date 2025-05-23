@@ -1,7 +1,9 @@
 import { CommonRequest } from '../../../api/emby/CommonRequest'
 import { MediaRequest } from '../../../api/emby/MediaRequest'
 import ResponseResult from '../../../api/ResponseResult'
+import Constants from '../../../constants/Constants'
 import { CommonStyles } from '../../../styles/CommonStyles'
+import { PreferencesManager } from '../../../utils/PreferencesManager'
 import StringUtil from '../../../utils/StringUtil'
 import to from '../../../utils/to'
 import UiUtils from '../../../utils/UiUtil'
@@ -34,6 +36,9 @@ struct MediaStoreAllComponent {
             .onSelect((index: number, text?: string | undefined) => {
               this.mSortOrderIndex = index;
               this.mSortOrder = this.orders[index].key || SortType.DateLastContentAdded;
+              // 持久化存储
+              this.preferencesManager?.put(Constants.EMBY_SORT_ORDER, this.mSortOrder)
+              this.preferencesManager?.flush()
               this.init();
             })
             .margin({ left: 5 })
@@ -44,6 +49,9 @@ struct MediaStoreAllComponent {
             .onSelect((index: number, text?: string | undefined) => {
               this.mSortByIndex = index;
               this.mSortBy = this.sorts[index].key || SortType.DateLastContentAdded
+              // 持久化存储
+              this.preferencesManager?.put(Constants.EMBY_SORT_TYPE, this.mSortBy)
+              this.preferencesManager?.flush()
               this.init()
             })
             .margin({left: 5})
@@ -133,9 +141,10 @@ struct MediaStoreAllComponent {
     })
   }
 
-  sorts: menuItem[] = [{ value: '更新时间', key: SortType.DateLastContentAdded },
-    { value: '创建日期', key: SortType.DateCreated },
+  sorts: menuItem[] = [
     { value: '名称', key: SortType.SortName },
+    { value: '最后一集日期', key: SortType.DateLastContentAdded },
+    { value: '创建日期', key: SortType.DateCreated },
     { value: '评分', key: SortType.CommunityRating },
     { value: '随机', key: SortType.Random },
     { value: '播放日期', key: SortType.SeriesDatePlayed },
@@ -146,6 +155,7 @@ struct MediaStoreAllComponent {
   orders: menuItem[] = [{ value: '降序', key: SortType.降序 },
     { value: '升序', key: SortType.升序 }];
   pageCountLimit = 60
+  private preferencesManager?: PreferencesManager
   @Consume('navPathStack') navPathStack: NavPathStack;
   param: Record<string, Object> = {}
   @State refreshing: boolean = false
@@ -155,18 +165,24 @@ struct MediaStoreAllComponent {
   @Prop mParentId: string = ''
   @State mItems: Item[] | undefined = undefined
   @State mSortByIndex: number = 0
-  @State mSortBy: SortType = SortType.DateCreated // 初始的排序类型，后面需要做成持久化存储
+  @State mSortBy: SortType = SortType.SortName // 初始的排序类型
   @State mSortOrderIndex: number = 0
-  @State mSortOrder: SortType = SortType.降序
+  @State mSortOrder: SortType = SortType.升序
   @Prop genresIds: string = ''
   loadingController: CustomDialogController | undefined = undefined
   scroller: Scroller = new Scroller()
 
   aboutToAppear(): void {
+    this.preferencesManager = new PreferencesManager(getContext())
     this.init()
   }
 
   async init(isNext = false) {
+    // 获取保存好的排序类型与升降序
+    this.mSortBy = this.preferencesManager?.get(Constants.EMBY_SORT_TYPE, SortType.SortName) as SortType
+    this.mSortByIndex = this.sorts.findIndex((item) => item.key === this.mSortBy)
+    this.mSortOrder = this.preferencesManager?.get(Constants.EMBY_SORT_ORDER, SortType.升序) as SortType
+    this.mSortOrderIndex = this.orders.findIndex((item) => item.key === this.mSortOrder)
     if (!isNext) {
       this.mTotalCount = 9999
       this.mItemStartIndex = 0

@@ -249,7 +249,7 @@ export struct PlaySettingPage {
               .fontSize(15)
               .fontWeight(FontWeight.Bold)
               .fontColor($r('app.color.text_main'))
-            Text(`播放时，自动加载中文字幕。（如果有的话）`)
+            Text(`播放时，自动加载中文字幕。（如果有的话）。当前播放器都不支持视频内挂字幕，需要使用Emby服务器的字幕转化功能，现象为字幕加载时间很长，可能会加载失败。`)
               .fontSize(12)
               .fontColor($r('app.color.text_tip'))
               .margin({ top: 5 })

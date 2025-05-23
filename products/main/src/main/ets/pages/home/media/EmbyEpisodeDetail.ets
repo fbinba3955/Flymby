@@ -25,6 +25,7 @@ import { SeasonResponse, SeasonResponseItem } from '../../../viewmodel/response/
 import { ImageType } from '../../../viewmodel/enum/ImageEnum';
 import { PlayerParam } from '../../../viewmodel/navigation-param/PlayerParam';
 import { PreferencesManager } from '../../../utils/PreferencesManager';
+import ImageView from '../../../view/ImageView';
 
 @Builder
 export function EmbyEpisodeDetailBuilder(name: string, param: Object) {
@@ -313,16 +314,23 @@ export struct EmbyEpisodeDetail {
   // 去播放影片
   gotoPlay(currentIndex: number | undefined) {
     const playerParam = new PlayerParam()
+    const coverUrl = CommonRequest.getImageUrl({
+      itemId: this.mSeriesDetail?.Id ||this.mEpisodeDetail?.Id ||  '',
+      maxWidth: 800,
+      imageType: ImageType.主要图片
+    })
     if (this.mPlayerIndex === 0) {
       if (currentIndex && currentIndex > 0) {
         playerParam.videoType = 'list'
         playerParam.items = this.mEpisodesInfo?.Items
         playerParam.currentIndex = currentIndex
+        playerParam.coverUrl = coverUrl
         this.navPathStack?.pushPathByName('Player', playerParam)
       } else {
         playerParam.videoType = this.mEpisodeDetail?.Type || ''
         playerParam.currentIndex = 0
         playerParam.item = this.mEpisodeDetail
+        playerParam.coverUrl = coverUrl
         this.navPathStack?.pushPathByName('Player', playerParam)
       }
     } else {
@@ -330,11 +338,13 @@ export struct EmbyEpisodeDetail {
         playerParam.videoType = 'list'
         playerParam.items = this.mEpisodesInfo?.Items
         playerParam.currentIndex = currentIndex
+        playerParam.coverUrl = coverUrl
         this.navPathStack?.pushPathByName('IjkPlayer', playerParam)
       } else {
         playerParam.videoType = this.videoType || ''
         playerParam.itemId = this.itemId || ''
         playerParam.itemName = this.itemName || ''
+        playerParam.coverUrl = coverUrl
         this.navPathStack?.pushPathByName('IjkPlayer', playerParam)
       }
     }
@@ -344,15 +354,15 @@ export struct EmbyEpisodeDetail {
   @Builder
   headerView() {
     Stack() {
-      Image(CommonRequest.getImageUrl({
+      ImageView({imageUrl: CommonRequest.getImageUrl({
         itemId: this.mEpisodeDetail?.Id || this.mSeriesDetail?.Id ||  '',
         maxWidth: 800,
         imageType: ImageType.主要图片
-      }))
-        .objectFit(ImageFit.Cover)
-        .alt($r('app.media.ic_no_image_16_9'))
+      }), defaultImageFit: ImageFit.Cover})
+        .margin({bottom: "5vp"})
         .height("100%")
         .width("100%")
+        .margin({bottom: "5vp"})
       RelativeContainer() {
         Column() {
           Text(this.mEpisodeDetail?.SeriesName || this.mEpisodeDetail?.Name)// 电影使用Name,剧集使用SeriesName
@@ -827,10 +837,14 @@ export struct EmbyEpisodeDetail {
     .margin({ top: "10vp" })
   }
 
+  PeopleModel() {
+    return this.mSeriesDetail?.People || this.mEpisodeDetail?.People || [];
+  }
+
   @Builder
   People() {
     // 导演 + 演员
-    if (this.mEpisodeDetail?.People && this.mEpisodeDetail?.People.length > 0) {
+    if (this.PeopleModel().length > 0) {
       Column() {
         Row() {
           Text($r('app.string.actor'))
@@ -844,7 +858,7 @@ export struct EmbyEpisodeDetail {
 
         Scroll() {
           Row() {
-            ForEach(this.mEpisodeDetail?.People, (person: Person) => {
+            ForEach(this.PeopleModel(), (person: Person) => {
               Column() {
                 Image(CommonRequest.getImageUrl({
                   itemId: person.Id || '',

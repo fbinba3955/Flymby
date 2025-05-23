@@ -197,7 +197,7 @@ struct Index {
                   this.homeController.refreshAll()
                 }
               })
-            }.tabBar(this.tabBuilder(1, '服务器', $r('sys.symbol.discover_fill')))
+            }.tabBar(this.tabBuilder(1, '服务', $r('sys.symbol.discover_fill')))
 
             TabContent() {
               Collection()

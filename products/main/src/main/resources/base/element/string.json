@@ -74,7 +74,7 @@
     },
     {
       "name": "media_server",
-      "value": "影音服务器"
+      "value": "影音服务"
     },
     {
       "name": "add_server",
@@ -139,6 +139,14 @@
     {
       "name": "saved",
       "value": "已保存"
+    },
+    {
+      "name": "emby",
+      "value": "Emby"
+    },
+    {
+      "name": "audioBookShelf",
+      "value": "AudioBookShelf"
     },
     {
       "name": "loading",
@@ -239,6 +247,9 @@
     {
       "name": "display",
       "value": "显示"
+    },    {
+      "name": "chapter",
+      "value": "章节"
     }
   ]
 }

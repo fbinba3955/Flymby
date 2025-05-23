@@ -21,6 +21,7 @@ export class PlayerParam {
   mediaUrl?: string
   source?: string
   playPercent?: number
+  coverUrl?: string
 
   constructor() {
   }

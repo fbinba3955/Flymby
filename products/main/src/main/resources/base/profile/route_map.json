@@ -79,6 +79,30 @@
       "data": {
         "description": "DisplaySettingPage"
       }
+    },
+    {
+      "name": "AudioBookShelfHome",
+      "pageSourceFile": "src/main/ets/pages/audiobookshelf/page/AbsHome.ets",
+      "buildFunction": "AudioBookShelfHomeBuilder",
+      "data": {
+        "description": "AudioBookShelfHome"
+      }
+    },
+    {
+      "name": "AudioBookShelfDetail",
+      "pageSourceFile": "src/main/ets/pages/audiobookshelf/page/AbsDetail.ets",
+      "buildFunction": "AudioBookShelfDetailBuilder",
+      "data": {
+        "description": "AudioBookShelfDetail"
+      }
+    },
+    {
+      "name": "AudioPlaying",
+      "pageSourceFile": "src/main/ets/pages/player/AudioPlaying.ets",
+      "buildFunction": "AudioPlayingBuilder",
+      "data": {
+        "description": "AudioPlaying"
+      }
     }
   ]
 }
