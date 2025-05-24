@@ -12,7 +12,7 @@ export default class MainAbility extends UIAbility {
 
   init() {
     AppUtil.init(getContext(this) as common.UIAbilityContext);
-    LogUtil.init(0x1010, 'flymby', true);
+    LogUtil.init(0x1010, 'Flymby', true);
   }
 
   onDestroy(): void {

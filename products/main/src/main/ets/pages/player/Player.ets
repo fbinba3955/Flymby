@@ -69,57 +69,45 @@ struct Player {
           subTitleViewController: this.mSubTitleViewController
         }) {
         }
-
-        // 盖板，点一下显示控制层
-        Stack()
-          .width("100%")
-          .height("100%")
-          .onClick(() => {
-            this.showAndRefreshControlPanel()
-          })
         // 控制条层
-        // 控制条 网速 返回按钮
-        if (this.showControlPanel) {
-          ControlPanelView({
-            canLast: this.mCanLast,
-            canNext: this.mCanNext,
-            subTitleList: this.mSubTitleList,
-            currentSubTitleIndex: this.mCurrentSubTitleIndex,
-            speed: this.speed,
-            currentTime: this.currentTime,
-            totalTime: this.totalTime,
-            playing: this.mPlayerStatus === PlayerStatus.PLAYING,
-            itemName: this.itemName,
-            subName: this.subName,
-            currentNetDxSpeed: this.currentNetDxSpeed,
-            loadingSubTitle: this.mLoadingSubTitle,
-            fastForward: (): void => this.fastForward(),
-            backForward: (): void => this.backForward(),
-            lastEpisode: (): void => this.lastEpisode(),
-            nextEpisode: (): void => this.nextEpisode(),
-            changeScreenMode: (): void => this.changeScreenMode(),
-            onSlideOver: value => {
-              this.mSeekRecordTime = value
-              this.loadingController.open()
-              this.avPlayer?.seek(value, media.SeekMode.SEEK_CLOSEST)
-              this.centerTextShow = false
-            },
-            onSliding: value => {
-              this.centerTextShow = true
-              this.centerText = StringUtil.number2time(value) + "/" + StringUtil.number2time(this.totalTime)
-              this.controlPanelShowCountDownTime = 8
-            },
-            pause: (): void => this.pause(),
-            play: (): Promise<void> => this.play(),
-            showAndRefreshControlPanel: (): void => this.showAndRefreshControlPanel(),
-            onSpeedChange: (speed: string): void => {
-              this.speed = speed
-            },
-            onCurrentSubTitleChange: (index: number): void => {
-              this.mCurrentSubTitleIndex = index
-            }
-          })
-        }
+        ControlPanelView({
+          canLast: this.mCanLast,
+          canNext: this.mCanNext,
+          subTitleList: this.mSubTitleList,
+          currentSubTitleIndex: this.mCurrentSubTitleIndex,
+          speed: this.speed,
+          currentTime: this.currentTime,
+          totalTime: this.totalTime,
+          playing: this.mPlayerStatus === PlayerStatus.PLAYING,
+          itemName: this.itemName,
+          subName: this.subName,
+          currentNetDxSpeed: this.currentNetDxSpeed,
+          loadingSubTitle: this.mLoadingSubTitle,
+          fastForward: (seekTime): void => this.fastForward(seekTime),
+          backForward: (seekTime): void => this.backForward(seekTime),
+          lastEpisode: (): void => this.lastEpisode(),
+          nextEpisode: (): void => this.nextEpisode(),
+          changeScreenMode: (): void => this.changeScreenMode(),
+          onSlideOver: value => {
+            this.mSeekRecordTime = value
+            this.loadingController.open()
+            this.avPlayer?.seek(value, media.SeekMode.SEEK_CLOSEST)
+            this.centerTextShow = false
+          },
+          onSliding: value => {
+            this.centerTextShow = true
+            this.centerText = StringUtil.number2time(value) + "/" + StringUtil.number2time(this.totalTime)
+            this.controlPanelShowCountDownTime = 8
+          },
+          pause: (): void => this.pause(),
+          play: (): Promise<void> => this.play(),
+          onSpeedChange: (speed: string): void => {
+            this.speed = speed
+          },
+          onCurrentSubTitleChange: (index: number): void => {
+            this.mCurrentSubTitleIndex = index
+          }
+        })
       }
       .width("100%")
       .height("100%")
@@ -205,6 +193,8 @@ struct Player {
   @State windowWidth: number = 0
   windowHeight: number = 0
   mWindow: window.Window | undefined = undefined
+  // 手势相关
+  gestureStartX: number = 0
 
   // -------- 逻辑内容 ---------
 
@@ -533,20 +523,30 @@ struct Player {
 
   // 快进
   fastForward(seekTime: number = 30 * 1000) {
-    this.centerText = ">> 30"
+    let _seekTime = seekTime
+    if (_seekTime < 0) {
+      _seekTime = 30 * 1000
+    }
+    let _seekTimeText = _seekTime / 1000
+    this.centerText = ">> " + _seekTimeText
     this.centerTextShow = true
     this.loadingController.open()
-    this.mSeekRecordTime = this.currentTime + seekTime
-    this.avPlayer?.seek(this.currentTime + seekTime, media.SeekMode.SEEK_NEXT_SYNC)
+    this.mSeekRecordTime = this.currentTime + _seekTime
+    this.avPlayer?.seek(this.currentTime + _seekTime, media.SeekMode.SEEK_NEXT_SYNC)
   }
 
   // 快退
   backForward(seekTime: number = 15 * 1000) {
-    this.centerText = "<< 15"
+    let _seekTime = seekTime
+    if (_seekTime < 0) {
+      _seekTime = 15 * 1000
+    }
+    let _seekTimeText = _seekTime / 1000
+    this.centerText = "<< " + _seekTimeText
     this.centerTextShow = true
     this.loadingController.open()
-    this.mSeekRecordTime = this.currentTime + seekTime
-    this.avPlayer?.seek(this.currentTime - seekTime, media.SeekMode.SEEK_PREV_SYNC)
+    this.mSeekRecordTime = this.currentTime + _seekTime
+    this.avPlayer?.seek(this.currentTime - _seekTime, media.SeekMode.SEEK_PREV_SYNC)
   }
 
   // 监控播放器状态变化

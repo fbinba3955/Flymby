@@ -8,6 +8,9 @@ import { DateUtil } from "@pura/harmony-utils";
 import StringUtil from "../../../utils/StringUtil";
 import { MediaStream } from "../../../viewmodel/response/EpisodeDetailResponse";
 import { AVCastPicker, AVCastPickerState } from "@kit.AVSessionKit";
+import { Logger } from "@ohos/common";
+import { BrightnessUtil } from "../../../utils/BrightnessUtil";
+import { VolumeUtil } from "../../../utils/VolumeUtil";
 
 @Component
 export struct ControlPanelView {
@@ -24,19 +27,78 @@ export struct ControlPanelView {
   @Prop currentNetDxSpeed: string;
   @Prop loadingSubTitle: boolean;
 
+  @State showControlPanel: boolean = false
+  @State controlPanelShowCountDownTime: number = 0 // 控制面板展示倒计时
+
+  // 手势相关
+  gestureStartX: number = 0
+  controlPanelShowEventId: number | undefined = undefined
+
+  // 滑动进度相关
+  @State isSliding: boolean = false // 是否正在滑动
+  @State slidingTime: number = 0 // 滑动时的临时时间
+  originalTime: number = 0 // 滑动开始时的原始时间
+
+  // 亮度调节相关
+  @State isAdjustingBrightness: boolean = false // 是否正在调节亮度
+  @State currentBrightness: number = 0.5 // 当前亮度值 (0-1)
+  @State slidingBrightness: number = 0.5 // 滑动时的临时亮度值
+  brightnessGestureStartY: number = 0 // 亮度手势开始Y坐标
+  originalBrightness: number = 0.5 // 滑动开始时的原始亮度
+  lastBrightnessUpdateTime: number = 0 // 上次亮度更新时间
+  brightnessUpdateThrottle: number = 50 // 亮度更新节流时间间隔(ms)
+
+  // 音量调节相关
+  @State isAdjustingVolume: boolean = false // 是否正在调节音量
+  @State currentVolume: number = 0.5 // 当前音量值 (0-1)
+  @State slidingVolume: number = 0.5 // 滑动时的临时音量值
+  volumeGestureStartY: number = 0 // 音量手势开始Y坐标
+  originalVolume: number = 0.5 // 滑动开始时的原始音量
+  lastVolumeUpdateTime: number = 0 // 上次音量更新时间
+  volumeUpdateThrottle: number = 50 // 音量更新节流时间间隔(ms)
+
   @Builder
   customBuilder() {
   };
 
-  aboutToAppear(): void {
+    async aboutToAppear(): Promise<void> {
     this.updateSystemTime()
+    // 初始化BrightnessUtil
+    await BrightnessUtil.initWindow(getContext(this))
+    // 使用默认亮度而不是缓存的亮度
+    const defaultBrightness = BrightnessUtil.getConstants().DEFAULT_BRIGHTNESS
+    this.currentBrightness = defaultBrightness
+    this.slidingBrightness = defaultBrightness
+    // 应用默认亮度到视频页面
+    BrightnessUtil.updateVideoBrightness(defaultBrightness)
+    // 设置屏幕常亮
+    await BrightnessUtil.setWindowKeepScreenState(true)
+
+    // 初始化VolumeUtil
+    await VolumeUtil.initVolumeManager()
+    // 获取当前系统音量
+    this.currentVolume = await VolumeUtil.getMediaVolume()
+    this.slidingVolume = this.currentVolume
+    Logger.info(`初始化音量: ${this.currentVolume}`)
+  }
+
+  async aboutToDisappear(): Promise<void> {
+    // 退出视频页面时恢复默认亮度
+    await BrightnessUtil.exitVideoPage()
+    // 取消屏幕常亮
+    await BrightnessUtil.setWindowKeepScreenState(false)
+    // 清理定时器
+    if (this.controlPanelShowEventId) {
+      clearInterval(this.controlPanelShowEventId)
+      this.controlPanelShowEventId = undefined
+    }
   }
 
   // 使用父组件@Builder装饰的方法初始化子组件@BuilderParam
   @BuilderParam customBuilderParam: () => void = this.customBuilder;
-  fastForward: () => void = () => {
+  fastForward: (value: number) => void = () => {
   };
-  backForward: () => void = () => {
+  backForward: (value: number) => void = () => {
   };
   nextEpisode: () => void = () => {
   };
@@ -52,12 +114,39 @@ export struct ControlPanelView {
   };
   play: () => void = () => {
   };
-  showAndRefreshControlPanel: () => void = () => {
-  };
   onSpeedChange: (speed: string) => void = () => {
   };
   onCurrentSubTitleChange: (index: number) => void = () => {
   };
+  setVolume: (volume: number) => void = (volume: number) => {
+    VolumeUtil.setMediaVolume(volume);
+  };
+  getVolume: () => number = () => {
+    // 注意：这是同步方法，实际音量获取是异步的
+    // 在实际使用中建议使用异步方法获取音量
+    return this.currentVolume;
+  };
+
+  // 展示控制面板或者刷新控制面板
+  showAndRefreshControlPanel() {
+    this.controlPanelShowCountDownTime = 8
+    Logger.info("showAndRefreshControlPanel")
+    clearTimeout(this.controlPanelShowEventId)
+    if (this.showControlPanel) {
+      this.showControlPanel = false
+    } else {
+      this.showControlPanel = true
+      this.controlPanelShowEventId = setInterval(() => {
+        this.controlPanelShowCountDownTime -= 1
+        if (this.controlPanelShowCountDownTime <= 0) {
+          this.controlPanelShowCountDownTime = 0
+          this.showControlPanel = false
+          clearInterval(this.controlPanelShowEventId)
+          this.controlPanelShowEventId = undefined
+        }
+      }, 1000)
+    }
+  }
 
   // 构建字幕选择菜单
   @Builder
@@ -92,300 +181,693 @@ export struct ControlPanelView {
   }
 
   build() {
-    RelativeContainer() {
-      // 底部控制条
-      Stack() {
-        Column()
-          .width("90%")
+    Stack() {
+
+      // 盖板 - 分为左中右三个区域
+      Row() {
+        // 左侧区域 - 亮度调节
+        Stack()
+          .width("20%")
           .height("100%")
-          .backgroundColor(Color.Black)
-          .opacity(0.6)
-          .borderRadius("10vp")
-        Column() {
-          Row() {
-            Row() {
-              if (this.subTitleList && this.subTitleList.length > 0) {
-                if (this.loadingSubTitle) {
-                  LoadingProgress()
-                    .width(20)
-                    .height(20)
-                    .margin({ right: 30 })
-                    .color($r('app.color.white'))
+          .onClick(() => {
+            this.showAndRefreshControlPanel()
+          })
+          .gesture(
+            // 双击重置亮度到默认值
+            TapGesture({ count: 2 })
+              .onAction(() => {
+                const defaultBrightness = BrightnessUtil.getConstants().DEFAULT_BRIGHTNESS
+                this.currentBrightness = defaultBrightness
+                this.slidingBrightness = defaultBrightness
+                BrightnessUtil.updateVideoBrightness(defaultBrightness)
+                Logger.info(`重置亮度到默认值: ${defaultBrightness}`)
+              })
+          )
+          .gesture(
+            PanGesture({ fingers: 1, direction: PanDirection.Vertical, distance: 20 })
+              .onActionStart((event: GestureEvent) => {
+                // 记录手势开始位置和亮度
+                this.brightnessGestureStartY = event.fingerList[0].globalY
+                this.originalBrightness = this.currentBrightness
+                this.slidingBrightness = this.currentBrightness
+                this.isAdjustingBrightness = true
+              })
+              .onActionUpdate((event: GestureEvent) => {
+                // 实时计算滑动距离并更新临时亮度
+                const currentY = event.fingerList[0].globalY
+                const deltaY = currentY - this.brightnessGestureStartY
+
+                // 计算亮度变化，向上滑动增加亮度，向下滑动减少亮度
+                const screenHeight = 800 // 估算屏幕高度
+                const sensitivity = 1.0 / screenHeight // 亮度调节灵敏度
+                const brightnessOffset = -deltaY * sensitivity * 4 // 负号表示上滑增加亮度
+                let newBrightness = this.originalBrightness + brightnessOffset
+
+                // 限制在有效范围内
+                newBrightness = Math.max(0.01, Math.min(newBrightness, 1.0))
+                this.slidingBrightness = newBrightness
+
+                // 滑动期间实时设置亮度，使用节流避免频繁调用
+                const currentTime = Date.now()
+                if (currentTime - this.lastBrightnessUpdateTime > this.brightnessUpdateThrottle) {
+                  BrightnessUtil.setBrightness(newBrightness, BrightnessUtil.getConstants().SET_BRIGHTNESS_SLIDE)
+                  this.lastBrightnessUpdateTime = currentTime
+                  Logger.info(`实时设置亮度: ${newBrightness}`)
+                }
+
+                Logger.info(`亮度调节: deltaY=${deltaY}, brightnessOffset=${brightnessOffset}, newBrightness=${newBrightness}`)
+              })
+              .onActionEnd((event: GestureEvent) => {
+                // 滑动结束，更新亮度缓存
+                const endY = event.fingerList[0].globalY
+                const deltaY = endY - this.brightnessGestureStartY
+
+                this.isAdjustingBrightness = false
+
+                if (deltaY !== 0) {
+                  // 确保设置最终亮度值并更新缓存
+                  this.currentBrightness = this.slidingBrightness
+                  BrightnessUtil.setBrightness(this.currentBrightness, BrightnessUtil.getConstants().SET_BRIGHTNESS_SLIDE)
+                  BrightnessUtil.setPageBrightness('video', this.currentBrightness)
+                  Logger.info(`滑动结束，设置最终亮度: ${this.currentBrightness}`)
                 } else {
-                  SymbolGlyph($r('sys.symbol.textformat_size_square'))
-                    .fontSize(20)
+                  // 没有滑动，保持原始亮度
+                  this.slidingBrightness = this.originalBrightness
+                }
+              })
+              .onActionCancel(() => {
+                // 手势被取消，恢复原始状态
+                this.isAdjustingBrightness = false
+                this.slidingBrightness = this.originalBrightness
+              })
+          )
+
+        // 中间区域 - 进度调节
+        Stack()
+          .width("60%")
+          .height("100%")
+          .onClick(() => {
+            this.showAndRefreshControlPanel()
+          })
+          .gesture(
+            PanGesture({ fingers: 1, direction: PanDirection.Horizontal, distance: 20 })
+              .onActionStart((event: GestureEvent) => {
+                // 记录手势开始位置和时间
+                this.gestureStartX = event.fingerList[0].globalX
+                this.originalTime = this.currentTime
+                this.slidingTime = this.currentTime
+                this.isSliding = true
+              })
+              .onActionUpdate((event: GestureEvent) => {
+                // 实时计算滑动距离并更新临时进度
+                const currentX = event.fingerList[0].globalX
+                const deltaX = currentX - this.gestureStartX
+
+                // 根据滑动距离计算时间偏移量，根据总时长调整灵敏度
+                const screenWidth = 400 // 估算屏幕宽度，实际可通过设备信息获取
+
+                // 防止totalTime为0导致的除零错误
+                if (this.totalTime <= 0) {
+                  return
+                }
+
+                const sensitivity = this.totalTime / screenWidth // 动态调整灵敏度
+                const timeOffset = deltaX * sensitivity * 0.3 // 降低灵敏度倍数
+                let newTime = this.originalTime + timeOffset
+
+                // 限制在有效范围内，但留出一些缓冲空间避免边界问题
+                newTime = Math.max(0.1, Math.min(newTime, this.totalTime - 0.1))
+                this.slidingTime = newTime
+
+                Logger.info(`滑动更新: deltaX=${deltaX}, timeOffset=${timeOffset}, newTime=${newTime}`)
+              })
+              .onActionEnd((event: GestureEvent) => {
+                // 计算最终滑动距离
+                const endX = event.fingerList[0].globalX
+                const deltaX = endX - this.gestureStartX
+
+                this.isSliding = false
+
+                Logger.info(`滑动结束: deltaX=${deltaX}, slidingTime=${this.slidingTime}`)
+
+                // 只要有滑动就执行进度重新定位，不限制最小距离
+                if (deltaX !== 0) {
+                  // 确保slidingTime在有效范围内
+                  const finalTime = Math.max(0, Math.min(this.slidingTime, this.totalTime))
+                  Logger.info(`执行时间跳转: ${finalTime}`)
+                  // 执行实际的时间跳转
+                  this.onSlideOver(finalTime)
+                } else {
+                  // 没有滑动，保持原始时间
+                  Logger.info(`没有滑动，保持原始时间: ${this.originalTime}`)
+                  this.slidingTime = this.originalTime
+                }
+              })
+              .onActionCancel(() => {
+                // 手势被取消，恢复原始状态
+                this.isSliding = false
+                this.slidingTime = this.originalTime
+              })
+          )
+
+        // 右侧区域 - 音量调节
+        Stack()
+          .width("20%")
+          .height("100%")
+          .onClick(() => {
+            this.showAndRefreshControlPanel()
+          })
+          .gesture(
+            // 双击重置音量到默认值
+            TapGesture({ count: 2 })
+              .onAction(async () => {
+                const defaultVolume = VolumeUtil.getConstants().DEFAULT_VOLUME
+                this.currentVolume = defaultVolume
+                this.slidingVolume = defaultVolume
+                await VolumeUtil.resetVolume()
+                Logger.info(`重置音量到默认值: ${defaultVolume}`)
+              })
+          )
+          .gesture(
+            PanGesture({ fingers: 1, direction: PanDirection.Vertical, distance: 20 })
+              .onActionStart((event: GestureEvent) => {
+                // 记录手势开始位置和音量
+                this.volumeGestureStartY = event.fingerList[0].globalY
+                this.originalVolume = this.currentVolume
+                this.slidingVolume = this.currentVolume
+                this.isAdjustingVolume = true
+              })
+              .onActionUpdate((event: GestureEvent) => {
+                // 实时计算滑动距离并更新临时音量
+                const currentY = event.fingerList[0].globalY
+                const deltaY = currentY - this.volumeGestureStartY
+
+                // 计算音量变化，向上滑动增加音量，向下滑动减少音量
+                const screenHeight = 800 // 估算屏幕高度
+                const sensitivity = 1.0 / screenHeight // 音量调节灵敏度
+                const volumeOffset = -deltaY * sensitivity * 4 // 负号表示上滑增加音量
+                let newVolume = this.originalVolume + volumeOffset
+
+                // 限制在有效范围内
+                newVolume = Math.max(0.0, Math.min(newVolume, 1.0))
+                this.slidingVolume = newVolume
+
+                // 滑动期间实时设置音量，使用节流避免频繁调用
+                const currentTime = Date.now()
+                if (currentTime - this.lastVolumeUpdateTime > this.volumeUpdateThrottle) {
+                  VolumeUtil.setMediaVolume(newVolume)
+                  this.lastVolumeUpdateTime = currentTime
+                  Logger.info(`实时设置音量: ${newVolume}`)
+                }
+
+                Logger.info(`音量调节: deltaY=${deltaY}, volumeOffset=${volumeOffset}, newVolume=${newVolume}`)
+              })
+              .onActionEnd((event: GestureEvent) => {
+                // 滑动结束，确保设置最终音量值
+                const endY = event.fingerList[0].globalY
+                const deltaY = endY - this.volumeGestureStartY
+
+                this.isAdjustingVolume = false
+
+                if (deltaY !== 0) {
+                  // 确保设置最终音量值
+                  this.currentVolume = this.slidingVolume
+                  VolumeUtil.setMediaVolume(this.currentVolume)
+                  Logger.info(`滑动结束，设置最终音量: ${this.currentVolume}`)
+                } else {
+                  // 没有滑动，保持原始音量
+                  this.slidingVolume = this.originalVolume
+                }
+              })
+              .onActionCancel(() => {
+                // 手势被取消，恢复原始状态
+                this.isAdjustingVolume = false
+                this.slidingVolume = this.originalVolume
+              })
+          )
+      }
+      .width("100%")
+      .height("100%")
+      // 控制面板
+      if (this.showControlPanel) {
+        RelativeContainer() {
+          // 底部控制条
+          Stack() {
+            Column()
+              .width("90%")
+              .height("100%")
+              .backgroundColor(Color.Black)
+              .opacity(0.6)
+              .borderRadius("10vp")
+            Column() {
+              Row() {
+                Row() {
+                  if (this.subTitleList && this.subTitleList.length > 0) {
+                    if (this.loadingSubTitle) {
+                      LoadingProgress()
+                        .width(20)
+                        .height(20)
+                        .margin({ right: 30 })
+                        .color($r('app.color.white'))
+                    } else {
+                      SymbolGlyph($r('sys.symbol.textformat_size_square'))
+                        .fontSize(20)
+                        .margin({ right: 30 })
+                        .fontColor([$r('app.color.white')])
+                        .clickEffect({
+                          scale: 0.5,
+                          level: ClickEffectLevel.LIGHT
+                        })
+                        .bindMenu(this.SubTitleMenuBuilder())
+                    }
+                  }
+                  // AVCastPicker({
+                  //   normalColor: Color.White,
+                  //   onStateChange: this.onStateChange
+                  // })
+                  //   .width(20)
+                  //   .height(20)
+                  //   .margin({ right: 30 })
+                  //   .border({ width: 0, color: Color.White })
+                  Text(this.speed.replace("f", "x"))
+                    .fontSize(18)
                     .margin({ right: 30 })
-                    .fontColor([$r('app.color.white')])
                     .clickEffect({
                       scale: 0.5,
                       level: ClickEffectLevel.LIGHT
                     })
-                    .bindMenu(this.SubTitleMenuBuilder())
+                    .fontColor($r('app.color.white'))
+                    .bindMenu([
+                      {
+                        value: '1x',
+                        action: () => {
+                          this.onSpeedChange('1f')
+                        }
+                      },
+                      {
+                        value: '1.25x',
+                        action: () => {
+                          this.onSpeedChange('1.25f')
+                        }
+                      },
+                      {
+                        value: '1.5x',
+                        action: () => {
+                          this.onSpeedChange('1.5f')
+                        }
+                      },
+                      {
+                        value: '2x',
+                        action: () => {
+                          this.onSpeedChange('2f')
+                        }
+                      }
+                    ])
+                  SymbolGlyph($r('sys.symbol.rotate_left'))
+                    .fontSize(20)
+                    .fontColor([$r('app.color.white')])
+                    .margin({ right: 0 })
+                    .clickEffect({
+                      scale: 0.5,
+                      level: ClickEffectLevel.LIGHT
+                    })
+                    .onClick(() => {
+                      this.changeScreenMode()
+                    })
                 }
+                .alignItems(VerticalAlign.Center)
+                .justifyContent(FlexAlign.End)
+                .layoutWeight(1)
               }
-              // AVCastPicker({
-              //   normalColor: Color.White,
-              //   onStateChange: this.onStateChange
-              // })
-              //   .width(20)
-              //   .height(20)
-              //   .margin({ right: 30 })
-              //   .border({ width: 0, color: Color.White })
-              Text(this.speed.replace("f", "x"))
-                .fontSize(18)
-                .margin({ right: 30 })
-                .clickEffect({
-                  scale: 0.5,
-                  level: ClickEffectLevel.LIGHT
-                })
-                .fontColor($r('app.color.white'))
-                .bindMenu([
-                  {
-                    value: '1x',
-                    action: () => {
-                      this.onSpeedChange('1f')
-                    }
-                  },
-                  {
-                    value: '1.25x',
-                    action: () => {
-                      this.onSpeedChange('1.25f')
-                    }
-                  },
-                  {
-                    value: '1.5x',
-                    action: () => {
-                      this.onSpeedChange('1.5f')
-                    }
-                  },
-                  {
-                    value: '2x',
-                    action: () => {
-                      this.onSpeedChange('2f')
-                    }
-                  }
-                ])
-              SymbolGlyph($r('sys.symbol.rotate_left'))
-                .fontSize(20)
-                .fontColor([$r('app.color.white')])
-                .margin({ right: 0 })
-                .clickEffect({
-                  scale: 0.5,
-                  level: ClickEffectLevel.LIGHT
-                })
-                .onClick(() => {
-                  this.changeScreenMode()
-                })
-            }
-            .alignItems(VerticalAlign.Center)
-            .justifyContent(FlexAlign.End)
-            .layoutWeight(1)
-          }
-          .width("100%")
-          .padding({ left: "10vp", right: "10vp" })
-          .alignItems(VerticalAlign.Center)
-          .margin({ bottom: 0 })
+              .width("100%")
+              .padding({ left: "10vp", right: "10vp" })
+              .alignItems(VerticalAlign.Center)
+              .margin({ bottom: 0 })
 
-          Row() {
-            Row() {
-              if (this.canLast) {
-                SymbolGlyph($r('sys.symbol.backward_end_fill'))
-                  .fontSize(20)
-                  .fontColor([$r('app.color.white')])
-                  .margin({ right: 30 })
-                  .clickEffect({
-                    scale: 0.5,
-                    level: ClickEffectLevel.LIGHT
+              Row() {
+                Row() {
+                  if (this.canLast) {
+                    SymbolGlyph($r('sys.symbol.backward_end_fill'))
+                      .fontSize(20)
+                      .fontColor([$r('app.color.white')])
+                      .margin({ right: 30 })
+                      .clickEffect({
+                        scale: 0.5,
+                        level: ClickEffectLevel.LIGHT
+                      })
+                      .onClick(() => {
+                        this.lastEpisode()
+                      })
+                  }
+                  if (this.canNext) {
+                    SymbolGlyph($r('sys.symbol.forward_end_fill'))
+                      .fontColor([$r('app.color.white')])
+                      .fontSize(20)
+                      .margin({ right: 30 })
+                      .clickEffect({
+                        scale: 0.5,
+                        level: ClickEffectLevel.LIGHT
+                      })
+                      .onClick(() => {
+                        this.nextEpisode()
+                      })
+                  }
+                }
+                Text(StringUtil.number2time(this.isSliding ? this.slidingTime : this.currentTime))
+                  .fontSize("10vp")
+                  .fontColor(this.isSliding ? $r('app.color.main') : $r("app.color.white"))
+                Slider({
+                  value: this.isSliding ? this.slidingTime : this.currentTime,
+                  min: 0,
+                  max: this.totalTime,
+                  style: SliderStyle.OutSet
+                })
+                  .blockColor(this.isSliding ? $r('app.color.main') : $r('app.color.white'))// 滑块颜色
+                  .blockSize({ width: 5, height: 5 })// 滑块大小
+                  .trackColor($r('app.color.dark_gray'))// 未滑动部分颜色
+                  .selectedColor(this.isSliding ? $r('app.color.main') : $r('app.color.white'))// 已滑动部分颜色
+                  .stepColor($r('app.color.main'))
+                  .stepSize(1)
+                  .trackThickness(5)
+                  .showTips(false)
+                  .layoutWeight(1)
+                  .onChange((value: number, mode: SliderChangeMode) => {
+                    if (mode === SliderChangeMode.End || mode === SliderChangeMode.Click) { // 滑动结束与点击
+                      this.onSlideOver(value)
+                    } else if (mode === SliderChangeMode.Begin || mode === SliderChangeMode.Moving) { // 滑动开始与滑动中
+                      this.onSliding(value)
+                    }
                   })
-                  .onClick(() => {
-                    this.lastEpisode()
-                  })
+                Text(StringUtil.number2time(this.totalTime))
+                  .fontSize("10vp")
+                  .fontColor($r("app.color.white"))
               }
-              if (this.canNext) {
-                SymbolGlyph($r('sys.symbol.forward_end_fill'))
-                  .fontColor([$r('app.color.white')])
-                  .fontSize(20)
-                  .margin({ right: 30 })
-                  .clickEffect({
-                    scale: 0.5,
-                    level: ClickEffectLevel.LIGHT
-                  })
-                  .onClick(() => {
-                    this.nextEpisode()
-                  })
-              }
+              .alignItems(VerticalAlign.Center)
+              .justifyContent(FlexAlign.Center)
             }
-            Text(StringUtil.number2time(this.currentTime))
-              .fontSize("10vp")
-              .fontColor($r("app.color.white"))
-            Slider({
-              value: this.currentTime,
-              min: 0,
-              max: this.totalTime,
-              style: SliderStyle.OutSet
-            })
-              .blockColor($r('app.color.white'))// 滑块颜色
-              .blockSize({ width: 5, height: 5 })// 滑块大小
-              .trackColor($r('app.color.dark_gray'))// 未滑动部分颜色
-              .selectedColor($r('app.color.white'))// 已滑动部分颜色
-              .stepColor($r('app.color.main'))
-              .stepSize(1)
-              .trackThickness(5)
-              .showTips(false)
-              .layoutWeight(1)
-              .onChange((value: number, mode: SliderChangeMode) => {
-                if (mode === SliderChangeMode.End || mode === SliderChangeMode.Click) { // 滑动结束与点击
-                  this.onSlideOver(value)
-                } else if (mode === SliderChangeMode.Begin || mode === SliderChangeMode.Moving) { // 滑动开始与滑动中
-                  this.onSliding(value)
+            .padding({ left: "20vp", right: "20vp", top: 15 })
+            .width("90%")
+            .height("100%")
+          }
+          .alignRules({
+            'bottom': { 'anchor': '__container__', 'align': VerticalAlign.Bottom },
+          })
+          .height(80)
+          .width("100%")
+          .margin({ bottom: 10 })
+
+          // 底部控制
+          Row() {
+            SymbolGlyph($r('sys.symbol.gobackward_15'))
+              .fontSize(40)
+              .fontColor([$r('app.color.white')])
+              .clickEffect({
+                scale: 0.5,
+                level: ClickEffectLevel.LIGHT
+              })
+              .onClick(() => {
+                this.backForward(-1)
+              })
+            SymbolGlyph(this.playing ? $r('sys.symbol.pause') : $r('sys.symbol.play'))
+              .fontSize(40)
+              .fontColor([$r('app.color.white')])
+              .clickEffect({
+                scale: 0.5,
+                level: ClickEffectLevel.LIGHT
+              })
+              .onClick(() => {
+                if (this.playing) {
+                  this.pause()
+                } else {
+                  this.play()
                 }
               })
-            Text(StringUtil.number2time(this.totalTime))
-              .fontSize("10vp")
-              .fontColor($r("app.color.white"))
+              .margin({ right: "25%", left: "25%" })
+            SymbolGlyph($r('sys.symbol.goforward_30'))
+              .fontSize(40)
+              .fontColor([$r('app.color.white')])
+              .clickEffect({
+                scale: 0.5,
+                level: ClickEffectLevel.LIGHT
+              })
+              .onClick(() => {
+                this.fastForward(-1)
+              })
+          }
+          .alignRules({
+            'top': { 'anchor': '__container__', 'align': VerticalAlign.Top },
+            'left': { 'anchor': '__container__', 'align': HorizontalAlign.Start },
+            'right': { 'anchor': '__container__', 'align': HorizontalAlign.End },
+            'bottom': { 'anchor': '__container__', 'align': VerticalAlign.Bottom },
+            bias: { vertical: 0.5 }
+          })
+          .alignItems(VerticalAlign.Center)
+          .justifyContent(FlexAlign.Center)
+          .height(100)
+          .width("70%")
+
+          // 左上角
+          Row() {
+            SymbolGlyph($r('sys.symbol.arrow_left'))
+              .fontSize(20)
+              .fontColor([$r('app.color.white')])
+              .width(20)
+              .height(20)
+            Column() {
+              Text(this.itemName)
+                .constraintSize({maxWidth: "70%"})
+                .fontSize(13)
+                .fontColor($r('app.color.white'))
+                .margin({ left: 10 })
+              if (this.subName) {
+                Text(this.subName)
+                  .constraintSize({maxWidth: "70%"})
+                  .fontSize(11)
+                  .fontColor($r('app.color.white_gray'))
+                  .margin({ left: 10, top: 3 })
+              }
+            }
+            .alignItems(HorizontalAlign.Start)
+          }
+          .alignRules({
+            'top': { 'anchor': '__container__', 'align': VerticalAlign.Top },
+            'left': { 'anchor': '__container__', 'align': HorizontalAlign.Start },
+          })
+          .margin({ top: 30, left: 20 })
+          .padding({ left: 10, top: 10, right: 10, bottom: 10 })
+          .backgroundColor($r('app.color.black'))
+          .borderRadius("10vp")
+          .opacity(0.6)
+          .clickEffect({
+            scale: 0.5,
+            level: ClickEffectLevel.LIGHT
+          })
+          .onClick(() => {
+            this.navPathStack?.pop()
+          })
+
+          // 右上角信息显示
+          Row() {
+            // 实时网速
+            Row() {
+              SymbolGlyph($r('sys.symbol.network_acceleration'))
+                .fontSize(10)
+                .fontColor([$r('app.color.white')])
+              Text(this.currentNetDxSpeed)
+                .fontSize("10vp")
+                .fontColor($r('app.color.white'))
+                .margin({ left: 3 })
+            }
+            .margin({right: 10})
+            .justifyContent(FlexAlign.End)
+            // 当前时间
+            Row() {
+              Text(this.systemTime)
+                .fontSize("10vp")
+                .fontColor($r("app.color.white"))
+            }
+            .justifyContent(FlexAlign.End)
           }
           .alignItems(VerticalAlign.Center)
           .justifyContent(FlexAlign.Center)
-        }
-        .padding({ left: "20vp", right: "20vp", top: 15 })
-        .width("90%")
-        .height("100%")
-      }
-      .alignRules({
-        'bottom': { 'anchor': '__container__', 'align': VerticalAlign.Bottom },
-      })
-      .height(80)
-      .width("100%")
-      .margin({ bottom: 10 })
+          .padding(10)
+          .margin({ top: 30, right: 20 })
+          .backgroundColor($r('app.color.black'))
+          .borderRadius("10vp")
+          .opacity(0.6)
+          .alignRules({
+            'top': { 'anchor': '__container__', 'align': VerticalAlign.Top },
+            'right': { 'anchor': '__container__', 'align': HorizontalAlign.End },
+          })
 
-      // 底部控制
-      Row() {
-        SymbolGlyph($r('sys.symbol.gobackward_15'))
-          .fontSize(40)
-          .fontColor([$r('app.color.white')])
-          .clickEffect({
-            scale: 0.5,
-            level: ClickEffectLevel.LIGHT
-          })
-          .onClick(() => {
-            this.backForward()
-          })
-        SymbolGlyph(this.playing ? $r('sys.symbol.pause') : $r('sys.symbol.play'))
-          .fontSize(40)
-          .fontColor([$r('app.color.white')])
-          .clickEffect({
-            scale: 0.5,
-            level: ClickEffectLevel.LIGHT
-          })
-          .onClick(() => {
-            if (this.playing) {
-              this.pause()
-            } else {
-              this.play()
-            }
-          })
-          .margin({ right: "25%", left: "25%" })
-        SymbolGlyph($r('sys.symbol.goforward_30'))
-          .fontSize(40)
-          .fontColor([$r('app.color.white')])
-          .clickEffect({
-            scale: 0.5,
-            level: ClickEffectLevel.LIGHT
-          })
-          .onClick(() => {
-            this.fastForward()
-          })
+        }.width("100%").height("100%")
+        .onClick(() => {
+          this.showAndRefreshControlPanel()
+        })
       }
-      .alignRules({
-        'top': { 'anchor': '__container__', 'align': VerticalAlign.Top },
-        'left': { 'anchor': '__container__', 'align': HorizontalAlign.Start },
-        'right': { 'anchor': '__container__', 'align': HorizontalAlign.End },
-        'bottom': { 'anchor': '__container__', 'align': VerticalAlign.Bottom },
-        bias: { vertical: 0.5 }
-      })
-      .alignItems(VerticalAlign.Center)
-      .justifyContent(FlexAlign.Center)
-      .height(100)
-      .width("70%")
 
-      // 左上角
-      Row() {
-        SymbolGlyph($r('sys.symbol.arrow_left'))
-          .fontSize(20)
-          .fontColor([$r('app.color.white')])
-          .width(20)
-          .height(20)
-        Column() {
-          Text(this.itemName)
-            .constraintSize({maxWidth: "70%"})
-            .fontSize(13)
-            .fontColor($r('app.color.white'))
-            .margin({ left: 10 })
-          if (this.subName) {
-            Text(this.subName)
-              .constraintSize({maxWidth: "70%"})
-              .fontSize(11)
-              .fontColor($r('app.color.white_gray'))
-              .margin({ left: 10, top: 3 })
+      // 亮度调节指示器
+      if (this.isAdjustingBrightness) {
+        Stack({ alignContent: Alignment.Start }) {
+          // 使用Slider组件实现更流畅的亮度条
+          Slider({
+            value: this.isAdjustingBrightness ? this.slidingBrightness : this.currentBrightness,
+            min: 0.01,
+            max: 1,
+            step: 0.01,
+            style: SliderStyle.InSet,
+            direction: Axis.Vertical,
+            reverse: true
+          })
+          .trackColor('#66A0A0A4')
+          .blockColor(Color.Transparent)
+          .selectedColor(Color.White)
+          .height(200)
+          .width(8)
+          .margin({ left: 24, bottom: 24 })
+          .enabled(false) // 禁用交互，仅用于显示
+
+          // 亮度图标和百分比
+          Column() {
+            SymbolGlyph($r('sys.symbol.sun_max'))
+              .fontSize(20)
+              .fontColor([$r('app.color.white')])
+              .margin({ bottom: 10 })
+
+            Text(`${Math.round((this.isAdjustingBrightness ? this.slidingBrightness : this.currentBrightness) * 100)}`)
+              .fontSize(12)
+              .fontColor($r('app.color.white'))
+              .fontWeight(FontWeight.Bold)
           }
+          .padding(12)
+          .backgroundColor($r('app.color.black'))
+          .borderRadius(8)
+          .opacity(0.8)
+          .margin({ left: 50, bottom: 24 })
         }
-        .alignItems(HorizontalAlign.Start)
+        .width(100)
+        .height('100%')
+        .position({ x: 0, y: 0 })
+        .animation({
+          duration: 300
+        })
       }
-      .alignRules({
-        'top': { 'anchor': '__container__', 'align': VerticalAlign.Top },
-        'left': { 'anchor': '__container__', 'align': HorizontalAlign.Start },
-      })
-      .margin({ top: 30, left: 20 })
-      .padding({ left: 10, top: 10, right: 10, bottom: 10 })
-      .backgroundColor($r('app.color.black'))
-      .borderRadius("10vp")
-      .opacity(0.6)
-      .clickEffect({
-        scale: 0.5,
-        level: ClickEffectLevel.LIGHT
-      })
-      .onClick(() => {
-        this.navPathStack?.pop()
-      })
 
-      // 右上角信息显示
-      Row() {
-        // 实时网速
-        Row() {
-          SymbolGlyph($r('sys.symbol.network_acceleration'))
-            .fontSize(10)
-            .fontColor([$r('app.color.white')])
-          Text(this.currentNetDxSpeed)
-            .fontSize("10vp")
-            .fontColor($r('app.color.white'))
-            .margin({ left: 3 })
+      // 音量调节指示器
+      if (this.isAdjustingVolume) {
+        Stack({ alignContent: Alignment.End }) {
+          // 使用Slider组件实现更流畅的音量条
+          Slider({
+            value: this.isAdjustingVolume ? this.slidingVolume : this.currentVolume,
+            min: 0.0,
+            max: 1,
+            step: 0.01,
+            style: SliderStyle.InSet,
+            direction: Axis.Vertical,
+            reverse: true
+          })
+          .trackColor('#66A0A0A4')
+          .blockColor(Color.Transparent)
+          .selectedColor(Color.White)
+          .height(200)
+          .width(8)
+          .margin({ right: 24, bottom: 24 })
+          .enabled(false) // 禁用交互，仅用于显示
+
+          // 音量图标和百分比
+          Column() {
+            // 根据音量大小显示不同的音量图标
+            if ((this.isAdjustingVolume ? this.slidingVolume : this.currentVolume) <= 0.01) {
+              SymbolGlyph($r('sys.symbol.speaker_slash'))
+                .fontSize(20)
+                .fontColor([$r('app.color.white')])
+                .margin({ bottom: 10 })
+            } else if ((this.isAdjustingVolume ? this.slidingVolume : this.currentVolume) <= 0.5) {
+              SymbolGlyph($r('sys.symbol.speaker_wave_3'))
+                .fontSize(20)
+                .fontColor([$r('app.color.white')])
+                .margin({ bottom: 10 })
+            } else {
+              SymbolGlyph($r('sys.symbol.speaker_wave_3'))
+                .fontSize(20)
+                .fontColor([$r('app.color.white')])
+                .margin({ bottom: 10 })
+            }
+
+            Text(`${Math.round((this.isAdjustingVolume ? this.slidingVolume : this.currentVolume) * 100)}`)
+              .fontSize(12)
+              .fontColor($r('app.color.white'))
+              .fontWeight(FontWeight.Bold)
+          }
+          .padding(12)
+          .backgroundColor($r('app.color.black'))
+          .borderRadius(8)
+          .opacity(0.8)
+          .margin({ right: 50, bottom: 24 })
         }
-        .margin({right: 10})
-        .justifyContent(FlexAlign.End)
-        // 当前时间
-        Row() {
-          Text(this.systemTime)
-            .fontSize("10vp")
-            .fontColor($r("app.color.white"))
-        }
-        .justifyContent(FlexAlign.End)
+        .width(100)
+        .height('100%')
+        .position({ x: '100%', y: 0 })
+        .translate({ x: '-100%', y: 0 })
+        .animation({
+          duration: 300
+        })
       }
-      .alignItems(VerticalAlign.Center)
-      .justifyContent(FlexAlign.Center)
-      .padding(10)
-      .margin({ top: 30, right: 20 })
-      .backgroundColor($r('app.color.black'))
-      .borderRadius("10vp")
-      .opacity(0.6)
-      .alignRules({
-        'top': { 'anchor': '__container__', 'align': VerticalAlign.Top },
-        'right': { 'anchor': '__container__', 'align': HorizontalAlign.End },
-      })
 
-    }.width("100%").height("100%")
-    .onClick(() => {
-      this.showAndRefreshControlPanel()
-    })
+      // 滑动进度条
+      if (this.isSliding) {
+        Column() {
+          // 进度条
+          Stack() {
+            // 背景条
+            Row()
+              .width('100%')
+              .height(4)
+              .backgroundColor(Color.White)
+              .opacity(0.3)
+              .borderRadius(2)
+
+            // 进度条
+            Row()
+              .width(`${(this.slidingTime / this.totalTime * 100)}%`)
+              .height(4)
+              .backgroundColor($r('app.color.main'))
+              .borderRadius(2)
+          }
+          .width('100%')
+          .alignContent(Alignment.Start)
+
+          // 时间信息
+          Row() {
+            Text(StringUtil.number2time(this.slidingTime))
+              .fontSize(14)
+              .fontColor($r('app.color.white'))
+              .fontWeight(FontWeight.Bold)
+            Text(` / ${StringUtil.number2time(this.totalTime)}`)
+              .fontSize(12)
+              .fontColor($r('app.color.white_gray'))
+            Blank()
+            Text(`${this.slidingTime > this.originalTime ? '+' : '-'}${StringUtil.number2time(Math.abs(this.slidingTime - this.originalTime))}`)
+              .fontSize(12)
+              .fontColor($r('app.color.white'))
+              .fontWeight(FontWeight.Bold)
+          }
+          .width('100%')
+          .justifyContent(FlexAlign.SpaceBetween)
+          .margin({ top: 8 })
+        }
+        .padding({ left: 20, right: 20, top: 15, bottom: 20 })
+        .backgroundColor($r('app.color.black'))
+        .opacity(0.8)
+        .width('100%')
+        .position({ x: 0, y: '100%' })
+        .translate({ x: 0, y: '-100%' })
+      }
+    }
+    .width("100%")
+    .height("100%")
+
+
   }
 
   @Consume('navPathStack') navPathStack: NavPathStack;

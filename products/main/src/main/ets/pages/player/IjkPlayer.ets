@@ -84,53 +84,42 @@ export struct IjkPlayer {
           subTitleViewController: this.mSubTitleViewController
         }) {
         }
-        // 盖板，点一下显示控制层
-        Stack()
-          .width("100%")
-          .height("100%")
-          .onClick(() => {
-            Logger.info("click player 22");
-            this.showAndRefreshControlPanel()
-          })
-        if (this.showControlPanel) {
-          ControlPanelView({
-            canLast: this.mCanLast,
-            canNext: this.mCanNext,
-            subTitleList: this.mSubTitleList,
-            currentSubTitleIndex: this.mCurrentSubTitleIndex,
-            speed: this.speed,
-            currentTime: this.currentTime,
-            totalTime: this.totalTime,
-            playing: this.mPlayStatus === PlayerStatus.PLAYING,
-            itemName: this.itemName,
-            subName: this.subName,
-            currentNetDxSpeed: this.currentNetDxSpeed,
-            loadingSubTitle: this.mLoadingSubTitle,
-            fastForward: (): void => this.fastForward(),
-            backForward: (): void => this.backForward(),
-            lastEpisode: (): void => this.lastEpisode(),
-            nextEpisode: (): void => this.nextEpisode(),
-            changeScreenMode: (): void => this.changeScreenMode(),
-            onSlideOver: value => {
-              mIjkMediaPlayer?.seekTo(value + "")
-              this.centerTextShow = false
-            },
-            onSliding: value => {
-              this.centerTextShow = true
-              this.centerText = StringUtil.number2time(value) + "/" + StringUtil.number2time(this.totalTime)
-              this.controlPanelShowCountDownTime = 8
-            },
-            pause: (): void => this.pause(),
-            play: (): void => this.startPlayOrResumePlay(),
-            showAndRefreshControlPanel: (): void => this.showAndRefreshControlPanel(),
-            onSpeedChange: (speed: string): void => {
-              this.speed = speed
-            },
-            onCurrentSubTitleChange: (index: number): void => {
-              this.mCurrentSubTitleIndex = index
-            }
-          })
-        }
+        ControlPanelView({
+          canLast: this.mCanLast,
+          canNext: this.mCanNext,
+          subTitleList: this.mSubTitleList,
+          currentSubTitleIndex: this.mCurrentSubTitleIndex,
+          speed: this.speed,
+          currentTime: this.currentTime,
+          totalTime: this.totalTime,
+          playing: this.mPlayStatus === PlayerStatus.PLAYING,
+          itemName: this.itemName,
+          subName: this.subName,
+          currentNetDxSpeed: this.currentNetDxSpeed,
+          loadingSubTitle: this.mLoadingSubTitle,
+          fastForward: (seekTime): void => this.fastForward(seekTime),
+          backForward: (seekTime): void => this.backForward(seekTime),
+          lastEpisode: (): void => this.lastEpisode(),
+          nextEpisode: (): void => this.nextEpisode(),
+          changeScreenMode: (): void => this.changeScreenMode(),
+          onSlideOver: value => {
+            mIjkMediaPlayer?.seekTo(value + "")
+            this.centerTextShow = false
+          },
+          onSliding: value => {
+            this.centerTextShow = true
+            this.centerText = StringUtil.number2time(value) + "/" + StringUtil.number2time(this.totalTime)
+            this.controlPanelShowCountDownTime = 8
+          },
+          pause: (): void => this.pause(),
+          play: (): void => this.startPlayOrResumePlay(),
+          onSpeedChange: (speed: string): void => {
+            this.speed = speed
+          },
+          onCurrentSubTitleChange: (index: number): void => {
+            this.mCurrentSubTitleIndex = index
+          }
+        })
       }
       .width("100%")
       .height("100%")
@@ -779,15 +768,25 @@ export struct IjkPlayer {
   }
 
   fastForward(seekTime: number = 30 * 1000) {
-    this.centerText = ">> 30"
+    let _seekTime = seekTime
+    if (_seekTime < 0) {
+      _seekTime = 30 * 1000
+    }
+    let _seekTimeText = _seekTime / 1000
+    this.centerText = ">> " + _seekTimeText
     this.centerTextShow = true
-    mIjkMediaPlayer?.seekTo((mIjkMediaPlayer.getCurrentPosition() + seekTime).toString())
+    mIjkMediaPlayer?.seekTo((mIjkMediaPlayer.getCurrentPosition() + _seekTime).toString())
   }
 
   backForward(seekTime: number = 15 * 1000) {
-    this.centerText = "<< 15"
+    let _seekTime = seekTime
+    if (_seekTime < 0) {
+      _seekTime = 15 * 1000
+    }
+    let _seekTimeText = _seekTime / 1000
+    this.centerText = "<< " + _seekTimeText
     this.centerTextShow = true
-    mIjkMediaPlayer?.seekTo((mIjkMediaPlayer.getCurrentPosition() - seekTime).toString())
+    mIjkMediaPlayer?.seekTo((mIjkMediaPlayer.getCurrentPosition() - _seekTime).toString())
   }
 
   // 上一个按钮状态切换

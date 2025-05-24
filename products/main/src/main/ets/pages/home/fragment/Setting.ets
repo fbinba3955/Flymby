@@ -50,9 +50,10 @@ struct Setting {
   build() {
     Column(){
       Column(){
-        Image($r('app.media.ic_mine_circle'))
+        Image($r('app.media.app_icon'))
           .padding("20vp")
           .height(200)
+          .borderRadius(10)
       }
       .width("100%")
       .margin({bottom: 20})
