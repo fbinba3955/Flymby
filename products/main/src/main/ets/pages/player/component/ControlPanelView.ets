@@ -10,6 +10,7 @@ import { MediaStream } from "../../../viewmodel/response/EpisodeDetailResponse";
 import { AVCastPicker, AVCastPickerState } from "@kit.AVSessionKit";
 import { Logger } from "@ohos/common";
 import { BrightnessUtil } from "../../../utils/BrightnessUtil";
+import { VolumeUtil } from "../../../utils/VolumeUtil";
 
 @Component
 export struct ControlPanelView {
@@ -32,12 +33,12 @@ export struct ControlPanelView {
   // 手势相关
   gestureStartX: number = 0
   controlPanelShowEventId: number | undefined = undefined
-  
+
   // 滑动进度相关
   @State isSliding: boolean = false // 是否正在滑动
   @State slidingTime: number = 0 // 滑动时的临时时间
   originalTime: number = 0 // 滑动开始时的原始时间
-  
+
   // 亮度调节相关
   @State isAdjustingBrightness: boolean = false // 是否正在调节亮度
   @State currentBrightness: number = 0.5 // 当前亮度值 (0-1)
@@ -47,21 +48,38 @@ export struct ControlPanelView {
   lastBrightnessUpdateTime: number = 0 // 上次亮度更新时间
   brightnessUpdateThrottle: number = 50 // 亮度更新节流时间间隔(ms)
 
+  // 音量调节相关
+  @State isAdjustingVolume: boolean = false // 是否正在调节音量
+  @State currentVolume: number = 0.5 // 当前音量值 (0-1)
+  @State slidingVolume: number = 0.5 // 滑动时的临时音量值
+  volumeGestureStartY: number = 0 // 音量手势开始Y坐标
+  originalVolume: number = 0.5 // 滑动开始时的原始音量
+  lastVolumeUpdateTime: number = 0 // 上次音量更新时间
+  volumeUpdateThrottle: number = 50 // 音量更新节流时间间隔(ms)
+
   @Builder
   customBuilder() {
   };
 
-  async aboutToAppear(): Promise<void> {
+    async aboutToAppear(): Promise<void> {
     this.updateSystemTime()
     // 初始化BrightnessUtil
     await BrightnessUtil.initWindow(getContext(this))
-    // 获取当前缓存的视频页面亮度
-    this.currentBrightness = BrightnessUtil.getPageBrightness('video')
-    this.slidingBrightness = this.currentBrightness
-    // 应用视频页面亮度
-    await BrightnessUtil.enterVideoPage()
+    // 使用默认亮度而不是缓存的亮度
+    const defaultBrightness = BrightnessUtil.getConstants().DEFAULT_BRIGHTNESS
+    this.currentBrightness = defaultBrightness
+    this.slidingBrightness = defaultBrightness
+    // 应用默认亮度到视频页面
+    BrightnessUtil.updateVideoBrightness(defaultBrightness)
     // 设置屏幕常亮
     await BrightnessUtil.setWindowKeepScreenState(true)
+
+    // 初始化VolumeUtil
+    await VolumeUtil.initVolumeManager()
+    // 获取当前系统音量
+    this.currentVolume = await VolumeUtil.getMediaVolume()
+    this.slidingVolume = this.currentVolume
+    Logger.info(`初始化音量: ${this.currentVolume}`)
   }
 
   async aboutToDisappear(): Promise<void> {
@@ -99,6 +117,14 @@ export struct ControlPanelView {
   onSpeedChange: (speed: string) => void = () => {
   };
   onCurrentSubTitleChange: (index: number) => void = () => {
+  };
+  setVolume: (volume: number) => void = (volume: number) => {
+    VolumeUtil.setMediaVolume(volume);
+  };
+  getVolume: () => number = () => {
+    // 注意：这是同步方法，实际音量获取是异步的
+    // 在实际使用中建议使用异步方法获取音量
+    return this.currentVolume;
   };
 
   // 展示控制面板或者刷新控制面板
@@ -190,17 +216,17 @@ export struct ControlPanelView {
                 // 实时计算滑动距离并更新临时亮度
                 const currentY = event.fingerList[0].globalY
                 const deltaY = currentY - this.brightnessGestureStartY
-                
+
                 // 计算亮度变化，向上滑动增加亮度，向下滑动减少亮度
                 const screenHeight = 800 // 估算屏幕高度
                 const sensitivity = 1.0 / screenHeight // 亮度调节灵敏度
-                const brightnessOffset = -deltaY * sensitivity * 2 // 负号表示上滑增加亮度
+                const brightnessOffset = -deltaY * sensitivity * 4 // 负号表示上滑增加亮度
                 let newBrightness = this.originalBrightness + brightnessOffset
-                
+
                 // 限制在有效范围内
                 newBrightness = Math.max(0.01, Math.min(newBrightness, 1.0))
                 this.slidingBrightness = newBrightness
-                
+
                 // 滑动期间实时设置亮度，使用节流避免频繁调用
                 const currentTime = Date.now()
                 if (currentTime - this.lastBrightnessUpdateTime > this.brightnessUpdateThrottle) {
@@ -208,7 +234,7 @@ export struct ControlPanelView {
                   this.lastBrightnessUpdateTime = currentTime
                   Logger.info(`实时设置亮度: ${newBrightness}`)
                 }
-                
+
                 Logger.info(`亮度调节: deltaY=${deltaY}, brightnessOffset=${brightnessOffset}, newBrightness=${newBrightness}`)
               })
               .onActionEnd((event: GestureEvent) => {
@@ -217,7 +243,7 @@ export struct ControlPanelView {
                 const deltaY = endY - this.brightnessGestureStartY
 
                 this.isAdjustingBrightness = false
-                
+
                 if (deltaY !== 0) {
                   // 确保设置最终亮度值并更新缓存
                   this.currentBrightness = this.slidingBrightness
@@ -235,7 +261,7 @@ export struct ControlPanelView {
                 this.slidingBrightness = this.originalBrightness
               })
           )
-        
+
         // 中间区域 - 进度调节
         Stack()
           .width("60%")
@@ -256,23 +282,23 @@ export struct ControlPanelView {
                 // 实时计算滑动距离并更新临时进度
                 const currentX = event.fingerList[0].globalX
                 const deltaX = currentX - this.gestureStartX
-                
+
                 // 根据滑动距离计算时间偏移量，根据总时长调整灵敏度
                 const screenWidth = 400 // 估算屏幕宽度，实际可通过设备信息获取
-                
+
                 // 防止totalTime为0导致的除零错误
                 if (this.totalTime <= 0) {
                   return
                 }
-                
+
                 const sensitivity = this.totalTime / screenWidth // 动态调整灵敏度
                 const timeOffset = deltaX * sensitivity * 0.3 // 降低灵敏度倍数
                 let newTime = this.originalTime + timeOffset
-                
+
                 // 限制在有效范围内，但留出一些缓冲空间避免边界问题
                 newTime = Math.max(0.1, Math.min(newTime, this.totalTime - 0.1))
                 this.slidingTime = newTime
-                
+
                 Logger.info(`滑动更新: deltaX=${deltaX}, timeOffset=${timeOffset}, newTime=${newTime}`)
               })
               .onActionEnd((event: GestureEvent) => {
@@ -281,9 +307,9 @@ export struct ControlPanelView {
                 const deltaX = endX - this.gestureStartX
 
                 this.isSliding = false
-                
+
                 Logger.info(`滑动结束: deltaX=${deltaX}, slidingTime=${this.slidingTime}`)
-                
+
                 // 只要有滑动就执行进度重新定位，不限制最小距离
                 if (deltaX !== 0) {
                   // 确保slidingTime在有效范围内
@@ -303,14 +329,82 @@ export struct ControlPanelView {
                 this.slidingTime = this.originalTime
               })
           )
-        
-        // 右侧区域 - 预留（可用于音量调节）
+
+        // 右侧区域 - 音量调节
         Stack()
           .width("20%")
           .height("100%")
           .onClick(() => {
             this.showAndRefreshControlPanel()
           })
+          .gesture(
+            // 双击重置音量到默认值
+            TapGesture({ count: 2 })
+              .onAction(async () => {
+                const defaultVolume = VolumeUtil.getConstants().DEFAULT_VOLUME
+                this.currentVolume = defaultVolume
+                this.slidingVolume = defaultVolume
+                await VolumeUtil.resetVolume()
+                Logger.info(`重置音量到默认值: ${defaultVolume}`)
+              })
+          )
+          .gesture(
+            PanGesture({ fingers: 1, direction: PanDirection.Vertical, distance: 20 })
+              .onActionStart((event: GestureEvent) => {
+                // 记录手势开始位置和音量
+                this.volumeGestureStartY = event.fingerList[0].globalY
+                this.originalVolume = this.currentVolume
+                this.slidingVolume = this.currentVolume
+                this.isAdjustingVolume = true
+              })
+              .onActionUpdate((event: GestureEvent) => {
+                // 实时计算滑动距离并更新临时音量
+                const currentY = event.fingerList[0].globalY
+                const deltaY = currentY - this.volumeGestureStartY
+
+                // 计算音量变化，向上滑动增加音量，向下滑动减少音量
+                const screenHeight = 800 // 估算屏幕高度
+                const sensitivity = 1.0 / screenHeight // 音量调节灵敏度
+                const volumeOffset = -deltaY * sensitivity * 4 // 负号表示上滑增加音量
+                let newVolume = this.originalVolume + volumeOffset
+
+                // 限制在有效范围内
+                newVolume = Math.max(0.0, Math.min(newVolume, 1.0))
+                this.slidingVolume = newVolume
+
+                // 滑动期间实时设置音量，使用节流避免频繁调用
+                const currentTime = Date.now()
+                if (currentTime - this.lastVolumeUpdateTime > this.volumeUpdateThrottle) {
+                  VolumeUtil.setMediaVolume(newVolume)
+                  this.lastVolumeUpdateTime = currentTime
+                  Logger.info(`实时设置音量: ${newVolume}`)
+                }
+
+                Logger.info(`音量调节: deltaY=${deltaY}, volumeOffset=${volumeOffset}, newVolume=${newVolume}`)
+              })
+              .onActionEnd((event: GestureEvent) => {
+                // 滑动结束，确保设置最终音量值
+                const endY = event.fingerList[0].globalY
+                const deltaY = endY - this.volumeGestureStartY
+
+                this.isAdjustingVolume = false
+
+                if (deltaY !== 0) {
+                  // 确保设置最终音量值
+                  this.currentVolume = this.slidingVolume
+                  VolumeUtil.setMediaVolume(this.currentVolume)
+                  Logger.info(`滑动结束，设置最终音量: ${this.currentVolume}`)
+                } else {
+                  // 没有滑动，保持原始音量
+                  this.slidingVolume = this.originalVolume
+                }
+              })
+              .onActionCancel(() => {
+                // 手势被取消，恢复原始状态
+                this.isAdjustingVolume = false
+                this.slidingVolume = this.originalVolume
+              })
+          )
       }
       .width("100%")
       .height("100%")
@@ -611,7 +705,7 @@ export struct ControlPanelView {
           this.showAndRefreshControlPanel()
         })
       }
-      
+
       // 亮度调节指示器
       if (this.isAdjustingBrightness) {
         Stack({ alignContent: Alignment.Start }) {
@@ -628,18 +722,18 @@ export struct ControlPanelView {
           .trackColor('#66A0A0A4')
           .blockColor(Color.Transparent)
           .selectedColor(Color.White)
-          .height('60%')
+          .height(200)
           .width(8)
           .margin({ left: 24, bottom: 24 })
           .enabled(false) // 禁用交互，仅用于显示
-          
+
           // 亮度图标和百分比
           Column() {
             SymbolGlyph($r('sys.symbol.sun_max'))
               .fontSize(20)
               .fontColor([$r('app.color.white')])
               .margin({ bottom: 10 })
-            
+
             Text(`${Math.round((this.isAdjustingBrightness ? this.slidingBrightness : this.currentBrightness) * 100)}`)
               .fontSize(12)
               .fontColor($r('app.color.white'))
@@ -653,12 +747,73 @@ export struct ControlPanelView {
         }
         .width(100)
         .height('100%')
-        .position({ x: 24, y: 0 })
+        .position({ x: 0, y: 0 })
         .animation({
           duration: 300
         })
       }
-      
+
+      // 音量调节指示器
+      if (this.isAdjustingVolume) {
+        Stack({ alignContent: Alignment.End }) {
+          // 使用Slider组件实现更流畅的音量条
+          Slider({
+            value: this.isAdjustingVolume ? this.slidingVolume : this.currentVolume,
+            min: 0.0,
+            max: 1,
+            step: 0.01,
+            style: SliderStyle.InSet,
+            direction: Axis.Vertical,
+            reverse: true
+          })
+          .trackColor('#66A0A0A4')
+          .blockColor(Color.Transparent)
+          .selectedColor(Color.White)
+          .height(200)
+          .width(8)
+          .margin({ right: 24, bottom: 24 })
+          .enabled(false) // 禁用交互，仅用于显示
+
+          // 音量图标和百分比
+          Column() {
+            // 根据音量大小显示不同的音量图标
+            if ((this.isAdjustingVolume ? this.slidingVolume : this.currentVolume) <= 0.01) {
+              SymbolGlyph($r('sys.symbol.speaker_slash'))
+                .fontSize(20)
+                .fontColor([$r('app.color.white')])
+                .margin({ bottom: 10 })
+            } else if ((this.isAdjustingVolume ? this.slidingVolume : this.currentVolume) <= 0.5) {
+              SymbolGlyph($r('sys.symbol.speaker_wave_3'))
+                .fontSize(20)
+                .fontColor([$r('app.color.white')])
+                .margin({ bottom: 10 })
+            } else {
+              SymbolGlyph($r('sys.symbol.speaker_wave_3'))
+                .fontSize(20)
+                .fontColor([$r('app.color.white')])
+                .margin({ bottom: 10 })
+            }
+
+            Text(`${Math.round((this.isAdjustingVolume ? this.slidingVolume : this.currentVolume) * 100)}`)
+              .fontSize(12)
+              .fontColor($r('app.color.white'))
+              .fontWeight(FontWeight.Bold)
+          }
+          .padding(12)
+          .backgroundColor($r('app.color.black'))
+          .borderRadius(8)
+          .opacity(0.8)
+          .margin({ right: 50, bottom: 24 })
+        }
+        .width(100)
+        .height('100%')
+        .position({ x: '100%', y: 0 })
+        .translate({ x: '-100%', y: 0 })
+        .animation({
+          duration: 300
+        })
+      }
+
       // 滑动进度条
       if (this.isSliding) {
         Column() {
@@ -671,7 +826,7 @@ export struct ControlPanelView {
               .backgroundColor(Color.White)
               .opacity(0.3)
               .borderRadius(2)
-            
+
             // 进度条
             Row()
               .width(`${(this.slidingTime / this.totalTime * 100)}%`)
@@ -681,7 +836,7 @@ export struct ControlPanelView {
           }
           .width('100%')
           .alignContent(Alignment.Start)
-          
+
           // 时间信息
           Row() {
             Text(StringUtil.number2time(this.slidingTime))
