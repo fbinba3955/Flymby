@@ -9,6 +9,7 @@ import StringUtil from "../../../utils/StringUtil";
 import { MediaStream } from "../../../viewmodel/response/EpisodeDetailResponse";
 import { AVCastPicker, AVCastPickerState } from "@kit.AVSessionKit";
 import { Logger } from "@ohos/common";
+import { BrightnessUtil } from "../../../utils/BrightnessUtil";
 
 @Component
 export struct ControlPanelView {
@@ -36,13 +37,43 @@ export struct ControlPanelView {
   @State isSliding: boolean = false // 是否正在滑动
   @State slidingTime: number = 0 // 滑动时的临时时间
   originalTime: number = 0 // 滑动开始时的原始时间
+  
+  // 亮度调节相关
+  @State isAdjustingBrightness: boolean = false // 是否正在调节亮度
+  @State currentBrightness: number = 0.5 // 当前亮度值 (0-1)
+  @State slidingBrightness: number = 0.5 // 滑动时的临时亮度值
+  brightnessGestureStartY: number = 0 // 亮度手势开始Y坐标
+  originalBrightness: number = 0.5 // 滑动开始时的原始亮度
+  lastBrightnessUpdateTime: number = 0 // 上次亮度更新时间
+  brightnessUpdateThrottle: number = 50 // 亮度更新节流时间间隔(ms)
 
   @Builder
   customBuilder() {
   };
 
-  aboutToAppear(): void {
+  async aboutToAppear(): Promise<void> {
     this.updateSystemTime()
+    // 初始化BrightnessUtil
+    await BrightnessUtil.initWindow(getContext(this))
+    // 获取当前缓存的视频页面亮度
+    this.currentBrightness = BrightnessUtil.getPageBrightness('video')
+    this.slidingBrightness = this.currentBrightness
+    // 应用视频页面亮度
+    await BrightnessUtil.enterVideoPage()
+    // 设置屏幕常亮
+    await BrightnessUtil.setWindowKeepScreenState(true)
+  }
+
+  async aboutToDisappear(): Promise<void> {
+    // 退出视频页面时恢复默认亮度
+    await BrightnessUtil.exitVideoPage()
+    // 取消屏幕常亮
+    await BrightnessUtil.setWindowKeepScreenState(false)
+    // 清理定时器
+    if (this.controlPanelShowEventId) {
+      clearInterval(this.controlPanelShowEventId)
+      this.controlPanelShowEventId = undefined
+    }
   }
 
   // 使用父组件@Builder装饰的方法初始化子组件@BuilderParam
@@ -126,75 +157,163 @@ export struct ControlPanelView {
   build() {
     Stack() {
 
-      // 盖板
-      // 响应点击 - 展示控制面板
-      // 响应滑动 - 滑动进度条
-      Stack()
-        .width("100%")
-        .height("100%")
-        .onClick(() => {
-          this.showAndRefreshControlPanel()
-        })
-        .gesture(
-          PanGesture({ fingers: 1, direction: PanDirection.Horizontal, distance: 20 })
-            .onActionStart((event: GestureEvent) => {
-              // 记录手势开始位置和时间
-              this.gestureStartX = event.fingerList[0].globalX
-              this.originalTime = this.currentTime
-              this.slidingTime = this.currentTime
-              this.isSliding = true
-            })
-            .onActionUpdate((event: GestureEvent) => {
-              // 实时计算滑动距离并更新临时进度
-              const currentX = event.fingerList[0].globalX
-              const deltaX = currentX - this.gestureStartX
-              
-              // 根据滑动距离计算时间偏移量，根据总时长调整灵敏度
-              const screenWidth = 400 // 估算屏幕宽度，实际可通过设备信息获取
-              
-              // 防止totalTime为0导致的除零错误
-              if (this.totalTime <= 0) {
-                return
-              }
-              
-              const sensitivity = this.totalTime / screenWidth // 动态调整灵敏度
-              const timeOffset = deltaX * sensitivity * 0.3 // 降低灵敏度倍数
-              let newTime = this.originalTime + timeOffset
-              
-              // 限制在有效范围内，但留出一些缓冲空间避免边界问题
-              newTime = Math.max(0.1, Math.min(newTime, this.totalTime - 0.1))
-              this.slidingTime = newTime
-              
-              Logger.info(`滑动更新: deltaX=${deltaX}, timeOffset=${timeOffset}, newTime=${newTime}`)
-            })
-            .onActionEnd((event: GestureEvent) => {
-              // 计算最终滑动距离
-              const endX = event.fingerList[0].globalX
-              const deltaX = endX - this.gestureStartX
+      // 盖板 - 分为左中右三个区域
+      Row() {
+        // 左侧区域 - 亮度调节
+        Stack()
+          .width("20%")
+          .height("100%")
+          .onClick(() => {
+            this.showAndRefreshControlPanel()
+          })
+          .gesture(
+            // 双击重置亮度到默认值
+            TapGesture({ count: 2 })
+              .onAction(() => {
+                const defaultBrightness = BrightnessUtil.getConstants().DEFAULT_BRIGHTNESS
+                this.currentBrightness = defaultBrightness
+                this.slidingBrightness = defaultBrightness
+                BrightnessUtil.updateVideoBrightness(defaultBrightness)
+                Logger.info(`重置亮度到默认值: ${defaultBrightness}`)
+              })
+          )
+          .gesture(
+            PanGesture({ fingers: 1, direction: PanDirection.Vertical, distance: 20 })
+              .onActionStart((event: GestureEvent) => {
+                // 记录手势开始位置和亮度
+                this.brightnessGestureStartY = event.fingerList[0].globalY
+                this.originalBrightness = this.currentBrightness
+                this.slidingBrightness = this.currentBrightness
+                this.isAdjustingBrightness = true
+              })
+              .onActionUpdate((event: GestureEvent) => {
+                // 实时计算滑动距离并更新临时亮度
+                const currentY = event.fingerList[0].globalY
+                const deltaY = currentY - this.brightnessGestureStartY
+                
+                // 计算亮度变化，向上滑动增加亮度，向下滑动减少亮度
+                const screenHeight = 800 // 估算屏幕高度
+                const sensitivity = 1.0 / screenHeight // 亮度调节灵敏度
+                const brightnessOffset = -deltaY * sensitivity * 2 // 负号表示上滑增加亮度
+                let newBrightness = this.originalBrightness + brightnessOffset
+                
+                // 限制在有效范围内
+                newBrightness = Math.max(0.01, Math.min(newBrightness, 1.0))
+                this.slidingBrightness = newBrightness
+                
+                // 滑动期间实时设置亮度，使用节流避免频繁调用
+                const currentTime = Date.now()
+                if (currentTime - this.lastBrightnessUpdateTime > this.brightnessUpdateThrottle) {
+                  BrightnessUtil.setBrightness(newBrightness, BrightnessUtil.getConstants().SET_BRIGHTNESS_SLIDE)
+                  this.lastBrightnessUpdateTime = currentTime
+                  Logger.info(`实时设置亮度: ${newBrightness}`)
+                }
+                
+                Logger.info(`亮度调节: deltaY=${deltaY}, brightnessOffset=${brightnessOffset}, newBrightness=${newBrightness}`)
+              })
+              .onActionEnd((event: GestureEvent) => {
+                // 滑动结束，更新亮度缓存
+                const endY = event.fingerList[0].globalY
+                const deltaY = endY - this.brightnessGestureStartY
 
-              this.isSliding = false
-              
-              Logger.info(`滑动结束: deltaX=${deltaX}, slidingTime=${this.slidingTime}`)
-              
-              // 只要有滑动就执行进度重新定位，不限制最小距离
-              if (deltaX !== 0) {
-                // 确保slidingTime在有效范围内
-                const finalTime = Math.max(0, Math.min(this.slidingTime, this.totalTime))
-                Logger.info(`执行时间跳转: ${finalTime}`)
-                // 执行实际的时间跳转
-                this.onSlideOver(finalTime)
-              } else {
-                // 没有滑动，保持原始时间
-                Logger.info(`没有滑动，保持原始时间: ${this.originalTime}`)
+                this.isAdjustingBrightness = false
+                
+                if (deltaY !== 0) {
+                  // 确保设置最终亮度值并更新缓存
+                  this.currentBrightness = this.slidingBrightness
+                  BrightnessUtil.setBrightness(this.currentBrightness, BrightnessUtil.getConstants().SET_BRIGHTNESS_SLIDE)
+                  BrightnessUtil.setPageBrightness('video', this.currentBrightness)
+                  Logger.info(`滑动结束，设置最终亮度: ${this.currentBrightness}`)
+                } else {
+                  // 没有滑动，保持原始亮度
+                  this.slidingBrightness = this.originalBrightness
+                }
+              })
+              .onActionCancel(() => {
+                // 手势被取消，恢复原始状态
+                this.isAdjustingBrightness = false
+                this.slidingBrightness = this.originalBrightness
+              })
+          )
+        
+        // 中间区域 - 进度调节
+        Stack()
+          .width("60%")
+          .height("100%")
+          .onClick(() => {
+            this.showAndRefreshControlPanel()
+          })
+          .gesture(
+            PanGesture({ fingers: 1, direction: PanDirection.Horizontal, distance: 20 })
+              .onActionStart((event: GestureEvent) => {
+                // 记录手势开始位置和时间
+                this.gestureStartX = event.fingerList[0].globalX
+                this.originalTime = this.currentTime
+                this.slidingTime = this.currentTime
+                this.isSliding = true
+              })
+              .onActionUpdate((event: GestureEvent) => {
+                // 实时计算滑动距离并更新临时进度
+                const currentX = event.fingerList[0].globalX
+                const deltaX = currentX - this.gestureStartX
+                
+                // 根据滑动距离计算时间偏移量，根据总时长调整灵敏度
+                const screenWidth = 400 // 估算屏幕宽度，实际可通过设备信息获取
+                
+                // 防止totalTime为0导致的除零错误
+                if (this.totalTime <= 0) {
+                  return
+                }
+                
+                const sensitivity = this.totalTime / screenWidth // 动态调整灵敏度
+                const timeOffset = deltaX * sensitivity * 0.3 // 降低灵敏度倍数
+                let newTime = this.originalTime + timeOffset
+                
+                // 限制在有效范围内，但留出一些缓冲空间避免边界问题
+                newTime = Math.max(0.1, Math.min(newTime, this.totalTime - 0.1))
+                this.slidingTime = newTime
+                
+                Logger.info(`滑动更新: deltaX=${deltaX}, timeOffset=${timeOffset}, newTime=${newTime}`)
+              })
+              .onActionEnd((event: GestureEvent) => {
+                // 计算最终滑动距离
+                const endX = event.fingerList[0].globalX
+                const deltaX = endX - this.gestureStartX
+
+                this.isSliding = false
+                
+                Logger.info(`滑动结束: deltaX=${deltaX}, slidingTime=${this.slidingTime}`)
+                
+                // 只要有滑动就执行进度重新定位，不限制最小距离
+                if (deltaX !== 0) {
+                  // 确保slidingTime在有效范围内
+                  const finalTime = Math.max(0, Math.min(this.slidingTime, this.totalTime))
+                  Logger.info(`执行时间跳转: ${finalTime}`)
+                  // 执行实际的时间跳转
+                  this.onSlideOver(finalTime)
+                } else {
+                  // 没有滑动，保持原始时间
+                  Logger.info(`没有滑动，保持原始时间: ${this.originalTime}`)
+                  this.slidingTime = this.originalTime
+                }
+              })
+              .onActionCancel(() => {
+                // 手势被取消，恢复原始状态
+                this.isSliding = false
                 this.slidingTime = this.originalTime
-              }
-            })
-            .onActionCancel(() => {
-              // 手势被取消，恢复原始状态
-              this.isSliding = false
-              this.slidingTime = this.originalTime
-            })
-        )
+              })
+          )
+        
+        // 右侧区域 - 预留（可用于音量调节）
+        Stack()
+          .width("20%")
+          .height("100%")
+          .onClick(() => {
+            this.showAndRefreshControlPanel()
+          })
+      }
+      .width("100%")
+      .height("100%")
       // 控制面板
       if (this.showControlPanel) {
         RelativeContainer() {
@@ -490,6 +609,53 @@ export struct ControlPanelView {
         }.width("100%").height("100%")
         .onClick(() => {
           this.showAndRefreshControlPanel()
+        })
+      }
+      
+      // 亮度调节指示器
+      if (this.isAdjustingBrightness) {
+        Stack({ alignContent: Alignment.Start }) {
+          // 使用Slider组件实现更流畅的亮度条
+          Slider({
+            value: this.isAdjustingBrightness ? this.slidingBrightness : this.currentBrightness,
+            min: 0.01,
+            max: 1,
+            step: 0.01,
+            style: SliderStyle.InSet,
+            direction: Axis.Vertical,
+            reverse: true
+          })
+          .trackColor('#66A0A0A4')
+          .blockColor(Color.Transparent)
+          .selectedColor(Color.White)
+          .height('60%')
+          .width(8)
+          .margin({ left: 24, bottom: 24 })
+          .enabled(false) // 禁用交互，仅用于显示
+          
+          // 亮度图标和百分比
+          Column() {
+            SymbolGlyph($r('sys.symbol.sun_max'))
+              .fontSize(20)
+              .fontColor([$r('app.color.white')])
+              .margin({ bottom: 10 })
+            
+            Text(`${Math.round((this.isAdjustingBrightness ? this.slidingBrightness : this.currentBrightness) * 100)}`)
+              .fontSize(12)
+              .fontColor($r('app.color.white'))
+              .fontWeight(FontWeight.Bold)
+          }
+          .padding(12)
+          .backgroundColor($r('app.color.black'))
+          .borderRadius(8)
+          .opacity(0.8)
+          .margin({ left: 50, bottom: 24 })
+        }
+        .width(100)
+        .height('100%')
+        .position({ x: 24, y: 0 })
+        .animation({
+          duration: 300
         })
       }
       
