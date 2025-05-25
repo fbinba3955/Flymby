@@ -61,18 +61,23 @@ export struct ControlPanelView {
   customBuilder() {
   };
 
-    async aboutToAppear(): Promise<void> {
+  async aboutToAppear(): Promise<void> {
     this.updateSystemTime()
     // 初始化BrightnessUtil
     await BrightnessUtil.initWindow(getContext(this))
     // 使用默认亮度而不是缓存的亮度
-    const defaultBrightness = BrightnessUtil.getConstants().DEFAULT_BRIGHTNESS
-    this.currentBrightness = defaultBrightness
-    this.slidingBrightness = defaultBrightness
+    const defaultBrightness = BrightnessUtil.getCurrentWindowBright()
+    Logger.info(`BrightnessUtil 当前屏幕亮度: ${defaultBrightness}`)
+    if (defaultBrightness < 0) {
+      this.currentBrightness = 0.2
+      this.slidingBrightness = 0.2
+    } else {
+      this.currentBrightness = defaultBrightness
+      this.slidingBrightness = defaultBrightness
+    }
+
     // 应用默认亮度到视频页面
     BrightnessUtil.updateVideoBrightness(defaultBrightness)
-    // 设置屏幕常亮
-    await BrightnessUtil.setWindowKeepScreenState(true)
 
     // 初始化VolumeUtil
     await VolumeUtil.initVolumeManager()
@@ -85,8 +90,6 @@ export struct ControlPanelView {
   async aboutToDisappear(): Promise<void> {
     // 退出视频页面时恢复默认亮度
     await BrightnessUtil.exitVideoPage()
-    // 取消屏幕常亮
-    await BrightnessUtil.setWindowKeepScreenState(false)
     // 清理定时器
     if (this.controlPanelShowEventId) {
       clearInterval(this.controlPanelShowEventId)
