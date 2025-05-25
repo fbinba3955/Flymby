@@ -20,7 +20,7 @@ interface GeneratedObjectLiteralInterface_1 {
 
 export class BrightnessUtil {
   // 默认亮度值
-  private static readonly DEFAULT_BRIGHTNESS: number = 0.5;
+  private static readonly DEFAULT_BRIGHTNESS: number = -1;
   private static readonly MAX_BRIGHTNESS: number = 1.0;
   private static readonly MIN_BRIGHTNESS: number = 0.01;
 
@@ -54,6 +54,20 @@ export class BrightnessUtil {
   }
 
   /**
+   * 获取当前窗口的亮度值
+   * @returns
+   */
+  public static getCurrentWindowBright() {
+    if (BrightnessUtil.currentWindow) {
+      Logger.info(`BrightnessUtil 获取当前窗口亮度: ${BrightnessUtil.currentWindow.getWindowProperties().brightness}`);
+      return BrightnessUtil.currentWindow.getWindowProperties().brightness
+    } else {
+      Logger.error('BrightnessUtil 当前窗口对象未初始化');
+      return -1
+    }
+  }
+
+  /**
    * 设置窗口亮度
    * @param brightness 亮度值 0.01-1.0
    * @param source 设置来源
@@ -66,12 +80,16 @@ export class BrightnessUtil {
         // 如果传入的是页面名称，从映射中获取亮度
         brightnessValue = BrightnessUtil.brightnessMap.get(brightness) || BrightnessUtil.DEFAULT_BRIGHTNESS;
       } else {
-        // 直接传入亮度值
-        brightnessValue = Math.max(BrightnessUtil.MIN_BRIGHTNESS, Math.min(brightness, BrightnessUtil.MAX_BRIGHTNESS));
+        if (brightness < 0) { // -1为系统默认亮度
+          brightnessValue = brightness
+        } else {
+          // 直接传入亮度值
+          brightnessValue = Math.max(BrightnessUtil.MIN_BRIGHTNESS, Math.min(brightness, BrightnessUtil.MAX_BRIGHTNESS));
+        }
       }
 
       if (BrightnessUtil.currentWindow) {
-        await BrightnessUtil.currentWindow.setBrightness(brightnessValue);
+        await BrightnessUtil.currentWindow.setWindowBrightness(brightnessValue);
         Logger.info(`BrightnessUtil 设置亮度成功: ${brightnessValue}, 来源: ${source}`);
       } else {
         Logger.error('BrightnessUtil 窗口对象未初始化');

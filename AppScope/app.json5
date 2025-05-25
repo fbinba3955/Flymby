@@ -2,8 +2,8 @@
   "app": {
     "bundleName": "com.yaii.flymby",
     "vendor": "example",
-    "versionCode": 10008,
-    "versionName": "1.0.8",
+    "versionCode": 10009,
+    "versionName": "1.0.9",
     "icon": "$media:layered_image",
     "label": "$string:app_name"
   }
