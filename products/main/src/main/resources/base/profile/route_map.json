@@ -103,6 +103,22 @@
       "data": {
         "description": "AudioPlaying"
       }
+    },
+    {
+      "name": "AddServerHomePage",
+      "pageSourceFile": "src/main/ets/pages/add-server/AddServerHomePage.ets",
+      "buildFunction": "AddServerHomePageBuilder",
+      "data": {
+        "description": "AddServerHomePage"
+      }
+    },
+    {
+      "name": "AddEmbyServerPage",
+      "pageSourceFile": "src/main/ets/pages/add-server/add-one-server/AddEmbyServerPage.ets",
+      "buildFunction": "AddEmbyServerPageBuilder",
+      "data": {
+        "description": "AddEmbyServerPage"
+      }
     }
   ]
 }

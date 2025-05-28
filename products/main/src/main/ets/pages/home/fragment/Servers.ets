@@ -177,8 +177,11 @@ export default struct Servers {
           .fontSize(16)
           .fontColor([$r('app.color.text_main')])
           .margin({ left: "10vp" })
-          .onClick(() => this.showAdd = true)
-          .bindSheet($$this.showAdd, this.sheetView(), this.createSheetOption())
+          .onClick(() => {
+            const params: Record<string, Object> = {
+            }
+            this.navPathStack?.pushPathByName('AddServerHomePage', params)
+          })
       }
       .width("100%")
       .height("60vp")
