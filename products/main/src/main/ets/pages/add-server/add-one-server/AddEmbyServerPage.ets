@@ -6,6 +6,12 @@
  */
 
 import { router } from '@kit.ArkUI';
+import { DialogHelper } from '@pura/harmony-dialog';
+import { ToastUtil } from '@pura/harmony-utils';
+import { LoginRequest } from '../../../api/emby/LoginRequest';
+import ResponseResult from '../../../api/ResponseResult';
+import UiUtils from '../../../utils/UiUtil';
+import { ServerInfoData } from '../../../viewmodel/ServerInfoData';
 
 @Builder
 export function AddEmbyServerPageBuilder(name: string, param: Record<string, Object>) {
@@ -58,20 +64,41 @@ export struct AddEmbyServerPage {
   }
 
   // 保存服务器配置
-  saveServer() {
+  async saveServer() {
     if (!this.validateForm()) {
-      // 显示错误提示
+      UiUtils.toast("缺少必要的信息")
       return;
     }
 
-    this.isLoading = true;
+    // 构建登录用的数据对象
+    let serverInfo = new ServerInfoData(
+      'emby',
+      this.serverName ? this.serverName : "Emby@" + this.address,
+      this.address,
+      this.port ? this.port : "8096",
+      this.username,
+      this.password ? this.password : '',
+      this.protocol === 'HTTPS'
+    )
 
-    // 模拟保存过程
-    setTimeout(() => {
-      this.isLoading = false;
-      // 保存成功后返回
-      router.back();
-    }, 1500);
+    const loadingDialogId = DialogHelper.showLoadingDialog({
+      content: "加载中…",
+      fontSize: 18,
+      padding: { top: 30, right: 50, bottom: 30, left: 50 },
+      autoCancel: true
+    })
+
+    const response: ResponseResult = await LoginRequest.login({
+      baseUrl: this.wholeAddr(),
+      userName: this.username as string,
+      password: this.password as string,
+    })
+
+    DialogHelper.closeDialog(loadingDialogId)
+  }
+
+  wholeAddr(): string {
+    return this.protocol + "://" + this.serverName + ":" + this.port
   }
 
   build() {
@@ -107,7 +134,7 @@ export struct AddEmbyServerPage {
             .alignItems(VerticalAlign.Center)
           }
           .width('100%')
-          .padding({ left: 20, right: 20, top: 16, bottom: 16 })
+          .padding({top: 8, bottom: 8, left: 16, right: 16})
 
           // 协议选择
           Column() {
@@ -149,7 +176,7 @@ export struct AddEmbyServerPage {
             .alignItems(VerticalAlign.Center)
           }
           .width('100%')
-          .padding({ left: 20, right: 20, top: 16, bottom: 16 })
+          .padding({top: 8, bottom: 8, left: 16, right: 16})
 
           // 服务器地址
           Column() {
@@ -186,7 +213,7 @@ export struct AddEmbyServerPage {
             .alignItems(VerticalAlign.Center)
           }
           .width('100%')
-          .padding({ left: 20, right: 20, top: 16, bottom: 16 })
+          .padding({top: 8, bottom: 8, left: 16, right: 16})
 
           // 端口
           Column() {
@@ -218,7 +245,7 @@ export struct AddEmbyServerPage {
             .alignItems(VerticalAlign.Center)
           }
           .width('100%')
-          .padding({ left: 20, right: 20, top: 16, bottom: 16 })
+          .padding({top: 8, bottom: 8, left: 16, right: 16})
 
           // 用户名
           Column() {
@@ -255,7 +282,7 @@ export struct AddEmbyServerPage {
             .alignItems(VerticalAlign.Center)
           }
           .width('100%')
-          .padding({ left: 20, right: 20, top: 16, bottom: 16 })
+          .padding({top: 8, bottom: 8, left: 16, right: 16})
 
           // 密码
           Column() {
@@ -295,7 +322,7 @@ export struct AddEmbyServerPage {
             .alignItems(VerticalAlign.Center)
           }
           .width('100%')
-          .padding({ left: 20, right: 20, top: 16, bottom: 16 })
+          .padding({top: 8, bottom: 8, left: 16, right: 16})
 
           // 连接按钮
           Button('连接')
