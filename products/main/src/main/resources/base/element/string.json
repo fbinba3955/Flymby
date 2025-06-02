@@ -42,7 +42,7 @@
     },
     {
       "name": "http_error_message",
-      "value": "Network request failed, please try later!"
+      "value": "请求失败，请重试！"
     },
     {
       "name": "no_media_sever_selected",

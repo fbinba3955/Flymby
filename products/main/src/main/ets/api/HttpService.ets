@@ -162,11 +162,11 @@ function doHttpRequest(responseResult: Promise<http.HttpResponse>) {
       serverData.errorMsg = resultJson.errorMsg;
     } else {
       serverData.errorCode = value.responseCode;
-      serverData.errorMsg = `${$r('app.string.http_error_message')}&${value.responseCode}`;
+      serverData.errorMsg = `${getContext().resourceManager.getStringSync($r('app.string.http_error_message'))} 错误代码：${value.responseCode}`;
     }
     return serverData;
   }).catch(() => {
-    serverData.errorMsg = $r('app.string.http_error_message');
+    serverData.errorMsg = getContext().resourceManager.getStringSync($r('app.string.http_error_message'));
     return serverData;
   });
 }

@@ -11,24 +11,22 @@ import { PreferencesManager } from '../../../utils/PreferencesManager';
 import { JSON } from '@kit.ArkTS';
 import { TipsDialog } from '@kit.ArkUI';
 import { AudioBookShelfLoginInfo } from '../../audiobookshelf/model/AudioBookShelfLoginInfo';
-import { AddEmbyServerView } from '../view/AddEmbyServerView';
 import { EmbyServerListView } from '../view/EmbyServerListView';
-import { AddAbsServerView } from '../view/AddAbsServerView';
 import { AbsServerListView } from '../view/AbsServerListView';
 import ResponseResult from '../../../api/ResponseResult';
 import { AbsRequest } from '../../audiobookshelf/api/AbsRequest';
 import LoadingDialogView from '../../../view/Dialog/LoadingDialogView';
 import { LoginResultResp } from '../../audiobookshelf/model/resp/LoginResultResp';
 import StringUtil from '../../../utils/StringUtil';
+import Constants from '../../../constants/Constants';
 
 @Component
 export default struct Servers {
   @Consume('navPathStack') navPathStack: NavPathStack;
   @State title: string | Resource = $r('app.string.media_server')
-  @State showAdd: boolean = false
   serverNameController: TextInputController = new TextInputController()
-  @State serverList: ServerInfoData[] = []
-  @State absList: AudioBookShelfLoginInfo[] = []
+  @StorageLink(Constants.EMBY_SERVERS) @Watch('saveListInPreferences') embyList: ServerInfoData[] = [] // Emby服务器列表
+  @StorageLink(Constants.ABS_SERVERS) @Watch('saveListInPreferences') absList: AudioBookShelfLoginInfo[] = [] // abs服务器列表
   @State isConfirmLoading: boolean = false
   @State deletingServerInfo: ServerInfoData | undefined = undefined // 正在处理的服务器信息
   @State deletingType: string | undefined = undefined // 正在删除的服务类型
@@ -44,15 +42,14 @@ export default struct Servers {
         action: () => {
           if(this.deletingType === 'emby') {
             // 删除服务器信息
-            this.serverList = this.serverList.filter(item => item.remark !== this.deletingServerInfo?.remark)
+            this.embyList = this.embyList.filter(item => item.remark !== this.deletingServerInfo?.remark)
             // 把服务器列表存入Preference中
-            this.preferencesManager?.put("serverList", JSON.stringify(this.serverList))
+            this.preferencesManager?.put("embyList", JSON.stringify(this.embyList))
             this.preferencesManager?.flush()
-            if (this.deletingServerInfo?.accessToken === Common.embyAccessToken) {
-              Common.embyAccessToken = ''
+            if (this.deletingServerInfo?.accessToken === Global.currentServerInfo?.accessToken) {
               Global.currentServerInfo = undefined
               // 把当前使用的ServerInfo存入Preference
-              this.preferencesManager?.put("currentServer", "")
+              this.preferencesManager?.put(Constants.CURRENT_EMBY, "")
               this.preferencesManager?.flush()
             }
             this.deletingServerInfo = undefined
@@ -87,13 +84,6 @@ export default struct Servers {
 
   aboutToAppear(): void {
     this.preferencesManager = new PreferencesManager(getContext())
-    if (this.preferencesManager?.has("serverList")) {
-      this.serverList = JSON.parse(this.preferencesManager?.get("serverList", "") as string) as ServerInfoData[]
-    }
-    if (this.preferencesManager?.has("absList")) {
-      this.preferencesManager?.has("absList")
-      this.absList = JSON.parse(this.preferencesManager?.get("absList", "") as string) as AudioBookShelfLoginInfo[]
-    }
   }
 
   aboutToDisappear(): void {
@@ -107,63 +97,12 @@ export default struct Servers {
   refreshHome: () => void = () => {
   }
 
-  createSheetOption(type = 'emby') {
-    return {
-      height: SheetSize.FIT_CONTENT,
-      width: "100%",
-      blurStyle: BlurStyle.Thick,
-      showClose: true,
-      title: { title: $r('app.string.add_server') },
-      preferType: SheetType.BOTTOM,
-      shouldDismiss: ((sheetDismiss: SheetDismiss) => { // 关闭按钮
-        console.log("bind sheet shouldDismiss")
-        sheetDismiss.dismiss()
-      }),
-      onWillDismiss: ((DismissSheetAction: DismissSheetAction) => {
-        if (DismissSheetAction.reason == DismissReason.SLIDE_DOWN) {
-          DismissSheetAction.dismiss() //注册dismiss行为
-        }
-      }),
-      onWillSpringBackWhenDismiss: ((SpringBackAction: SpringBackAction) => {
-        //没有注册springBack, 下拉半模态页面无回弹行为
-        // SpringBackAction.springBack()
-      }),
-    } as SheetOptions
-  }
-
-  // 添加/修改Emby服务器模态
-  @Builder
-  sheetView(type = "emby") {
-    if (type === "emby") {
-      AddEmbyServerView({
-        serverList: this.serverList,
-        onSuccess: (serverInfo: ServerInfoData) => {
-          this.serverList.push(serverInfo)
-          // 把服务器列表存入Preference中
-          this.preferencesManager?.put("serverList", JSON.stringify(this.serverList))
-          this.preferencesManager?.flush()
-          this.showAdd = false
-        },
-        onFail: (errorCode: number, errorMsg: string) => {
-          UiUtils.toast(errorMsg)
-        }
-      }) {}
-    } else if (type === "abs") {
-      AddAbsServerView({
-        serverList: this.absList,
-        onSuccess: (serverInfo: AudioBookShelfLoginInfo) => {
-          this.absList.push(serverInfo)
-          // 把服务器列表存入Preference中
-          this.preferencesManager?.put("absList", JSON.stringify(this.absList))
-          this.preferencesManager?.flush()
-          this.showAdd = false
-        },
-        onFail: (errorCode: number, errorMsg: string) => {
-          UiUtils.toast(errorMsg)
-        }
-      }) {}
-    }
-
+  saveListInPreferences() {
+    // 保存embyList到Preferences
+    this.preferencesManager?.put("serverList", JSON.stringify(this.embyList))
+    // 保存absList到Preferences
+    this.preferencesManager?.put("absList", JSON.stringify(this.absList))
+    this.preferencesManager?.flush()
   }
 
   build() {
@@ -192,17 +131,16 @@ export default struct Servers {
       Divider()
         .height(1)
       Column() {
-        if (this.serverList.length > 0) {
+        if (this.embyList.length > 0) {
           Text($r('app.string.emby'))
             .label()
           EmbyServerListView({
-            serverList: this.serverList,
+            serverList: this.embyList,
             onSelectServer: (serverInfo: ServerInfoData) => {
               // 存储当前登录的服务器信息
-              Common.embyAccessToken = serverInfo.loginInfo?.AccessToken || ''
               Global.currentServerInfo = serverInfo
               // 把当前使用的ServerInfo存入Preference
-              this.preferencesManager?.put("currentServer", JSON.stringify(serverInfo))
+              this.preferencesManager?.put(Constants.CURRENT_EMBY, JSON.stringify(serverInfo))
               this.preferencesManager?.flush()
               this.gotoHome()
             },
@@ -246,7 +184,7 @@ export default struct Servers {
             }
           }) {}
         }
-        if (this.serverList.length === 0 && this.absList.length === 0) {
+        if (this.embyList.length === 0 && this.absList.length === 0) {
           NoContentView({
             content: $r('app.string.no_media_sever'),
           })

@@ -64,6 +64,13 @@ struct Setting {
         .margin({bottom: 20})
 
       List({ space: "10vp", initialIndex: 0 }) {
+
+        ListItemGroup({ style: ListItemGroupStyle.CARD }) {
+          this.SettingListItem(getContext().resourceManager.getStringSync($r('app.string.collection')), $r('sys.symbol.heart'), () => {
+            const params: Record<string, Object> = {}
+            this.navPathStack?.pushPathByName('MyFavoritePage', params)
+          })
+        }
         ListItemGroup({ style: ListItemGroupStyle.CARD }) {
           this.SettingListItem(getContext().resourceManager.getStringSync($r('app.string.play')), $r('sys.symbol.play_round_rectangle'), () => {
             const params: Record<string, Object> = {}

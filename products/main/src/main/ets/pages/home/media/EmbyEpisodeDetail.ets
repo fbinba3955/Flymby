@@ -402,21 +402,28 @@ export struct EmbyEpisodeDetail {
             .style({ strokeWidth: 5 })
         }
 
-        SymbolGlyph($r('sys.symbol.arrow_left'))
-          .fontColor([Color.White])
-          .fontSize("20fp")
-          .alignRules({
-            'top': { 'anchor': '__container__', 'align': VerticalAlign.Top },
-            'left': { 'anchor': '__container__', 'align': HorizontalAlign.Start },
-          })
-          .margin({ left: "20vp", top: "30vp" })
-          .clickEffect({
-            scale: 0.5,
-            level: ClickEffectLevel.LIGHT
-          })
-          .onClick(() => {
-            this.navPathStack?.pop()
-          })
+        Column() {
+          SymbolGlyph($r('sys.symbol.arrow_left'))
+            .fontColor([Color.White])
+            .fontSize("20fp")
+            .margin({left: 20, top: 20})
+            .clickEffect({
+              scale: 0.5,
+              level: ClickEffectLevel.LIGHT
+            })
+            .onClick(() => {
+              this.navPathStack?.pop()
+            })
+        }
+        .width("100%")
+        .height(100)
+        .alignRules({
+          'top': { 'anchor': '__container__', 'align': VerticalAlign.Top },
+          'left': { 'anchor': '__container__', 'align': HorizontalAlign.Start },
+        })
+        .backgroundImage($r('app.media.bg_gradient_trans_up_down'), ImageRepeat.NoRepeat)
+        .backgroundImageSize({ width: '100%', height: '100%' })
+        .alignItems(HorizontalAlign.Start)
       }
       .height("100%")
       .width("100%")
@@ -1061,7 +1068,7 @@ export struct EmbyEpisodeDetail {
       Row() {
         SymbolGlyph($r('sys.symbol.arrow_left'))
           .fontSize("20fp")
-          .fontColor([Color.White])
+          .fontColor([$r("app.color.text_main")])
           .margin({ right: "20vp" })
           .clickEffect({
             scale: 0.5,

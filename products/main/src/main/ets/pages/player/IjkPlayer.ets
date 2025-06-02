@@ -39,6 +39,7 @@ import { SubTitleData } from '../../viewmodel/media/SubTitleData';
 import { NetSpeedManager } from './manager/NetSpeedManager';
 import { InfoShowView } from './component/InfoShowView';
 import { doReportPlay, doReportProgress, doReportStop } from './ReportUtil';
+import { Global } from '../../constants/Global';
 
 let updateProgressTimer: number = 0;
 let PROGRESS_MAX_VALUE: number = 100;
@@ -453,7 +454,7 @@ export struct IjkPlayer {
       const firstMediaSource: MediaSource = this.playbackInfo.MediaSources[0]
       const playUrlParam: PlayUrlParams = {
         PlaySessionId: this.playbackInfo?.PlaySessionId,
-        api_key: Common.embyAccessToken,
+        api_key: Global.currentServerInfo?.accessToken,
         MediaSourceId: firstMediaSource.Id,
         ItemId: this.itemId,
         DeviceId: Common.embyDeviceId,

@@ -13,10 +13,9 @@ import { Item, ItemsResponse } from '../../../viewmodel/response/ItemsResponse';
  */
 @Component
 struct Collection {
-
   // 构建视图
   build() {
-    Column(){
+    Column() {
       // 标题
       Row() {
         Text(this.title)
@@ -29,6 +28,7 @@ struct Collection {
       .padding("10vp")
       .justifyContent(FlexAlign.Start)
       .backgroundColor($r('app.color.background_main'))
+
       // 分割线
       Divider()
         .height(1)
@@ -36,9 +36,13 @@ struct Collection {
       Refresh({ refreshing: $$this.refreshing }) {
         Scroll() {
           if (this.empty) {
-            NoContentView({
-              content: $r('app.string.no_collection'),
-            })
+            Column() {
+              NoContentView({
+                content: $r('app.string.no_collection'),
+              })
+            }
+            .width("100%")
+            .height("100%")
           } else {
             // 内容
             Column() {
@@ -61,7 +65,7 @@ struct Collection {
         }
         .width("100%")
         .scrollBar(BarState.Off)
-        .padding({bottom: 200})
+        .padding({ bottom: 200 })
       }
       .onStateChange((refreshStatus: RefreshStatus) => {
         console.info('Refresh onStatueChange state is ' + refreshStatus)
@@ -87,7 +91,7 @@ struct Collection {
   @Builder
   ZoneView(videoType: string) {
     if (videoType === 'Movie' || videoType === 'Series') {
-      Column(){
+      Column() {
         Text(videoType === "Movie" ? $r('app.string.favorite_movie') : $r('app.string.favorite_series'))
           .margin({ bottom: "5vp" })
           .fontSize("16fp")
@@ -107,9 +111,9 @@ struct Collection {
       }
       .width("100%")
       .alignItems(HorizontalAlign.Start)
-      .margin({bottom: 20})
+      .margin({ bottom: 20 })
     } else if (videoType === 'Episode') {
-      Column(){
+      Column() {
         Text($r('app.string.favorite_episode'))
           .margin({ bottom: "5vp" })
           .fontSize("16fp")
@@ -129,11 +133,12 @@ struct Collection {
       }
       .width("100%")
       .alignItems(HorizontalAlign.Start)
-      .margin({bottom: 20})
+      .margin({ bottom: 20 })
     } else {
-      Column(){}
+      Column() {
+      }
       .alignItems(HorizontalAlign.Start)
-      .margin({bottom: 20})
+      .margin({ bottom: 20 })
     }
 
   }
@@ -158,7 +163,7 @@ struct Collection {
         .width("90pv")
         .maxLines(1)
     }
-    .margin({right: 10})
+    .margin({ right: 10 })
     .clickEffect(CommonStyles.itemClickEffect)
     .onClick(() => {
       const params: Record<string, Object> = {
@@ -196,7 +201,7 @@ struct Collection {
         .margin({ bottom: "2vp" })
     }
     .alignItems(HorizontalAlign.Center)
-    .margin({right: 10})
+    .margin({ right: 10 })
     .clickEffect(CommonStyles.itemClickEffect)
     .onClick(() => {
       const params: Record<string, Object> = {
@@ -209,27 +214,18 @@ struct Collection {
 
   // 标题
   @State title: Resource | string = $r('app.string.collection')
-
   @State refreshing: boolean = false
-
   @Consume('navPathStack') navPathStack: NavPathStack;
-
   loadingController: CustomDialogController | undefined = undefined
-
   @State empty: boolean = false
-
   // 数据，用于View的数据绑定，刷新View显示内容
   @State @Watch('itemChange') mSeriesItems: Item[] = [] // 电视剧整体收藏数据
   @State @Watch('itemChange') mMovieItems: Item[] = [] // 电影收藏数据
   @State @Watch('itemChange') mEpisodeItems: Item[] = [] // 单集收藏数据
 
-
-
-
   aboutToAppear(): void {
     this.init()
   }
-
 
   async init() {
     const result1 = await to(this.doGetItems("Series").finally(() => {
@@ -296,7 +292,6 @@ struct Collection {
     requestParams['IncludeItemTypes'] = favoriteType // 这个属性用来查找不同类型的数据
     return requestParams
   }
-
 }
 
 export default Collection;

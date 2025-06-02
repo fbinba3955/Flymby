@@ -17,6 +17,7 @@ import { LoadingDialog } from '@ohos.arkui.advanced.Dialog';
 import UiUtils from '../../../utils/UiUtil';
 import { PreferencesManager } from '../../../utils/PreferencesManager';
 import { ImageType } from '../../../viewmodel/enum/ImageEnum';
+import Constants from '../../../constants/Constants';
 
 /**
  * 首页
@@ -58,11 +59,10 @@ struct Home {
   }
 
   init() {
-    const serverInfoStr = this.preferencesManager?.get("currentServer", "") as string
+    const serverInfoStr = this.preferencesManager?.get(Constants.CURRENT_EMBY, "") as string
     if (!StringUtil.isNullStr(serverInfoStr)) {
       this.serverInfo = JSON.parse(serverInfoStr) as ServerInfoData
       Global.currentServerInfo = this.serverInfo
-      Common.embyAccessToken = this.serverInfo?.loginInfo?.AccessToken || ''
       this.refreshAll()
     }
   }
@@ -75,16 +75,15 @@ struct Home {
       this.refreshing = false
       return
     }
-    if (Common.embyAccessToken) {
-      this.accessToken = Common.embyAccessToken
+    if (Global.currentServerInfo?.accessToken) {
+      this.accessToken = Global.currentServerInfo.accessToken
     } else {
       this.accessToken = ""
       this.refreshing = false
       return
     }
     this.title = this.serverInfo.remark as string || $r('app.string.welcome_use')
-    const loginInfo = this.serverInfo.loginInfo
-    const userInfo = loginInfo?.User
+    const userInfo = this.serverInfo.user
     this.mUserId = userInfo?.Id
     this.refreshing = true
     Promise.all([this.getMediaSorts(Common.getUserId()), this.getResumes(Common.getUserId())]).then(() => {

@@ -119,6 +119,14 @@
       "data": {
         "description": "AddEmbyServerPage"
       }
+    },
+    {
+      "name": "MyFavoritePage",
+      "pageSourceFile": "src/main/ets/pages/collection/MyFavoritePage.ets",
+      "buildFunction": "MyFavoritePageBuilder",
+      "data": {
+        "description": "MyFavoritePage"
+      }
     }
   ]
 }

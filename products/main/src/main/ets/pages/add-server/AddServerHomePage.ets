@@ -155,14 +155,14 @@ export struct AddServerHomePage {
         }
       })
 
-      this.StorageListItem({
-        name: "Jellyfin",
-        icon: $r("app.media.ic_jellyfin"),
-        isPlan: true,
-        onClick: () => {
-          // TODO: 导航到Jellyfin配置页面
-        }
-      })
+      // this.StorageListItem({
+      //   name: "Jellyfin",
+      //   icon: $r("app.media.ic_jellyfin"),
+      //   isPlan: true,
+      //   onClick: () => {
+      //
+      //   }
+      // })
     }
   }
 
@@ -177,18 +177,18 @@ export struct AddServerHomePage {
         icon: $r("app.media.ic_abs"),
         isPlan: true,
         onClick: () => {
-          // TODO: 导航到Audiobookshelf配置页面
+
         }
       })
 
-      this.StorageListItem({
-        name: "Navidrome",
-        icon: $r("app.media.ic_navidrome"),
-        isPlan: true,
-        onClick: () => {
-          // TODO: 导航到Navidrome配置页面
-        }
-      })
+      // this.StorageListItem({
+      //   name: "Navidrome",
+      //   icon: $r("app.media.ic_navidrome"),
+      //   isPlan: true,
+      //   onClick: () => {
+      //
+      //   }
+      // })
     }
   }
 

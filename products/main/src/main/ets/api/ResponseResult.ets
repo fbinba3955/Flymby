@@ -22,4 +22,5 @@ export default class ResponseResult {
     this.errorMsg = '';
     this.data = '';
   }
+
 }

@@ -10,7 +10,9 @@ import { DialogHelper } from '@pura/harmony-dialog';
 import { ToastUtil } from '@pura/harmony-utils';
 import { LoginRequest } from '../../../api/emby/LoginRequest';
 import ResponseResult from '../../../api/ResponseResult';
+import Constants from '../../../constants/Constants';
 import UiUtils from '../../../utils/UiUtil';
+import { AuthenticateByNameResponse } from '../../../viewmodel/response/AuthenticateByNameResponse';
 import { ServerInfoData } from '../../../viewmodel/ServerInfoData';
 
 @Builder
@@ -20,6 +22,9 @@ export function AddEmbyServerPageBuilder(name: string, param: Record<string, Obj
 
 @Component
 export struct AddEmbyServerPage {
+
+  @Consume('navPathStack') navPathStack:NavPathStack
+
   @State serverName: string = '';
   @State protocol: string = 'HTTP';
   @State address: string = '';
@@ -30,6 +35,8 @@ export struct AddEmbyServerPage {
   @State isLoading: boolean = false;
   @State protocols: string[] = ['HTTP', 'HTTPS'];
   private param: Record<string, Object> = {};
+
+  @StorageLink(Constants.EMBY_SERVERS) embyList: ServerInfoData[] = [] // Emby服务器列表
 
   aboutToAppear() {
     // 初始化参数
@@ -95,10 +102,34 @@ export struct AddEmbyServerPage {
     })
 
     DialogHelper.closeDialog(loadingDialogId)
+
+    // 登录结果处理
+    if (response.errorCode === 0) {
+      // 登录成功，保存服务器信息
+      const loginData: AuthenticateByNameResponse = response.data as AuthenticateByNameResponse
+      const accessToken = loginData.AccessToken
+      serverInfo.accessToken = accessToken
+      serverInfo.user = loginData.User
+      // 判断下是否已经有了 address port username都一样的数据
+      const hasSame: boolean = this.embyList.some(item => {
+        return item.username === serverInfo.username && item.port === serverInfo.port && item.addr === serverInfo.addr
+      })
+      if (hasSame) {
+        UiUtils.toast("已存在相同服务")
+      } else {
+        this.embyList.push(serverInfo)
+        UiUtils.toast("添加成功")
+        this.navPathStack.clear()
+      }
+    } else {
+      UiUtils.toast(response.errorMsg || "登录失败，请检查用户名和密码");
+    }
+
+
   }
 
   wholeAddr(): string {
-    return this.protocol + "://" + this.serverName + ":" + this.port
+    return this.protocol + "://" + this.address + ":" + this.port
   }
 
   build() {
@@ -165,6 +196,7 @@ export struct AddEmbyServerPage {
               .onClick(() => {
                 TextPickerDialog.show({
                   range: this.protocols,
+                  canLoop: false,
                   selected: this.protocols.indexOf(this.protocol),
                   onAccept: (value: TextPickerResult) => {
                     this.protocol = this.protocols[value.index as number];

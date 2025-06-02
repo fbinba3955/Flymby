@@ -2,7 +2,6 @@ import { SymbolGlyphModifier, window } from '@kit.ArkUI'
 import { CommonStyles } from '../styles/CommonStyles'
 import Servers from './home/fragment/Servers'
 import HomeController from '../controller/HomeController'
-import Collection from './home/fragment/Collection'
 import Setting from './home/fragment/Setting'
 import Home from './home/fragment/Home'
 import { Logger } from '@ohos/common'
@@ -10,6 +9,11 @@ import { resourceManager } from '@kit.LocalizationKit'
 import DeviceUtil from '../utils/DeviceUtil'
 import { bundleManager, common, ConfigurationConstant } from '@kit.AbilityKit'
 import { PreferencesManager } from '../utils/PreferencesManager'
+import { ServerInfoData } from '../viewmodel/ServerInfoData'
+import Constants from '../constants/Constants'
+import { AudioBookShelfLoginInfo } from './audiobookshelf/model/AudioBookShelfLoginInfo'
+import { Global } from '../constants/Global'
+import StringUtil from '../utils/StringUtil'
 
 interface tabItem {
   value: string,
@@ -28,6 +32,10 @@ struct Index {
   private homeController: HomeController = new HomeController()
   mWindow: window.Window | undefined = undefined
   private preferencesManager?: PreferencesManager
+
+  @StorageLink(Constants.CURRENT_SERVICE) currentService: string = Constants.EMBY // 当前服务，默认是emby
+  @StorageLink(Constants.EMBY_SERVERS) embyList: ServerInfoData[] = [] // Emby服务器列表
+  @StorageLink(Constants.ABS_SERVERS) absList: AudioBookShelfLoginInfo[] = [] // abs服务器列表
 
   aboutToAppear(): void {
     let context = getContext(this) as common.UIAbilityContext
@@ -53,6 +61,32 @@ struct Index {
     // 设置显示模式
     const displayMode = this.preferencesManager?.get("displayIndex", ConfigurationConstant.ColorMode.COLOR_MODE_LIGHT) as number
     getContext() .getApplicationContext().setColorMode(displayMode)
+    this.initServers()
+  }
+
+  initServers() {
+    this.preferencesManager = new PreferencesManager(getContext())
+    // 初始化设置服务类型
+    if (this.preferencesManager?.has(Constants.CURRENT_SERVICE)) {
+      this.currentService = this.preferencesManager?.get(Constants.CURRENT_SERVICE, Constants.EMBY) as string
+    } else {
+      this.currentService = Constants.EMBY
+    }
+    // 初始化已有的服务列表
+    if (this.preferencesManager?.has("serverList")) {
+      this.embyList = JSON.parse(this.preferencesManager?.get("serverList", "") as string) as ServerInfoData[]
+    }
+    if (this.preferencesManager?.has("absList")) {
+      this.preferencesManager?.has("absList")
+      this.absList = JSON.parse(this.preferencesManager?.get("absList", "") as string) as AudioBookShelfLoginInfo[]
+    }
+    // 如果当前默认服务为Emby
+    if (this.currentService === 'emby') {
+      const serverInfoStr = this.preferencesManager?.get(Constants.CURRENT_EMBY, "") as string
+      if (!StringUtil.isNullStr(serverInfoStr)) {
+        Global.currentServerInfo = JSON.parse(serverInfoStr) as ServerInfoData
+      }
+    }
   }
 
   changeTabIndex: (tabIndex: number) => void =
@@ -199,13 +233,13 @@ struct Index {
               })
             }.tabBar(this.tabBuilder(1, '服务', $r('sys.symbol.discover_fill')))
 
-            TabContent() {
-              Collection()
-            }.tabBar(this.tabBuilder(2, '收藏', $r('sys.symbol.heart_fill')))
+            // TabContent() {
+            //   Collection()
+            // }.tabBar(this.tabBuilder(2, '收藏', $r('sys.symbol.heart_fill')))
 
             TabContent() {
               Setting()
-            }.tabBar(this.tabBuilder(3, '我的', $r('sys.symbol.person_crop_circle_fill')))
+            }.tabBar(this.tabBuilder(2, '我的', $r('sys.symbol.person_crop_circle_fill')))
           }
           .vertical(!this.isScreenVertical)
           .barPosition(this.isScreenVertical ? BarPosition.End : BarPosition.Start)

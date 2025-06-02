@@ -28,6 +28,7 @@ import { NetSpeedManager } from "./manager/NetSpeedManager";
 import { SubTitleViewController } from "./component/SubTitleView";
 import { AppUtil, LogUtil } from "@pura/harmony-utils";
 import { AvManager, AvSessionCallback } from "./AvManager";
+import { Global } from "../../constants/Global";
 
 
 @Builder
@@ -432,7 +433,7 @@ struct Player {
       } else {
         const playUrlParam: PlayUrlParams = {
           PlaySessionId: this.playbackInfo?.PlaySessionId,
-          api_key: Common.embyAccessToken,
+          api_key: Global.currentServerInfo?.accessToken,
           MediaSourceId: firstMediaSource.Id,
           ItemId: this.itemId,
           DeviceId: Common.embyDeviceId,

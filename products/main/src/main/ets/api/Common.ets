@@ -7,21 +7,15 @@ import { AuthenticateByNameResponse } from '../viewmodel/response/AuthenticateBy
 
 
 export class Common {
-  // emby的token
-  static embyAccessToken: string = '' // 全局唯一，定义为当前正在使用的emby服务器
+
   static embyClient: string = 'Flymby'
   static embyDeviceName: string = deviceInfo.brand
   static embyDeviceId: string = deviceInfo.ODID
   static embyClientVersion: string = bundleManager.getBundleInfoForSelfSync(bundleManager.BundleFlag.GET_BUNDLE_INFO_WITH_APPLICATION)?.versionName
 
-  // 获取登录信息
-  static getLoginInfo = () => {
-    return Global.currentServerInfo?.loginInfo
-  }
-
   // 获取userId
   static getUserId: () => string = () => {
-    return Common.getLoginInfo()?.User?.Id || ''
+    return Global.currentServerInfo?.user?.Id || ''
   }
 
   // 获取Emby登录用的token
@@ -46,7 +40,7 @@ export class Common {
     header['X-Emby-Device-Name'] = this.embyDeviceName
     header['X-Emby-Device-Id'] = this.embyDeviceId
     header['X-Emby-Client-Version'] = this.embyClientVersion
-    header['X-Emby-Token'] = this.embyAccessToken
+    header['X-Emby-Token'] = Global.currentServerInfo?.accessToken as string
     header['accept'] = "application/json"
     return header
   }
