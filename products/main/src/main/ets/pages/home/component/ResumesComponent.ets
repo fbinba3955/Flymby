@@ -70,7 +70,7 @@ struct ResumesRecordComponent {
                     Flex({alignItems: ItemAlign.End, justifyContent: FlexAlign.End}){
                       Progress({ value: item?.UserData.PlayedPercentage, total: 100, type: ProgressType.Linear })
                         .width("100%").height(8).backgroundColor($r('app.color.background_main'))
-                        .style({ strokeWidth: 8}).margin({bottom: 10, left: 5, right: 5})
+                        .style({ strokeWidth: 8}).margin({bottom: 5, left: 5, right: 5})
                     }
                     .width("100%").height(2)
                   }

@@ -75,7 +75,7 @@ struct MediaStoreAllComponent {
         // .rowsTemplate('1fr 1fr 1fr 1fr 1fr 1fr')
         .columnsGap(5)
         .rowsGap(5)
-        .columnsTemplate('repeat(auto-fit, 90)')
+        .columnsTemplate('repeat(auto-fit, 110)')
         .width('100%')
         .backgroundColor($r('app.color.background_main'))
         .padding({
@@ -111,8 +111,8 @@ struct MediaStoreAllComponent {
         Image(CommonRequest.getImageUrlById(CommonRequest.createImageUrlParams(item.Id + "", 200,
           ImageType.主要图片)))// 直接加载网络地址，请填写一个具体的网络图片地址
           .alt($r('app.media.ic_no_image_9_16'))// 使用alt，在网络图片加载成功前使用占位图
-          .height("130vp")
-          .width("90vp")
+          .height(160)
+          .width("100%")
           .objectFit(ImageFit.Cover)
           .autoResize(true)
           .backgroundColor($r('app.color.bg_placeholder'))
@@ -124,13 +124,15 @@ struct MediaStoreAllComponent {
       }
 
       Text(item.Name && item.Name?.length > 6 ? item.Name.substring(0, 6) + '…' : item.Name)
-        .fontSize("10fp")
+        .fontSize(12)
+        .margin({left: 3, right: 3})
         .fontColor($r('app.color.text_main'))
-        .width("90pv")
-        .maxLines(1)
+        .width("100%")
+        .maxLines(2)
     }
     .alignItems(HorizontalAlign.Start)
     .clickEffect(CommonStyles.itemClickEffect)
+    .width(110)
     .onClick(() => {
       const params: Record<string, Object> = {
         "movieId": item.Id + "",

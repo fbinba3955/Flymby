@@ -1,11 +1,8 @@
 
 import LoadingDialogView from '../../../view/Dialog/LoadingDialogView'
 import MediaStoreAllComponent from '../component/MediaStoreAllComponent'
-import MediaStoreCollectionComponent from '../component/MediaStoreCollectionComponent'
-import MediaStoreFolderComponent from '../component/MediaStoreFolderComponent'
 import MediaStoreTypeComponent from '../component/MediaStoreTypeComponent'
 import { window } from '@kit.ArkUI'
-import { common } from '@kit.AbilityKit'
 import UiUtils from '../../../utils/UiUtil'
 
 @Builder
@@ -27,20 +24,10 @@ struct MediaStorePage {
             })
           }.tabBar(this.tabBuilder(0, '全部'))
           TabContent() {
-            MediaStoreCollectionComponent({
-              mParentId: this.mParentId,
-            })
-          }.tabBar(this.tabBuilder(1, '合集'))
-          TabContent() {
             MediaStoreTypeComponent({
               mParentId: this.mParentId,
             })
-          }.tabBar(this.tabBuilder(2, '类型'))
-          TabContent() {
-            MediaStoreFolderComponent({
-              mParentId: this.mParentId,
-            })
-          }.tabBar(this.tabBuilder(3, '文件夹'))
+          }.tabBar(this.tabBuilder(1, '类型'))
         }
         .barWidth('100%')
         .barHeight(40)

@@ -33,7 +33,7 @@ struct MediaStoreTypeComponent{
         }
         .columnsGap(5)
         .rowsGap(5)
-        .columnsTemplate('repeat(auto-fit, 90)')
+        .columnsTemplate('repeat(auto-fit, 110)')
         .width('100%')
         .backgroundColor($r('app.color.background_main'))
         .padding({
@@ -64,8 +64,8 @@ struct MediaStoreTypeComponent{
         Image(CommonRequest.getImageUrlById(CommonRequest.createImageUrlParams(item.Id + "", 200,
           ImageType.主要图片)))// 直接加载网络地址，请填写一个具体的网络图片地址
           .alt($r('app.media.ic_no_image_9_16'))// 使用alt，在网络图片加载成功前使用占位图
-          .height("130vp")
-          .width("90vp")
+          .height(160)
+          .width("100%")
           .objectFit(ImageFit.Cover)
           .autoResize(true)
           .backgroundColor($r('app.color.bg_placeholder'))
@@ -76,11 +76,13 @@ struct MediaStoreTypeComponent{
       Text(item.Name)
         .fontSize("10fp")
         .fontColor($r('app.color.text_main'))
-        .width("90pv")
+        .margin({left: 3, right: 3})
+        .width("100%")
         .maxLines(1)
     }
     .alignItems(HorizontalAlign.Start)
     .clickEffect(CommonStyles.itemClickEffect)
+    .width(110)
     .onClick(() => {
       const params: Record<string, Object> = {
         "ParentId": this.mParentId + "",
