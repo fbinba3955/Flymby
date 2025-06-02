@@ -2,7 +2,7 @@
   "routerMap": [
     {
       "name": "EmbyEpisodeDetail",
-      "pageSourceFile": "src/main/ets/pages/home/media/EmbyEpisodeDetail.ets",
+      "pageSourceFile": "src/main/ets/pages/home/media/EmbyEpisodeDetail/index.ets",
       "buildFunction": "EmbyEpisodeDetailBuilder",
       "data": {
         "description": "EmbyEpisodeDetail"

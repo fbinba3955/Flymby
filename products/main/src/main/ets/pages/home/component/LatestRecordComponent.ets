@@ -22,7 +22,7 @@ struct LatestRecordComponent {
     const getImageParams: GetImageUrlByIdRequestData = {
       itemId: itemId,
       params: {
-        "MaxWidth": 200,
+        "MaxWidth": 500,
       }
     };
     return getImageParams;
@@ -42,22 +42,22 @@ struct LatestRecordComponent {
               Stack({alignContent: Alignment.TopEnd}){
                 ImageView({imageUrl: CommonRequest.getImageUrlById(this.createImageUrlParams(item.Id))})
                   .margin({bottom: "5vp"})
-                  .width(90)
-                  .height(130)
-                  .margin({bottom: "5vp"})
+                  .width(110)
+                  .height(160)
                 if (item.UserData?.UnplayedItemCount > 0) {
                   SmallCircleText({text: item.UserData?.UnplayedItemCount + ""})
                 }
               }
-              Text(item.Name?.length > 6 ? item.Name.substring(0, 6) + '…' : item.Name)
-                .fontSize("10fp")
+              Text(item.Name)
+                .fontSize(12)
                 .fontColor($r('app.color.text_main'))
                 .width("90pv")
-                .maxLines(1)
+                .maxLines(2)
             }
             .margin({ right: "8vp" })
             .alignItems(HorizontalAlign.Start)
             .clickEffect(CommonStyles.itemClickEffect)
+            .width(110)
             .onClick(() => {
               const params: Record<string, Object> = {
                 "movieId": item.Id + "",

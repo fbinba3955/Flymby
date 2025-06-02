@@ -198,7 +198,7 @@ export struct AddServerHomePage {
         Column() {
           List({ space: 12, initialIndex: 0 }) {
             this.VideoServerGroup()
-            this.AudioServerGroup()
+            // this.AudioServerGroup()
           }
           .width('100%')
           .multiSelectable(false)

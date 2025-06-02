@@ -34,14 +34,14 @@ struct MediaSortComponent {
             Column() {
               ImageView({imageUrl: CommonRequest.getImageUrlById(this.createImageUrlParams(item.Id))})
                 .margin({bottom: "5vp"})
-                .width(128)
-                .height(72)
+                .width("100%")
+                .height(110)
               Text(item.Name)
-                .fontSize("10fp")
+                .fontSize("12fp")
                 .fontColor($r('app.color.text_main'))
             }
             .margin({ right: "8vp" })
-            .width("128vp")
+            .width(180)
             .alignItems(HorizontalAlign.Start)
             .clickEffect(CommonStyles.itemClickEffect)
             .onClick(() => {

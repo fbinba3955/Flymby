@@ -1,31 +1,31 @@
 /**
  * 剧集详情信息页面
  */
-import { Common } from '../../../api/Common';
+import { Common } from '../../../../api/Common';
 import { curves } from '@kit.ArkUI'
-import { MediaRequest } from '../../../api/emby/MediaRequest';
-import ResponseResult from '../../../api/ResponseResult';
-import UiUtils from '../../../utils/UiUtil';
-import { Item } from '../../../viewmodel/home/ResumesResponse';
-import { EpisodesRequest } from '../../../viewmodel/request/EpisodesRequest';
+import { MediaRequest } from '../../../../api/emby/MediaRequest';
+import ResponseResult from '../../../../api/ResponseResult';
+import UiUtils from '../../../../utils/UiUtil';
+import { Item } from '../../../../viewmodel/home/ResumesResponse';
+import { EpisodesRequest } from '../../../../viewmodel/request/EpisodesRequest';
 import window from '@ohos.window';
-import { ShowsEpisodesRequest } from '../../../viewmodel/request/ShowsEpisodesRequest';
-import { EpisodeDetailResponse, Person } from '../../../viewmodel/response/EpisodeDetailResponse';
-import { EpisodesResponse } from '../../../viewmodel/response/EpisodesResponse';
-import { CommonRequest } from '../../../api/emby/CommonRequest';
-import { MediaStream, PlaybackResponse } from '../../../viewmodel/media/PlaybackResponse';
-import StringUtil from '../../../utils/StringUtil';
+import { ShowsEpisodesRequest } from '../../../../viewmodel/request/ShowsEpisodesRequest';
+import { EpisodeDetailResponse, Person } from '../../../../viewmodel/response/EpisodeDetailResponse';
+import { EpisodesResponse } from '../../../../viewmodel/response/EpisodesResponse';
+import { CommonRequest } from '../../../../api/emby/CommonRequest';
+import { MediaStream, PlaybackResponse } from '../../../../viewmodel/media/PlaybackResponse';
+import StringUtil from '../../../../utils/StringUtil';
 import { Logger } from '@ohos/common';
-import { CommonStyles } from '../../../styles/CommonStyles';
-import { NextUpRequest } from '../../../viewmodel/request/NextUpRequest';
-import { NextUpResponse } from '../../../viewmodel/response/NextUpResponse';
-import to from '../../../utils/to';
+import { CommonStyles } from '../../../../styles/CommonStyles';
+import { NextUpRequest } from '../../../../viewmodel/request/NextUpRequest';
+import { NextUpResponse } from '../../../../viewmodel/response/NextUpResponse';
+import to from '../../../../utils/to';
 import { common } from '@kit.AbilityKit';
-import { SeasonResponse, SeasonResponseItem } from '../../../viewmodel/response/SeasonResponse';
-import { ImageType } from '../../../viewmodel/enum/ImageEnum';
-import { PlayerParam } from '../../../viewmodel/navigation-param/PlayerParam';
-import { PreferencesManager } from '../../../utils/PreferencesManager';
-import ImageView from '../../../view/ImageView';
+import { SeasonResponse, SeasonResponseItem } from '../../../../viewmodel/response/SeasonResponse';
+import { ImageType } from '../../../../viewmodel/enum/ImageEnum';
+import { PlayerParam } from '../../../../viewmodel/navigation-param/PlayerParam';
+import { PreferencesManager } from '../../../../utils/PreferencesManager';
+import ImageView from '../../../../view/ImageView';
 
 @Builder
 export function EmbyEpisodeDetailBuilder(name: string, param: Object) {
@@ -65,6 +65,8 @@ export struct EmbyEpisodeDetail {
   @State @Watch('changeCurrentEpisodeIndex') mCurrentEpisodeIndex: number = 0
   @State mCurrentVideoType: string = ''; // video类
   mWindow: window.Window | undefined = undefined
+
+  episodeWidth = 240 // Episode组件宽度，定义在这里，涉及到自动滚动
 
   async init() {
     this.videoType = this.param['videoType'] as string || 'Series'
@@ -304,7 +306,7 @@ export struct EmbyEpisodeDetail {
       return e.IndexNumber === this.mCurrentEpisodeIndex
     }) || 0
     this.episodeScroller?.scrollTo({
-      xOffset: 170 * indexInList - 5,
+      xOffset: ( this.episodeWidth + 10 ) * indexInList - 5,
       yOffset: 0,
       animation: { duration: 1000, curve: this.curve }
     })
@@ -929,7 +931,7 @@ export struct EmbyEpisodeDetail {
               Stack() {
                 Image(CommonRequest.getImageUrl({
                   itemId: item.Id || '',
-                  maxWidth: 200,
+                  maxWidth: 800,
                   imageType: ImageType.主要图片
                 }))
                   .alt($r('app.media.ic_no_image_16_9'))
@@ -963,8 +965,8 @@ export struct EmbyEpisodeDetail {
                   }.width("100%").height("100%");
                 }
               }
-              .width("160vp")
-              .height("90vp")
+              .width(this.episodeWidth)
+              .height(135)
               .borderRadius("5vp")
               .margin({ bottom: "5vp" })
               .clickEffect(CommonStyles.itemClickEffect)
@@ -976,11 +978,12 @@ export struct EmbyEpisodeDetail {
 
               Text(`${item.IndexNumber || '-'}.${item.Name}`)
                 .fontColor($r('app.color.text_main'))
-                .fontSize("10vp")
+                .fontSize(12)
                 .padding({ left: '2vp' })
-                .maxLines(1)
+                .maxLines(2)
+                .margin({left: 3, right: 3})
                 .textOverflow({ overflow: TextOverflow.Ellipsis })
-                .width(160);
+                .width(230)
             }
             .margin({ right: 10 })
             .alignItems(HorizontalAlign.Start);

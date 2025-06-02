@@ -28,7 +28,7 @@ struct ResumesRecordComponent {
     const getImageParams: GetImageUrlByIdRequestData = {
       itemId: itemId,
       params: {
-        "MaxWidth": 200,
+        "MaxWidth": 500,
       }
     };
     return getImageParams;
@@ -64,14 +64,16 @@ struct ResumesRecordComponent {
                 Stack({alignContent: Alignment.Bottom}) {
                   ImageView({ imageUrl: CommonRequest.getImageUrlById(this.createImageUrlParams(item.Id)) })
                     .alignSelf(ItemAlign.Center)
-                    .width(128)
-                    .height(72)
-                  Flex({alignItems: ItemAlign.End, justifyContent: FlexAlign.End}){
-                    Progress({ value: item?.UserData.PlayedPercentage, total: 100, type: ProgressType.Linear })
-                      .width("100%").height(2).backgroundColor($r('app.color.background_main'))
-                      .style({ strokeWidth: 2})
+                    .width("100%")
+                    .height(110)
+                  if (item?.UserData.PlayedPercentage && item?.UserData.PlayedPercentage > 5) {
+                    Flex({alignItems: ItemAlign.End, justifyContent: FlexAlign.End}){
+                      Progress({ value: item?.UserData.PlayedPercentage, total: 100, type: ProgressType.Linear })
+                        .width("100%").height(8).backgroundColor($r('app.color.background_main'))
+                        .style({ strokeWidth: 8}).margin({bottom: 10, left: 5, right: 5})
+                    }
+                    .width("100%").height(2)
                   }
-                  .width("100%").height(2)
                 }.flexGrow(1)
               }
               .flexGrow(1)
@@ -80,16 +82,16 @@ struct ResumesRecordComponent {
               .borderRadius('5vp')
 
               Text(this.getMediaContent(item).mediaName)
-                .fontSize("10fp")
+                .fontSize(12)
                 .fontColor($r('app.color.text_main'))
                 .margin({ bottom: '2vp' })
               Text(this.getMediaContent(item).mediaContent)
-                .fontSize("8fp")
+                .fontSize(10)
                 .fontColor($r('app.color.text_tip'))
             }
             .margin({ right: "8vp" })
             .alignItems(HorizontalAlign.Start)
-            .width("128vp")
+            .width(180)
             .clickEffect(CommonStyles.itemClickEffect)
             .onClick(async () => {
               const params: Record<string, Object> = {
