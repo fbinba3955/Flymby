@@ -60,6 +60,14 @@ export struct ControlPanelView {
   lastVolumeUpdateTime: number = 0 // 上次音量更新时间
   volumeUpdateThrottle: number = 50 // 音量更新节流时间间隔(ms)
 
+  // 长按倍速播放相关
+  @State isLongPressing: boolean = false // 是否正在长按倍速播放
+  @State originalSpeed: string = "1f" // 长按前的原始播放速度
+  longPressTimer: number | undefined = undefined // 长按定时器
+
+  // 操作锁定相关
+  @State isOperationLocked: boolean = false // 是否锁定操作
+
   @Builder
   customBuilder() {
   };
@@ -98,6 +106,10 @@ export struct ControlPanelView {
       clearInterval(this.controlPanelShowEventId)
       this.controlPanelShowEventId = undefined
     }
+    // 清理长按倍速播放状态
+    if (this.isLongPressing) {
+      this.endLongPressSpeedUp()
+    }
   }
 
   // 使用父组件@Builder装饰的方法初始化子组件@BuilderParam
@@ -132,6 +144,52 @@ export struct ControlPanelView {
     // 在实际使用中建议使用异步方法获取音量
     return this.currentVolume;
   };
+
+  // 开始长按倍速播放
+  startLongPressSpeedUp() {
+    if (this.isLongPressing) return
+
+    this.isLongPressing = true
+    this.originalSpeed = this.speed
+    this.showControlPanel = false // 隐藏控制面板
+
+    // 设置为2倍速
+    this.onSpeedChange('2f')
+    Logger.info('开始长按倍速播放，原始速度：' + this.originalSpeed)
+  }
+
+  // 结束长按倍速播放
+  endLongPressSpeedUp() {
+    if (!this.isLongPressing) return
+
+    this.isLongPressing = false
+
+    // 恢复原始播放速度
+    this.onSpeedChange(this.originalSpeed)
+    Logger.info('结束长按倍速播放，恢复速度：' + this.originalSpeed)
+
+    // 清理定时器
+    if (this.longPressTimer) {
+      clearTimeout(this.longPressTimer)
+      this.longPressTimer = undefined
+    }
+  }
+
+  // 切换操作锁定状态
+  toggleOperationLock() {
+    this.isOperationLocked = !this.isOperationLocked
+    Logger.info(`操作锁定状态切换: ${this.isOperationLocked}`)
+
+    // 锁定时隐藏控制面板
+    if (this.isOperationLocked) {
+      this.showControlPanel = false
+      // 清理控制面板定时器
+      if (this.controlPanelShowEventId) {
+        clearInterval(this.controlPanelShowEventId)
+        this.controlPanelShowEventId = undefined
+      }
+    }
+  }
 
   // 展示控制面板或者刷新控制面板
   showAndRefreshControlPanel() {
@@ -190,91 +248,140 @@ export struct ControlPanelView {
     Stack() {
       // 盖板 - 分为左中右三个区域 (最底层)
       Row() {
-        // 左侧区域 - 亮度调节
-        Stack()
-          .width("20%")
-          .height("100%")
-          .onClick(() => {
-            this.showAndRefreshControlPanel()
-          })
-          .gesture(
-            // 双击重置亮度到默认值
-            TapGesture({ count: 2 })
-              .onAction(() => {
-                const defaultBrightness = BrightnessUtil.getConstants().DEFAULT_BRIGHTNESS
-                this.currentBrightness = defaultBrightness
-                this.slidingBrightness = defaultBrightness
-                BrightnessUtil.updateVideoBrightness(defaultBrightness)
-                Logger.info(`重置亮度到默认值: ${defaultBrightness}`)
+        // 左侧区域 - 亮度调节/操作锁定
+        RelativeContainer() {
+          // 操作锁定图标 - 锁定状态下也遵循控制面板显示规则
+          if (this.showControlPanel && !this.isLongPressing) {
+            SymbolGlyph(this.isOperationLocked ? $r('sys.symbol.lock') : $r('sys.symbol.lock_open'))
+              .fontSize(30)
+              .margin({left: 20})
+              .fontColor([$r('app.color.white')])
+              .opacity(0.8)
+              .clickEffect({
+                scale: 0.8,
+                level: ClickEffectLevel.LIGHT
               })
-          )
-          .gesture(
-            PanGesture({ fingers: 1, direction: PanDirection.Vertical, distance: 20 })
-              .onActionStart((event: GestureEvent) => {
-                // 记录手势开始位置和亮度
-                this.brightnessGestureStartY = event.fingerList[0].globalY
-                this.originalBrightness = this.currentBrightness
-                this.slidingBrightness = this.currentBrightness
-                this.isAdjustingBrightness = true
-                // 记录手势开始前的控制面板状态
-                this.controlPanelStateBeforeGesture = this.showControlPanel
-                this.showControlPanel = false
+              .padding(5)
+              .opacity(0.6)
+              .borderRadius("10vp")
+              .backgroundColor($r('app.color.black'))
+              .alignRules({
+                'top': { 'anchor': '__container__', 'align': VerticalAlign.Center },
+                'left': { 'anchor': '__container__', 'align': HorizontalAlign.Start },
               })
-              .onActionUpdate((event: GestureEvent) => {
-                // 实时计算滑动距离并更新临时亮度
-                const currentY = event.fingerList[0].globalY
-                const deltaY = currentY - this.brightnessGestureStartY
-
-                // 计算亮度变化，向上滑动增加亮度，向下滑动减少亮度
-                const screenHeight = 800 // 估算屏幕高度
-                const sensitivity = 1.0 / screenHeight // 亮度调节灵敏度
-                const brightnessOffset = -deltaY * sensitivity * 4 // 负号表示上滑增加亮度
-                let newBrightness = this.originalBrightness + brightnessOffset
-
-                // 限制在有效范围内
-                newBrightness = Math.max(0.01, Math.min(newBrightness, 1.0))
-                this.slidingBrightness = newBrightness
-
-                // 滑动期间实时设置亮度，使用节流避免频繁调用
-                const currentTime = Date.now()
-                if (currentTime - this.lastBrightnessUpdateTime > this.brightnessUpdateThrottle) {
-                  BrightnessUtil.setBrightness(newBrightness, BrightnessUtil.getConstants().SET_BRIGHTNESS_SLIDE)
-                  this.lastBrightnessUpdateTime = currentTime
-                  Logger.info(`实时设置亮度: ${newBrightness}`)
-                }
-
-                Logger.info(`亮度调节: deltaY=${deltaY}, brightnessOffset=${brightnessOffset}, newBrightness=${newBrightness}`)
+              .onClick(() => {
+                this.toggleOperationLock()
               })
-              .onActionEnd((event: GestureEvent) => {
-                // 滑动结束，更新亮度缓存
-                const endY = event.fingerList[0].globalY
-                const deltaY = endY - this.brightnessGestureStartY
+          }
+        }
+        .width("20%")
+        .height("100%")
+        .onClick(() => {
+          // 锁定状态下也响应点击显示控制面板（但只显示锁定图标和右上角信息）
+          this.showAndRefreshControlPanel()
+        })
+        .gesture(
+          // 双击重置亮度到默认值
+          TapGesture({ count: 2 })
+            .onAction(() => {
+              // 锁定状态下不响应手势
+              if (this.isOperationLocked) return
 
-                this.isAdjustingBrightness = false
+              const defaultBrightness = BrightnessUtil.getConstants().DEFAULT_BRIGHTNESS
+              this.currentBrightness = defaultBrightness
+              this.slidingBrightness = defaultBrightness
+              BrightnessUtil.updateVideoBrightness(defaultBrightness)
+              Logger.info(`重置亮度到默认值: ${defaultBrightness}`)
+            })
+        )
+        .gesture(
+          PanGesture({ fingers: 1, direction: PanDirection.Vertical, distance: 20 })
+            .onActionStart((event: GestureEvent) => {
+              // 锁定状态下不响应手势
+              if (this.isOperationLocked) return
+              // 长按期间禁用亮度调节
+              if (this.isLongPressing) return
 
-                if (deltaY !== 0) {
-                  // 确保设置最终亮度值并更新缓存
-                  this.currentBrightness = this.slidingBrightness
-                  BrightnessUtil.setBrightness(this.currentBrightness, BrightnessUtil.getConstants().SET_BRIGHTNESS_SLIDE)
-                  BrightnessUtil.setPageBrightness('video', this.currentBrightness)
-                  Logger.info(`滑动结束，设置最终亮度: ${this.currentBrightness}`)
-                } else {
-                  // 没有滑动，保持原始亮度
-                  this.slidingBrightness = this.originalBrightness
-                }
-              })
-              .onActionCancel(() => {
-                // 手势被取消，恢复原始状态
-                this.isAdjustingBrightness = false
+              // 记录手势开始位置和亮度
+              this.brightnessGestureStartY = event.fingerList[0].globalY
+              this.originalBrightness = this.currentBrightness
+              this.slidingBrightness = this.currentBrightness
+              this.isAdjustingBrightness = true
+              // 记录手势开始前的控制面板状态
+              this.controlPanelStateBeforeGesture = this.showControlPanel
+              this.showControlPanel = false
+            })
+            .onActionUpdate((event: GestureEvent) => {
+              // 锁定状态下不响应手势
+              if (this.isOperationLocked) return
+              // 长按期间禁用亮度调节
+              if (this.isLongPressing) return
+
+              // 实时计算滑动距离并更新临时亮度
+              const currentY = event.fingerList[0].globalY
+              const deltaY = currentY - this.brightnessGestureStartY
+
+              // 计算亮度变化，向上滑动增加亮度，向下滑动减少亮度
+              const screenHeight = 800 // 估算屏幕高度
+              const sensitivity = 1.0 / screenHeight // 亮度调节灵敏度
+              const brightnessOffset = -deltaY * sensitivity * 4 // 负号表示上滑增加亮度
+              let newBrightness = this.originalBrightness + brightnessOffset
+
+              // 限制在有效范围内
+              newBrightness = Math.max(0.01, Math.min(newBrightness, 1.0))
+              this.slidingBrightness = newBrightness
+
+              // 滑动期间实时设置亮度，使用节流避免频繁调用
+              const currentTime = Date.now()
+              if (currentTime - this.lastBrightnessUpdateTime > this.brightnessUpdateThrottle) {
+                BrightnessUtil.setBrightness(newBrightness, BrightnessUtil.getConstants().SET_BRIGHTNESS_SLIDE)
+                this.lastBrightnessUpdateTime = currentTime
+                Logger.info(`实时设置亮度: ${newBrightness}`)
+              }
+
+              Logger.info(`亮度调节: deltaY=${deltaY}, brightnessOffset=${brightnessOffset}, newBrightness=${newBrightness}`)
+            })
+            .onActionEnd((event: GestureEvent) => {
+              // 锁定状态下不响应手势
+              if (this.isOperationLocked) return
+              // 长按期间禁用亮度调节
+              if (this.isLongPressing) return
+
+              // 滑动结束，更新亮度缓存
+              const endY = event.fingerList[0].globalY
+              const deltaY = endY - this.brightnessGestureStartY
+
+              this.isAdjustingBrightness = false
+
+              if (deltaY !== 0) {
+                // 确保设置最终亮度值并更新缓存
+                this.currentBrightness = this.slidingBrightness
+                BrightnessUtil.setBrightness(this.currentBrightness, BrightnessUtil.getConstants().SET_BRIGHTNESS_SLIDE)
+                BrightnessUtil.setPageBrightness('video', this.currentBrightness)
+                Logger.info(`滑动结束，设置最终亮度: ${this.currentBrightness}`)
+              } else {
+                // 没有滑动，保持原始亮度
                 this.slidingBrightness = this.originalBrightness
-              })
-          )
+              }
+            })
+            .onActionCancel(() => {
+              // 锁定状态下不响应手势
+              if (this.isOperationLocked) return
+              // 长按期间禁用亮度调节
+              if (this.isLongPressing) return
+
+              // 手势被取消，恢复原始状态
+              this.isAdjustingBrightness = false
+              this.slidingBrightness = this.originalBrightness
+            })
+        )
 
         // 中间区域
         Stack()
           .width("60%")
           .height("100%")
           .onClick(() => {
+            // 锁定状态下也响应点击显示控制面板（但只显示锁定图标和右上角信息）
             this.showAndRefreshControlPanel()
           })
 
@@ -283,12 +390,16 @@ export struct ControlPanelView {
           .width("20%")
           .height("100%")
           .onClick(() => {
+            // 锁定状态下也响应点击显示控制面板（但只显示锁定图标和右上角信息）
             this.showAndRefreshControlPanel()
           })
           .gesture(
             // 双击重置音量到默认值
             TapGesture({ count: 2 })
               .onAction(async () => {
+                // 锁定状态下不响应手势
+                if (this.isOperationLocked) return
+
                 const defaultVolume = VolumeUtil.getConstants().DEFAULT_VOLUME
                 this.currentVolume = defaultVolume
                 this.slidingVolume = defaultVolume
@@ -299,6 +410,11 @@ export struct ControlPanelView {
           .gesture(
             PanGesture({ fingers: 1, direction: PanDirection.Vertical, distance: 20 })
               .onActionStart((event: GestureEvent) => {
+                // 锁定状态下不响应手势
+                if (this.isOperationLocked) return
+                // 长按期间禁用音量调节
+                if (this.isLongPressing) return
+
                 // 记录手势开始位置和音量
                 this.volumeGestureStartY = event.fingerList[0].globalY
                 this.originalVolume = this.currentVolume
@@ -309,6 +425,11 @@ export struct ControlPanelView {
                 this.showControlPanel = false
               })
               .onActionUpdate((event: GestureEvent) => {
+                // 锁定状态下不响应手势
+                if (this.isOperationLocked) return
+                // 长按期间禁用音量调节
+                if (this.isLongPressing) return
+
                 // 实时计算滑动距离并更新临时音量
                 const currentY = event.fingerList[0].globalY
                 const deltaY = currentY - this.volumeGestureStartY
@@ -334,6 +455,11 @@ export struct ControlPanelView {
                 Logger.info(`音量调节: deltaY=${deltaY}, volumeOffset=${volumeOffset}, newVolume=${newVolume}`)
               })
               .onActionEnd((event: GestureEvent) => {
+                // 锁定状态下不响应手势
+                if (this.isOperationLocked) return
+                // 长按期间禁用音量调节
+                if (this.isLongPressing) return
+
                 // 滑动结束，确保设置最终音量值
                 const endY = event.fingerList[0].globalY
                 const deltaY = endY - this.volumeGestureStartY
@@ -351,6 +477,11 @@ export struct ControlPanelView {
                 }
               })
               .onActionCancel(() => {
+                // 锁定状态下不响应手势
+                if (this.isOperationLocked) return
+                // 长按期间禁用音量调节
+                if (this.isLongPressing) return
+
                 // 手势被取消，恢复原始状态
                 this.isAdjustingVolume = false
                 this.slidingVolume = this.originalVolume
@@ -360,9 +491,36 @@ export struct ControlPanelView {
       .width("100%")
       .height("100%")
       .gesture(
+        // 长按手势实现倍速播放 - 应用到整个盖板
+        LongPressGesture({ repeat: false, duration: 500 })
+          .onAction((event: GestureEvent) => {
+            // 锁定状态下不响应长按手势
+            if (this.isOperationLocked) return
+
+            this.startLongPressSpeedUp()
+          })
+          .onActionEnd(() => {
+            // 锁定状态下不响应长按手势
+            if (this.isOperationLocked) return
+
+            this.endLongPressSpeedUp()
+          })
+          .onActionCancel(() => {
+            // 锁定状态下不响应长按手势
+            if (this.isOperationLocked) return
+
+            this.endLongPressSpeedUp()
+          })
+      )
+      .gesture(
         // 横向滑动进度调节 - 应用到整个盖板
         PanGesture({ fingers: 1, direction: PanDirection.Horizontal, distance: 20 })
           .onActionStart((event: GestureEvent) => {
+            // 锁定状态下不响应手势
+            if (this.isOperationLocked) return
+            // 长按期间禁用进度调节
+            if (this.isLongPressing) return
+
             // 记录手势开始位置和时间
             this.gestureStartX = event.fingerList[0].globalX
             this.originalTime = this.currentTime
@@ -373,6 +531,11 @@ export struct ControlPanelView {
             this.showControlPanel = false
           })
           .onActionUpdate((event: GestureEvent) => {
+            // 锁定状态下不响应手势
+            if (this.isOperationLocked) return
+            // 长按期间禁用进度调节
+            if (this.isLongPressing) return
+
             // 实时计算滑动距离并更新临时进度
             const currentX = event.fingerList[0].globalX
             const deltaX = currentX - this.gestureStartX
@@ -396,6 +559,11 @@ export struct ControlPanelView {
             Logger.info(`滑动更新: deltaX=${deltaX}, timeOffset=${timeOffset}, newTime=${newTime}`)
           })
           .onActionEnd((event: GestureEvent) => {
+            // 锁定状态下不响应手势
+            if (this.isOperationLocked) return
+            // 长按期间禁用进度调节
+            if (this.isLongPressing) return
+
             // 计算最终滑动距离
             const endX = event.fingerList[0].globalX
             const deltaX = endX - this.gestureStartX
@@ -418,6 +586,11 @@ export struct ControlPanelView {
             }
           })
           .onActionCancel(() => {
+            // 锁定状态下不响应手势
+            if (this.isOperationLocked) return
+            // 长按期间禁用进度调节
+            if (this.isLongPressing) return
+
             // 手势被取消，恢复原始状态
             this.isSliding = false
             this.slidingTime = this.originalTime
@@ -425,7 +598,7 @@ export struct ControlPanelView {
       )
 
       // 左上角返回按钮和标题
-      if (this.showControlPanel) {
+      if (this.showControlPanel && !this.isLongPressing && !this.isOperationLocked) {
         Row() {
           SymbolGlyph($r('sys.symbol.arrow_left'))
             .fontSize(20)
@@ -462,8 +635,8 @@ export struct ControlPanelView {
         })
       }
 
-      // 右上角信息显示
-      if (this.showControlPanel) {
+      // 右上角信息显示 - 锁定状态下也遵循控制面板显示规则
+      if (this.showControlPanel && !this.isLongPressing) {
         Row() {
           // 实时网速
           Row() {
@@ -497,7 +670,7 @@ export struct ControlPanelView {
       }
 
       // 中央播放控制按钮
-      if (this.showControlPanel) {
+      if (this.showControlPanel && !this.isLongPressing && !this.isOperationLocked) {
         Row() {
           SymbolGlyph($r('sys.symbol.gobackward_15'))
             .fontSize(40)
@@ -544,7 +717,7 @@ export struct ControlPanelView {
       }
 
       // 底部控制条
-      if (this.showControlPanel) {
+      if (this.showControlPanel && !this.isLongPressing && !this.isOperationLocked) {
         Stack() {
           Column()
             .width("90%")
@@ -702,7 +875,7 @@ export struct ControlPanelView {
       }
 
       // 亮度调节指示器
-      if (this.isAdjustingBrightness) {
+      if (this.isAdjustingBrightness && !this.isLongPressing && !this.isOperationLocked) {
         Stack({ alignContent: Alignment.Start }) {
           // 使用Slider组件实现更流畅的亮度条
           Slider({
@@ -749,7 +922,7 @@ export struct ControlPanelView {
       }
 
       // 音量调节指示器
-      if (this.isAdjustingVolume) {
+      if (this.isAdjustingVolume && !this.isLongPressing && !this.isOperationLocked) {
         Stack({ alignContent: Alignment.End }) {
           // 使用Slider组件实现更流畅的音量条
           Slider({
@@ -809,8 +982,36 @@ export struct ControlPanelView {
         })
       }
 
+      // 长按倍速播放指示器
+      if (this.isLongPressing && !this.isOperationLocked) {
+        Row() {
+          Text("2x")
+            .fontSize(24)
+            .fontColor($r('app.color.white'))
+            .fontWeight(FontWeight.Bold)
+            .margin({ right: 8 })
+
+          Text(">>")
+            .fontSize(20)
+            .fontColor($r('app.color.main'))
+            .fontWeight(FontWeight.Bold)
+        }
+        .justifyContent(FlexAlign.Center)
+        .alignItems(VerticalAlign.Center)
+        .padding({ left: 16, right: 16, top: 8, bottom: 8 })
+        .backgroundColor($r('app.color.black'))
+        .borderRadius(8)
+        .opacity(0.8)
+        .position({ x: '50%', y: '20%' })
+        .translate({ x: '-50%', y: 0 })
+        .animation({
+          duration: 200,
+          curve: Curve.EaseInOut
+        })
+      }
+
       // 滑动进度条
-      if (this.isSliding) {
+      if (this.isSliding && !this.isLongPressing && !this.isOperationLocked) {
         Column() {
           // 进度条
           Stack() {
