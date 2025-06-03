@@ -29,7 +29,7 @@ import { AvManager, AvSessionCallback } from "./AvManager";
 import { Global } from "../../constants/Global";
 // wlmedia库导入
 import { WlPlayer, WlComponentController, WlCompleteType,
-  WlLoadStatus, WlSourceType, WlSeekType, WlPlayModel,
+  WlLoadStatus, WlSourceType, WlSeekType, WlPlayModel, WlTrackType,
   WlCodecType, WlScaleType, WlAudioInterruptType, WlAudioInterruptHint } from 'libwlmedia';
 
 @Builder
@@ -53,8 +53,8 @@ struct WlPlayerPage {
             this.onXComponentLoad()
           })
           .width("100%")
+          .height("100%")
           .backgroundColor($r("app.color.red"))
-          .aspectRatio(this.aspRatio)
           .onClick(() => {
             Logger.info("click wl player");
             this.showAndRefreshControlPanel()
@@ -280,7 +280,7 @@ struct WlPlayerPage {
       this.setupWlPlayerCallbacks()
       this.wlComponentController = new WlComponentController(this.wlPlayer)
       // 设置不清屏
-      this.wlPlayer.setClearLastVideoFrame(this.wlComponentController.getUniqueNum(), false)
+      this.wlPlayer.setClearLastVideoFrame(this.wlComponentController.getUniqueNum(), true)
     }
 
     this.videoType = this.param.videoType || ''
@@ -306,6 +306,13 @@ struct WlPlayerPage {
       onPrepared: () => {
         Logger.info("WlPlayer onPrepared");
         this.mPlayerStatus = PlayerStatus.PREPARED;
+        const tracks = this.wlPlayer?.getVideoTracks()
+        if (tracks && tracks.length > 0) {
+          const currentVideoTrackIndex = this.wlPlayer?.getVideoTrackIndex(WlTrackType.WL_TRACK_VIDEO)
+          const track = tracks[currentVideoTrackIndex || 0]
+          this.videoWidth = track.videoWidth
+          this.videoHeight = track.videoHeight
+        }
         // 异步准备好后，开始播放
         this.wlPlayer?.start();
       },
@@ -378,7 +385,7 @@ struct WlPlayerPage {
     Logger.info("WlPlayer playing url: " + this.mediaUrl)
 
     // 设置播放参数
-    this.wlPlayer.setAutoPlay(true) // 自动播放
+    this.wlPlayer.setAutoPlay(false) // 自动播放
     this.wlPlayer.setPlayModel(WlPlayModel.PLAYMODEL_AUDIO_VIDEO) // 播放音视频
     this.wlPlayer.setCodecType(WlCodecType.WL_CODEC_AUTO) // 硬解码优先
     this.wlPlayer.setVideoScale(this.wlComponentController?.getUniqueNum() || 0, WlScaleType.WL_SCALE_FIT)

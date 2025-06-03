@@ -179,16 +179,6 @@ export struct ControlPanelView {
   toggleOperationLock() {
     this.isOperationLocked = !this.isOperationLocked
     Logger.info(`操作锁定状态切换: ${this.isOperationLocked}`)
-
-    // 锁定时隐藏控制面板
-    if (this.isOperationLocked) {
-      this.showControlPanel = false
-      // 清理控制面板定时器
-      if (this.controlPanelShowEventId) {
-        clearInterval(this.controlPanelShowEventId)
-        this.controlPanelShowEventId = undefined
-      }
-    }
   }
 
   // 展示控制面板或者刷新控制面板
@@ -250,11 +240,10 @@ export struct ControlPanelView {
       Row() {
         // 左侧区域 - 亮度调节/操作锁定
         RelativeContainer() {
-          // 操作锁定图标 - 锁定状态下也遵循控制面板显示规则
+          // 操作锁定图标 - 控制面板显示时显示
           if (this.showControlPanel && !this.isLongPressing) {
             SymbolGlyph(this.isOperationLocked ? $r('sys.symbol.lock') : $r('sys.symbol.lock_open'))
               .fontSize(30)
-              .margin({left: 20})
               .fontColor([$r('app.color.white')])
               .opacity(0.8)
               .clickEffect({
@@ -265,10 +254,8 @@ export struct ControlPanelView {
               .opacity(0.6)
               .borderRadius("10vp")
               .backgroundColor($r('app.color.black'))
-              .alignRules({
-                'top': { 'anchor': '__container__', 'align': VerticalAlign.Center },
-                'left': { 'anchor': '__container__', 'align': HorizontalAlign.Start },
-              })
+              .position({ x: 20, y: '50%' })
+              .translate({ x: 0, y: '-50%' })
               .onClick(() => {
                 this.toggleOperationLock()
               })
@@ -280,20 +267,6 @@ export struct ControlPanelView {
           // 锁定状态下也响应点击显示控制面板（但只显示锁定图标和右上角信息）
           this.showAndRefreshControlPanel()
         })
-        .gesture(
-          // 双击重置亮度到默认值
-          TapGesture({ count: 2 })
-            .onAction(() => {
-              // 锁定状态下不响应手势
-              if (this.isOperationLocked) return
-
-              const defaultBrightness = BrightnessUtil.getConstants().DEFAULT_BRIGHTNESS
-              this.currentBrightness = defaultBrightness
-              this.slidingBrightness = defaultBrightness
-              BrightnessUtil.updateVideoBrightness(defaultBrightness)
-              Logger.info(`重置亮度到默认值: ${defaultBrightness}`)
-            })
-        )
         .gesture(
           PanGesture({ fingers: 1, direction: PanDirection.Vertical, distance: 20 })
             .onActionStart((event: GestureEvent) => {
@@ -393,20 +366,6 @@ export struct ControlPanelView {
             // 锁定状态下也响应点击显示控制面板（但只显示锁定图标和右上角信息）
             this.showAndRefreshControlPanel()
           })
-          .gesture(
-            // 双击重置音量到默认值
-            TapGesture({ count: 2 })
-              .onAction(async () => {
-                // 锁定状态下不响应手势
-                if (this.isOperationLocked) return
-
-                const defaultVolume = VolumeUtil.getConstants().DEFAULT_VOLUME
-                this.currentVolume = defaultVolume
-                this.slidingVolume = defaultVolume
-                await VolumeUtil.resetVolume()
-                Logger.info(`重置音量到默认值: ${defaultVolume}`)
-              })
-          )
           .gesture(
             PanGesture({ fingers: 1, direction: PanDirection.Vertical, distance: 20 })
               .onActionStart((event: GestureEvent) => {
@@ -661,7 +620,7 @@ export struct ControlPanelView {
         .alignItems(VerticalAlign.Center)
         .justifyContent(FlexAlign.Center)
         .padding(10)
-        .position({ x: '100%', y: 30 })
+        .position({ x: '95%', y: 30 })
         .translate({ x: '-100%', y: 0 })
         .margin({ right: 20 })
         .backgroundColor($r('app.color.black'))
@@ -719,12 +678,6 @@ export struct ControlPanelView {
       // 底部控制条
       if (this.showControlPanel && !this.isLongPressing && !this.isOperationLocked) {
         Stack() {
-          Column()
-            .width("90%")
-            .height("100%")
-            .backgroundColor(Color.Black)
-            .opacity(0.6)
-            .borderRadius("10vp")
           Column() {
             Row() {
               Row() {
@@ -872,6 +825,8 @@ export struct ControlPanelView {
         .height(80)
         .width("100%")
         .margin({ bottom: 10 })
+        .backgroundImage($r('app.media.bg_gradient_trans_down_up'), ImageRepeat.NoRepeat)
+        .backgroundImageSize({ width: '100%', height: '100%' })
       }
 
       // 亮度调节指示器
