@@ -5,35 +5,41 @@
         "name": "default",
         "type": "HarmonyOS",
         "material": {
-          "certpath": "/Users/shijianting/.ohos/config/default_flymby_9UKaUIc7-Q3FsmJOvQxK_UNNOuw0sLqxOcTiLfDn25I=.cer",
-          "storePassword": "0000001B6F8926791A166F38CE0D78A403BAF6E781E4D20AFC871E9202F5FDAF2253529AFA7AB40AFC26B4",
+          "certpath": "/Users/shijianting/.ohos/config/default_flymby_75uD-sSQaaCiLA7iyjG_aD5_H0h4cX6CszSKG9ht1D8=.cer",
           "keyAlias": "debugKey",
-          "keyPassword": "0000001BBF0FCC88A244C0451789851B80966788DCC4BDA1FCA964BD81396A5AF0BCB050A170197587C4A7",
-          "profile": "/Users/shijianting/.ohos/config/default_flymby_9UKaUIc7-Q3FsmJOvQxK_UNNOuw0sLqxOcTiLfDn25I=.p7b",
+          "keyPassword": "0000001BB91A4000B1F93DC4186D439F737D9820101708322B3C5C303FA61D2C95D7E36D23FFB389A82764",
+          "profile": "/Users/shijianting/.ohos/config/default_flymby_75uD-sSQaaCiLA7iyjG_aD5_H0h4cX6CszSKG9ht1D8=.p7b",
           "signAlg": "SHA256withECDSA",
-          "storeFile": "/Users/shijianting/.ohos/config/default_flymby_9UKaUIc7-Q3FsmJOvQxK_UNNOuw0sLqxOcTiLfDn25I=.p12"
+          "storeFile": "/Users/shijianting/.ohos/config/default_flymby_75uD-sSQaaCiLA7iyjG_aD5_H0h4cX6CszSKG9ht1D8=.p12",
+          "storePassword": "0000001B1D5A762EE15DE9D3D5C78CC885F885B614116D148503757635705ED98631603EEB8CCC233B3A16"
         }
-      },
-//      {
-//        "name": "default",
-//        "type": "HarmonyOS",
-//        "material": {
-//          "certpath": "/Users/shijianting/DevecostudioProjects/flymby/hmKey/release.cer",
-//          "storePassword": "0000001ADDD1E15500A0657533EFCC5E64C7AF97ABF92C97F19043CAC76E67B65820A671EFE0DF76B978",
-//          "keyAlias": "shijianting",
-//          "keyPassword": "0000001A720C54D9B3F9BD9B3FD1B0D4EBECC40599551E086245A4BE47DD32534A368DF2A0E446663062",
-//          "profile": "/Users/shijianting/DevecostudioProjects/flymby/hmKey/releaseRelease.p7b",
-//          "signAlg": "SHA256withECDSA",
-//          "storeFile": "/Users/shijianting/DevecostudioProjects/flymby/hmKey/yaii.p12"
-//        }
-//      }
+      }
+      //      {
+      //        "name": "default",
+      //        "type": "HarmonyOS",
+      //        "material": {
+      //          "certpath": "/Users/shijianting/DevecostudioProjects/flymby/hmKey/release.cer",
+      //          "storePassword": "0000001ADDD1E15500A0657533EFCC5E64C7AF97ABF92C97F19043CAC76E67B65820A671EFE0DF76B978",
+      //          "keyAlias": "shijianting",
+      //          "keyPassword": "0000001A720C54D9B3F9BD9B3FD1B0D4EBECC40599551E086245A4BE47DD32534A368DF2A0E446663062",
+      //          "profile": "/Users/shijianting/DevecostudioProjects/flymby/hmKey/releaseRelease.p7b",
+      //          "signAlg": "SHA256withECDSA",
+      //          "storeFile": "/Users/shijianting/DevecostudioProjects/flymby/hmKey/yaii.p12"
+      //        }
+      //      }
     ],
     "products": [
       {
         "name": "default",
         "signingConfig": "default",
         "compatibleSdkVersion": "5.0.0(12)",
-        "runtimeOS": "HarmonyOS"
+        "runtimeOS": "HarmonyOS",
+        "buildOption": {
+          "strictMode": {
+            "caseSensitiveCheck": true,
+            "useNormalizedOHMUrl": true
+          }
+        }
       }
     ],
     "buildModeSet": [

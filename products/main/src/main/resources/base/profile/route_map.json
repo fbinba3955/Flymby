@@ -17,6 +17,14 @@
       }
     },
     {
+      "name": "WlPlayer",
+      "pageSourceFile": "src/main/ets/pages/player/WlPlayer.ets",
+      "buildFunction": "WlPlayerBuilder",
+      "data": {
+        "description": "WlPlayer"
+      }
+    },
+    {
       "name": "IjkPlayer",
       "pageSourceFile": "src/main/ets/pages/player/IjkPlayer.ets",
       "buildFunction": "IjkPlayerBuilder",

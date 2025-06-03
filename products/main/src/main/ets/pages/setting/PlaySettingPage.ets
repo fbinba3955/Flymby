@@ -153,6 +153,41 @@ export struct PlaySettingPage {
           right: 10
         })
       }
+
+      ListItem() {
+        Row() {
+          Radio({ value: 'radio1', group: 'radioGroup' })
+            .checked(this.mPlayerIndex === 2)
+            .margin({ right: 10 })
+            .onChange((isChecked: boolean) => {
+              if (isChecked) {
+                this.mPlayerIndex = 2
+                this.preferencesManager?.put("playerIndex", 2)
+                this.preferencesManager?.flush()
+              }
+            })
+          Column() {
+            Text('Wl播放器')
+              .fontSize(15)
+              .fontWeight(FontWeight.Bold)
+              .fontColor($r('app.color.text_main'))
+            Text(`第三方播放器。`)
+              .fontSize(12)
+              .fontColor($r('app.color.text_tip'))
+              .margin({ top: 5 })
+              .width('80%')
+          }
+          .alignItems(HorizontalAlign.Start)
+        }
+        .width('100%')
+        .alignItems(VerticalAlign.Center)
+        .padding({
+          top: 10,
+          bottom: 10,
+          left: 10,
+          right: 10
+        })
+      }
     }
   }
 

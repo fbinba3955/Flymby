@@ -1,16 +1,17 @@
 {
 	"app": {
 		"bundleName": "com.yaii.flymby",
-		"debug": true,
-		"versionCode": 1000000,
-		"versionName": "1.0.0",
+		"debug": false,
+		"versionCode": 10009,
+		"versionName": "1.0.9",
 		"minAPIVersion": 50000012,
-		"targetAPIVersion": 50000012,
-		"apiReleaseType": "Beta3",
-		"compileSdkVersion": "5.0.0.36",
+		"targetAPIVersion": 50004016,
+		"apiReleaseType": "Release",
+		"compileSdkVersion": "5.0.4.150",
 		"compileSdkType": "HarmonyOS",
 		"appEnvironments": [],
-		"bundleType": "app"
+		"bundleType": "app",
+		"buildMode": "release"
 	},
 	"module": {
 		"name": "responsiveLayout",
@@ -20,6 +21,7 @@
 			"tablet",
 			"2in1"
 		],
+		"packageName": "@ohos/responsivelayout",
 		"installationFree": false
 	}
 }

@@ -320,19 +320,20 @@ export struct EmbyEpisodeDetail {
       maxWidth: 800,
       imageType: ImageType.主要图片
     })
-    if (this.mPlayerIndex === 0) {
+    if (this.mPlayerIndex === 0 || this.mPlayerIndex === 2) {
+      const targetPage = this.mPlayerIndex === 0 ? 'Player' : 'WlPlayer'
       if (currentIndex && currentIndex > 0) {
         playerParam.videoType = 'list'
         playerParam.items = this.mEpisodesInfo?.Items
         playerParam.currentIndex = currentIndex
         playerParam.coverUrl = coverUrl
-        this.navPathStack?.pushPathByName('Player', playerParam)
+        this.navPathStack?.pushPathByName(targetPage, playerParam)
       } else {
         playerParam.videoType = this.mEpisodeDetail?.Type || ''
         playerParam.currentIndex = 0
         playerParam.item = this.mEpisodeDetail
         playerParam.coverUrl = coverUrl
-        this.navPathStack?.pushPathByName('Player', playerParam)
+        this.navPathStack?.pushPathByName(targetPage, playerParam)
       }
     } else {
       if (currentIndex && currentIndex > 0) {
