@@ -12,21 +12,25 @@ import { Logger } from "@ohos/common";
 import { BrightnessUtil } from "../../../utils/BrightnessUtil";
 import { VolumeUtil } from "../../../utils/VolumeUtil";
 import settings from "@ohos.settings";
+import { WlTrackInfoBean } from "libwlmedia/src/main/ets/com/ywl5320/wlmedia/bean/WlTrackInfoBean";
 
 @Component
 export struct ControlPanelView {
-  @Prop canLast: boolean = false;
-  @Prop canNext: boolean = false;
-  @Prop subTitleList: MediaStream[];
-  @Prop currentSubTitleIndex: number;
-  @Prop speed: string;
-  @Prop @Watch("updateSystemTime") currentTime: number;
-  @Prop totalTime: number;
-  @Prop playing: boolean;
-  @Prop itemName: string;
-  @Prop subName: string;
-  @Prop currentNetDxSpeed: string;
-  @Prop loadingSubTitle: boolean;
+  @Prop canLast: boolean = false
+  @Prop canNext: boolean = false
+  @Prop subtitleTracks: MediaStream[] | WlTrackInfoBean[]
+  @Prop videoTracks: WlTrackInfoBean[]
+  @Prop audioTracks: WlTrackInfoBean[]
+  @Prop currentSubTitleIndex: number
+  @Prop currentAudioTrackIndex: number
+  @Prop speed: string
+  @Prop @Watch("updateSystemTime") currentTime: number
+  @Prop totalTime: number
+  @Prop playing: boolean
+  @Prop itemName: string
+  @Prop subName: string
+  @Prop currentNetDxSpeed: string
+  @Prop loadingSubTitle: boolean
 
   @State showControlPanel: boolean = false
   @State controlPanelShowCountDownTime: number = 0 // 控制面板展示倒计时
@@ -134,7 +138,9 @@ export struct ControlPanelView {
   };
   onSpeedChange: (speed: string) => void = () => {
   };
-  onCurrentSubTitleChange: (index: number) => void = () => {
+  onCurrentSubTitleChange: (index: number, ele: MediaStream | WlTrackInfoBean) => void = () => {
+  };
+  onCurrentAudioTrackChange: (index: number, ele: WlTrackInfoBean) => void = () => {
   };
   setVolume: (volume: number) => void = (volume: number) => {
     VolumeUtil.setMediaVolume(volume);
@@ -206,16 +212,36 @@ export struct ControlPanelView {
   @Builder
   SubTitleMenuBuilder() {
     Flex({ direction: FlexDirection.Column, justifyContent: FlexAlign.Center, alignItems: ItemAlign.Center }) {
-      ForEach(this.subTitleList, (ele: MediaStream, index) => {
+      ForEach(this.subtitleTracks, (ele: MediaStream | WlTrackInfoBean, index) => {
         Column() {
           Column() {
-            Text(ele.DisplayTitle)
+            Text((() => {
+              // 使用属性检查代替 instanceof 检查
+              // 检查是否有 trackType 属性来判断是否为 WlTrackInfoBean 类型
+              const trackInfo = ele as WlTrackInfoBean
+              if (trackInfo.trackType !== undefined && trackInfo.language !== undefined) {
+                return trackInfo.language || `字幕 ${index + 1}`
+              } else {
+                // MediaStream 类型
+                const mediaStream = ele as MediaStream
+                return mediaStream.DisplayTitle || `字幕 ${index + 1}`
+              }
+            })())
               .fontSize(12)
               .fontWeight(FontWeight.Bold)
-              .fontColor(ele.Index === this.currentSubTitleIndex ? $r('app.color.main') : $r('app.color.text_main'))
-            Text(ele.Title)
+              .fontColor(index === this.currentSubTitleIndex ? $r('app.color.main') : $r('app.color.text_main'))
+            Text((() => {
+              const trackInfo = ele as WlTrackInfoBean
+              if (trackInfo.trackType !== undefined && trackInfo.codecName !== undefined) {
+                return trackInfo.codecName?.toString() || '未知格式'
+              } else {
+                // MediaStream 类型
+                const mediaStream = ele as MediaStream
+                return mediaStream.Title || '未知格式'
+              }
+            })())
               .fontSize(10)
-              .fontColor(ele.Index === this.currentSubTitleIndex ? $r('app.color.main') : $r('app.color.text_tip'))
+              .fontColor(index === this.currentSubTitleIndex ? $r('app.color.main') : $r('app.color.text_tip'))
               .margin({ top: 3 })
           }
           .width('100%')
@@ -223,10 +249,42 @@ export struct ControlPanelView {
           .justifyContent(FlexAlign.Center)
           .align(Alignment.Center)
           .onClick(() => {
-            this.onCurrentSubTitleChange(ele.Index)
+            this.onCurrentSubTitleChange(index, ele)
           })
 
-          if (this.subTitleList && index != this.subTitleList.length - 1) {
+          if (this.subtitleTracks && index != this.subtitleTracks.length - 1) {
+            Divider().height(10).width('80%').color($r('sys.color.ohos_id_color_button_divider'))
+          }
+        }.padding(5).height(40)
+      })
+    }.width(300)
+  }
+
+  // 构建音轨选择菜单
+  @Builder
+  AudioTrackMenuBuilder() {
+    Flex({ direction: FlexDirection.Column, justifyContent: FlexAlign.Center, alignItems: ItemAlign.Center }) {
+      ForEach(this.audioTracks, (ele: WlTrackInfoBean, index) => {
+        Column() {
+          Column() {
+            Text(ele.language || `音轨 ${index + 1}`)
+              .fontSize(12)
+              .fontWeight(FontWeight.Bold)
+              .fontColor(index === this.currentAudioTrackIndex ? $r('app.color.main') : $r('app.color.text_main'))
+            Text(ele.codecName?.toString() || '未知格式')
+              .fontSize(10)
+              .fontColor(index === this.currentAudioTrackIndex ? $r('app.color.main') : $r('app.color.text_tip'))
+              .margin({ top: 3 })
+          }
+          .width('100%')
+          .height(30)
+          .justifyContent(FlexAlign.Center)
+          .align(Alignment.Center)
+          .onClick(() => {
+            this.onCurrentAudioTrackChange(index, ele)
+          })
+
+          if (this.audioTracks && index != this.audioTracks.length - 1) {
             Divider().height(10).width('80%').color($r('sys.color.ohos_id_color_button_divider'))
           }
         }.padding(5).height(40)
@@ -681,7 +739,7 @@ export struct ControlPanelView {
           Column() {
             Row() {
               Row() {
-                if (this.subTitleList && this.subTitleList.length > 0) {
+                if (this.subtitleTracks && this.subtitleTracks.length > 0) {
                   if (this.loadingSubTitle) {
                     LoadingProgress()
                       .width(20)
@@ -699,6 +757,17 @@ export struct ControlPanelView {
                       })
                       .bindMenu(this.SubTitleMenuBuilder())
                   }
+                }
+                if (this.audioTracks && this.audioTracks.length > 0) {
+                  SymbolGlyph($r('sys.symbol.music'))
+                    .fontSize(20)
+                    .margin({ right: 30 })
+                    .fontColor([$r('app.color.white')])
+                    .clickEffect({
+                      scale: 0.5,
+                      level: ClickEffectLevel.LIGHT
+                    })
+                    .bindMenu(this.AudioTrackMenuBuilder())
                 }
                 Text(this.speed.replace("f", "x"))
                   .fontSize(18)

@@ -31,6 +31,7 @@ import { Global } from "../../constants/Global";
 import { WlPlayer, WlComponentController, WlCompleteType,
   WlLoadStatus, WlSourceType, WlSeekType, WlPlayModel, WlTrackType,
   WlCodecType, WlScaleType, WlAudioInterruptType, WlAudioInterruptHint } from 'libwlmedia';
+import { WlTrackInfoBean } from "libwlmedia/src/main/ets/com/ywl5320/wlmedia/bean/WlTrackInfoBean";
 
 @Builder
 export function WlPlayerBuilder(name: string, playerParam: PlayerParam) {
@@ -73,8 +74,11 @@ struct WlPlayerPage {
         ControlPanelView({
           canLast: this.mCanLast,
           canNext: this.mCanNext,
-          subTitleList: this.mSubTitleList,
+          subtitleTracks: this.mSubtitleTracks,
+          videoTracks: this.mVideoTracks,
+          audioTracks: this.mAudioTracks,
           currentSubTitleIndex: this.mCurrentSubTitleIndex,
+          currentAudioTrackIndex: this.mCurrentAudioIndex,
           speed: this.speed,
           currentTime: this.currentTime,
           totalTime: this.totalTime,
@@ -106,8 +110,17 @@ struct WlPlayerPage {
             this.speed = speed
           },
           onCurrentSubTitleChange: (index: number): void => {
-            this.mCurrentSubTitleIndex = index
-          }
+            if (this.wlPlayer) {
+              this.wlPlayer.setSubtitleTrackIndex(index)
+              this.mCurrentSubTitleIndex = index
+            }
+          },
+          onCurrentAudioTrackChange: (index: number): void => {
+            if (this.wlPlayer) {
+              this.wlPlayer.setAudioTrackIndex(index)
+              this.mCurrentAudioIndex = index
+            }
+          },
         })
       }
       .width("100%")
@@ -154,11 +167,11 @@ struct WlPlayerPage {
   @State mEpisodeList: EpisodesItem[] | undefined = undefined // 待播放剧集列表
   @State mMovieDetail: EpisodeDetailResponse | undefined = undefined // 电影信息
   @State mCurrentEpisodeInfo: Item | EpisodesItem | undefined = undefined // 当前集的信息
-  @State @Watch('watchSubTitleListChange') mSubTitleList: MediaStream[] | undefined = undefined // 字幕列表，原始信息
   @State mSubTitleMenuList: MenuElement[] | undefined = undefined // 字幕列表
   @State mSubTitleContent: string | undefined = undefined // 当前字幕内容
   @State mSubTitleContentList: SubTitleData[] | undefined = undefined // 字幕列表
-  @State @Watch('watchCurrentSubTitleChange') mCurrentSubTitleIndex: number = -1 // 当前字幕索引,默认-1不使用字幕。
+  @State mCurrentSubTitleIndex: number = -1 // 当前字幕索引,默认-1不使用字幕。
+  @State mCurrentAudioIndex: number = 0 // 当前音轨索引,默认0
   @State @Watch('watchCurrentIndexChange') mCurrentIndex: number = 0
   @State playbackInfo: PlaybackResponse | undefined = undefined // 播放信息
 
@@ -200,6 +213,11 @@ struct WlPlayerPage {
   windowHeight: number = 0
   mWindow: window.Window | undefined = undefined
 
+  // 媒体文件相关
+  @State mVideoTracks: WlTrackInfoBean[] | undefined = undefined
+  @State mAudioTracks: WlTrackInfoBean[] | undefined = undefined
+  @State mSubtitleTracks: WlTrackInfoBean[] | undefined = undefined
+
   // -------- 逻辑内容 ---------
 
   onWillAppear() {
@@ -211,8 +229,6 @@ struct WlPlayerPage {
     this.initWindowEvent()
     this.initSys()
     this.init()
-
-
   }
 
   onWillDisappear() {
@@ -306,13 +322,17 @@ struct WlPlayerPage {
       onPrepared: () => {
         Logger.info("WlPlayer onPrepared");
         this.mPlayerStatus = PlayerStatus.PREPARED;
-        const tracks = this.wlPlayer?.getVideoTracks()
-        if (tracks && tracks.length > 0) {
+        // 获取当前视频的相关信息
+        this.mVideoTracks = this.wlPlayer?.getVideoTracks()
+        this.mAudioTracks = this.wlPlayer?.getAudioTracks()
+        this.mSubtitleTracks = this.wlPlayer?.getSubtitleTracks()
+        if (this.mVideoTracks && this.mVideoTracks.length > 0) {
           const currentVideoTrackIndex = this.wlPlayer?.getVideoTrackIndex(WlTrackType.WL_TRACK_VIDEO)
-          const track = tracks[currentVideoTrackIndex || 0]
+          const track = this.mVideoTracks[currentVideoTrackIndex || 0]
           this.videoWidth = track.videoWidth
           this.videoHeight = track.videoHeight
         }
+
         // 异步准备好后，开始播放
         this.wlPlayer?.start();
       },
@@ -432,43 +452,6 @@ struct WlPlayerPage {
     }
   }
 
-  // 字幕列表变化
-  watchSubTitleListChange() {
-    if (this.mAutoSubTitle) {
-      // 找到其中的中文字幕
-      const subTitleItem =
-        this.mSubTitleList?.find(ele => ele.DisplayTitle?.toLowerCase().indexOf('chinese') >= 0)
-      // 默认选择中文字幕
-      this.mCurrentSubTitleIndex = subTitleItem?.Index || -1
-    }
-  }
-
-  // 当前字幕变化
-  watchCurrentSubTitleChange() {
-    if (this.mPlayerStatus === PlayerStatus.PLAYING || this.mPlayerStatus === PlayerStatus.PAUSED ||
-      this.mPlayerStatus === PlayerStatus.INITIALIZED) {
-      this.loadSubTitle()
-    }
-  }
-
-  // 加载字幕
-  async loadSubTitle() {
-    if (this.mCurrentSubTitleIndex >= 0 && this.itemId && this.playbackInfo?.MediaSources?.[0].Id) {
-      const subTitleUrl =
-        MediaRequest.getSubTitleUrl(this.itemId, this.playbackInfo?.MediaSources?.[0].Id, this.mCurrentSubTitleIndex,
-          'srt')
-      this.mLoadingSubTitle = true
-      const response: ResponseResult = await MediaRequest.getSubTitleContent(subTitleUrl)
-      this.mLoadingSubTitle = false
-      if (response.errorCode !== 0) {
-        UiUtils.toast("获取字幕内容失败")
-        throw Error('获取字幕内容失败')
-      }
-      this.mSubTitleContent = response.data as string
-      this.mSubTitleContentList = StringUtil.parseSrt(this.mSubTitleContent)
-    }
-  }
-
   // 加载视频
   async loadVideo() {
     this.mCurrentEpisodeInfo = this.mEpisodeList?.find(ele => ele.IndexNumber === this.mCurrentIndex) as EpisodesItem
@@ -479,9 +462,6 @@ struct WlPlayerPage {
     UiUtils.toast('开始播放:' + this.itemName + " - " + this.subName)
     if (this.mCurrentEpisodeInfo || this.mMovieDetail) {
       const _playInfo = await this.getPlaybackInfo()
-      // 设置当前的字幕列表
-      this.mSubTitleList = _playInfo?.MediaSources?.[0].MediaStreams?.filter(ele => ele.Type === 'Subtitle')
-      this.loadSubTitle()
     }
     // 刷新上一集按钮状态
     this.changeLastButtonStatue()
@@ -495,9 +475,6 @@ struct WlPlayerPage {
     UiUtils.toast('开始播放:' + this.itemName)
     if (this.mMovieDetail) {
       const _playInfo = await this.getPlaybackInfo()
-      // 设置当前的字幕列表
-      this.mSubTitleList = _playInfo?.MediaSources?.[0].MediaStreams?.filter(ele => ele.Type === 'Subtitle')
-      this.loadSubTitle()
     }
   }
 

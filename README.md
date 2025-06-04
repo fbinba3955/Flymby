@@ -94,3 +94,6 @@ Flymby 重视用户隐私保护，严格遵守相关法律法规，保护用户�
 ## 开发者
 
 YAII 
+
+## 特别鸣谢
+* [wlmedia](https://github.com/ywl5320/wlmedia) 赞助本项目的播放器功能。

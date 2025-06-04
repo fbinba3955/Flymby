@@ -88,7 +88,7 @@ export struct IjkPlayer {
         ControlPanelView({
           canLast: this.mCanLast,
           canNext: this.mCanNext,
-          subTitleList: this.mSubTitleList,
+          subtitleTracks: this.mSubTitleList,
           currentSubTitleIndex: this.mCurrentSubTitleIndex,
           speed: this.speed,
           currentTime: this.currentTime,
