@@ -108,6 +108,10 @@ export struct AddEmbyServerPage {
       // 登录成功，保存服务器信息
       const loginData: AuthenticateByNameResponse = response.data as AuthenticateByNameResponse
       const accessToken = loginData.AccessToken
+      if (!accessToken) {
+        UiUtils.toast("登录失败");
+        return;
+      }
       serverInfo.accessToken = accessToken
       serverInfo.user = loginData.User
       // 判断下是否已经有了 address port username都一样的数据

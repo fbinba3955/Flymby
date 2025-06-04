@@ -293,7 +293,7 @@ export struct ControlPanelView {
   }
 
   build() {
-    Stack() {
+    RelativeContainer() {
       // 盖板 - 分为左中右三个区域 (最底层)
       Row() {
         // 左侧区域 - 亮度调节/操作锁定
@@ -321,10 +321,26 @@ export struct ControlPanelView {
         }
         .width("20%")
         .height("100%")
-        .onClick(() => {
-          // 锁定状态下也响应点击显示控制面板（但只显示锁定图标和右上角信息）
-          this.showAndRefreshControlPanel()
-        })
+        .gesture(
+          // 双击手势 - 快退
+          TapGesture({ count: 2, fingers: 1 })
+            .onAction(() => {
+              // 锁定状态下不响应双击手势
+              if (this.isOperationLocked) return
+              // 长按期间禁用双击手势
+              if (this.isLongPressing) return
+
+              this.backForward(-1)
+            })
+        )
+        .gesture(
+          // 单击手势 - 显示控制面板
+          TapGesture({ count: 1, fingers: 1 })
+            .onAction(() => {
+              // 锁定状态下也响应点击显示控制面板（但只显示锁定图标和右上角信息）
+              this.showAndRefreshControlPanel()
+            })
+        )
         .gesture(
           PanGesture({ fingers: 1, direction: PanDirection.Vertical, distance: 20 })
             .onActionStart((event: GestureEvent) => {
@@ -411,19 +427,39 @@ export struct ControlPanelView {
         Stack()
           .width("60%")
           .height("100%")
-          .onClick(() => {
-            // 锁定状态下也响应点击显示控制面板（但只显示锁定图标和右上角信息）
-            this.showAndRefreshControlPanel()
-          })
+          .gesture(
+            // 单击手势 - 显示控制面板
+            TapGesture({ count: 1, fingers: 1 })
+              .onAction(() => {
+                // 锁定状态下也响应点击显示控制面板（但只显示锁定图标和右上角信息）
+                this.showAndRefreshControlPanel()
+              })
+          )
 
         // 右侧区域 - 音量调节
         Stack()
           .width("20%")
           .height("100%")
-          .onClick(() => {
-            // 锁定状态下也响应点击显示控制面板（但只显示锁定图标和右上角信息）
-            this.showAndRefreshControlPanel()
-          })
+          .gesture(
+            // 双击手势 - 快进
+            TapGesture({ count: 2, fingers: 1 })
+              .onAction(() => {
+                // 锁定状态下不响应双击手势
+                if (this.isOperationLocked) return
+                // 长按期间禁用双击手势
+                if (this.isLongPressing) return
+
+                this.fastForward(-1)
+              })
+          )
+          .gesture(
+            // 单击手势 - 显示控制面板
+            TapGesture({ count: 1, fingers: 1 })
+              .onAction(() => {
+                // 锁定状态下也响应点击显示控制面板（但只显示锁定图标和右上角信息）
+                this.showAndRefreshControlPanel()
+              })
+          )
           .gesture(
             PanGesture({ fingers: 1, direction: PanDirection.Vertical, distance: 20 })
               .onActionStart((event: GestureEvent) => {
@@ -644,7 +680,7 @@ export struct ControlPanelView {
         .borderRadius("10vp")
         .opacity(0.6)
         .clickEffect({
-          scale: 0.5,
+          scale: 0.9,
           level: ClickEffectLevel.LIGHT
         })
         .onClick(() => {
@@ -689,16 +725,6 @@ export struct ControlPanelView {
       // 中央播放控制按钮
       if (this.showControlPanel && !this.isLongPressing && !this.isOperationLocked) {
         Row() {
-          SymbolGlyph($r('sys.symbol.gobackward_15'))
-            .fontSize(40)
-            .fontColor([$r('app.color.white')])
-            .clickEffect({
-              scale: 0.5,
-              level: ClickEffectLevel.LIGHT
-            })
-            .onClick(() => {
-              this.backForward(-1)
-            })
           SymbolGlyph(this.playing ? $r('sys.symbol.pause') : $r('sys.symbol.play'))
             .fontSize(40)
             .fontColor([$r('app.color.white')])
@@ -712,17 +738,6 @@ export struct ControlPanelView {
               } else {
                 this.play()
               }
-            })
-            .margin({ right: "25%", left: "25%" })
-          SymbolGlyph($r('sys.symbol.goforward_30'))
-            .fontSize(40)
-            .fontColor([$r('app.color.white')])
-            .clickEffect({
-              scale: 0.5,
-              level: ClickEffectLevel.LIGHT
-            })
-            .onClick(() => {
-              this.fastForward(-1)
             })
         }
         .position({ x: '50%', y: '50%' })
@@ -738,6 +753,41 @@ export struct ControlPanelView {
         Stack() {
           Column() {
             Row() {
+              // 左侧：上一个下一个按钮
+              Row() {
+                if (this.canLast) {
+                  SymbolGlyph($r('sys.symbol.backward_end_fill'))
+                    .fontSize(20)
+                    .fontColor([$r('app.color.white')])
+                    .margin({ right: 30 })
+                    .clickEffect({
+                      scale: 0.8,
+                      level: ClickEffectLevel.LIGHT
+                    })
+                    .onClick(() => {
+                      this.lastEpisode()
+                    })
+                }
+                if (this.canNext) {
+                  SymbolGlyph($r('sys.symbol.forward_end_fill'))
+                    .fontColor([$r('app.color.white')])
+                    .fontSize(20)
+                    .margin({ right: 0 })
+                    .clickEffect({
+                      scale: 0.8,
+                      level: ClickEffectLevel.LIGHT
+                    })
+                    .onClick(() => {
+                      this.nextEpisode()
+                    })
+                }
+              }
+              .alignItems(VerticalAlign.Center)
+              .justifyContent(FlexAlign.Start)
+
+              Blank()
+
+              // 右侧：字幕音轨倍速转向按钮
               Row() {
                 if (this.subtitleTracks && this.subtitleTracks.length > 0) {
                   if (this.loadingSubTitle) {
@@ -752,7 +802,7 @@ export struct ControlPanelView {
                       .margin({ right: 30 })
                       .fontColor([$r('app.color.white')])
                       .clickEffect({
-                        scale: 0.5,
+                        scale: 0.8,
                         level: ClickEffectLevel.LIGHT
                       })
                       .bindMenu(this.SubTitleMenuBuilder())
@@ -764,7 +814,7 @@ export struct ControlPanelView {
                     .margin({ right: 30 })
                     .fontColor([$r('app.color.white')])
                     .clickEffect({
-                      scale: 0.5,
+                      scale: 0.8,
                       level: ClickEffectLevel.LIGHT
                     })
                     .bindMenu(this.AudioTrackMenuBuilder())
@@ -773,7 +823,7 @@ export struct ControlPanelView {
                   .fontSize(18)
                   .margin({ right: 30 })
                   .clickEffect({
-                    scale: 0.5,
+                    scale: 0.8,
                     level: ClickEffectLevel.LIGHT
                   })
                   .fontColor($r('app.color.white'))
@@ -808,7 +858,7 @@ export struct ControlPanelView {
                   .fontColor([$r('app.color.white')])
                   .margin({ right: 0 })
                   .clickEffect({
-                    scale: 0.5,
+                    scale: 0.8,
                     level: ClickEffectLevel.LIGHT
                   })
                   .onClick(() => {
@@ -817,7 +867,6 @@ export struct ControlPanelView {
               }
               .alignItems(VerticalAlign.Center)
               .justifyContent(FlexAlign.End)
-              .layoutWeight(1)
             }
             .width("100%")
             .padding({ left: "10vp", right: "10vp" })
@@ -825,34 +874,6 @@ export struct ControlPanelView {
             .margin({ bottom: 0 })
 
             Row() {
-              Row() {
-                if (this.canLast) {
-                  SymbolGlyph($r('sys.symbol.backward_end_fill'))
-                    .fontSize(20)
-                    .fontColor([$r('app.color.white')])
-                    .margin({ right: 30 })
-                    .clickEffect({
-                      scale: 0.5,
-                      level: ClickEffectLevel.LIGHT
-                    })
-                    .onClick(() => {
-                      this.lastEpisode()
-                    })
-                }
-                if (this.canNext) {
-                  SymbolGlyph($r('sys.symbol.forward_end_fill'))
-                    .fontColor([$r('app.color.white')])
-                    .fontSize(20)
-                    .margin({ right: 30 })
-                    .clickEffect({
-                      scale: 0.5,
-                      level: ClickEffectLevel.LIGHT
-                    })
-                    .onClick(() => {
-                      this.nextEpisode()
-                    })
-                }
-              }
               Text(StringUtil.number2time(this.isSliding ? this.slidingTime : this.currentTime))
                 .fontSize("10vp")
                 .fontColor(this.isSliding ? $r('app.color.main') : $r("app.color.white"))

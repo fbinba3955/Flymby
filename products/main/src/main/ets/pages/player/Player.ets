@@ -546,7 +546,7 @@ struct Player {
     this.centerText = "<< " + _seekTimeText
     this.centerTextShow = true
     this.loadingController.open()
-    this.mSeekRecordTime = this.currentTime + _seekTime
+    this.mSeekRecordTime = this.currentTime - _seekTime
     this.avPlayer?.seek(this.currentTime - _seekTime, media.SeekMode.SEEK_PREV_SYNC)
   }
 

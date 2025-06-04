@@ -2,6 +2,7 @@ import { PlayerParam } from "../../viewmodel/navigation-param/PlayerParam";
 import { MediaSource, PlaybackResponse } from "../../viewmodel/media/PlaybackResponse";
 import LoadingDialogView from "../../view/Dialog/LoadingDialogView";
 import { Logger } from "@ohos/common";
+import { BusinessError } from "@kit.BasicServicesKit";
 import StringUtil from "../../utils/StringUtil";
 import { window } from "@kit.ArkUI";
 import { WidthHeightData } from "../../viewmodel/common/WidthHeightData";
@@ -55,7 +56,6 @@ struct WlPlayerPage {
           })
           .width("100%")
           .height("100%")
-          .backgroundColor($r("app.color.red"))
           .onClick(() => {
             Logger.info("click wl player");
             this.showAndRefreshControlPanel()
@@ -94,7 +94,7 @@ struct WlPlayerPage {
           changeScreenMode: (): void => this.changeScreenMode(),
           onSlideOver: value => {
             this.mSeekRecordTime = value
-            this.loadingController.open()
+            // this.loadingController.open()
             // 使用wlmedia的seek方法
             this.wlPlayer?.seek(value / 1000)
             this.centerTextShow = false
@@ -156,6 +156,7 @@ struct WlPlayerPage {
   private mAutoSubTitle: number = 0 // 自动开启中文字幕
   private mSubTitleViewController: SubTitleViewController = new SubTitleViewController()
   @State mLoadingSubTitle: boolean = false // 加载字幕中
+  private mHasRestoredPosition: boolean = false // 是否已恢复播放位置
 
   // 播放内容相关
   @State mediaUrl: string | undefined = undefined
@@ -170,7 +171,7 @@ struct WlPlayerPage {
   @State mSubTitleMenuList: MenuElement[] | undefined = undefined // 字幕列表
   @State mSubTitleContent: string | undefined = undefined // 当前字幕内容
   @State mSubTitleContentList: SubTitleData[] | undefined = undefined // 字幕列表
-  @State mCurrentSubTitleIndex: number = -1 // 当前字幕索引,默认-1不使用字幕。
+  @State mCurrentSubTitleIndex: number = 0 // 当前字幕索引,默认0。
   @State mCurrentAudioIndex: number = 0 // 当前音轨索引,默认0
   @State @Watch('watchCurrentIndexChange') mCurrentIndex: number = 0
   @State playbackInfo: PlaybackResponse | undefined = undefined // 播放信息
@@ -333,8 +334,20 @@ struct WlPlayerPage {
           this.videoHeight = track.videoHeight
         }
 
+        // 设置一下当前的音轨与字幕
+        this.wlPlayer?.setAudioTrackIndex(this.mCurrentAudioIndex)
+        this.wlPlayer?.setSubtitleTrackIndex(this.mCurrentSubTitleIndex)
+
         // 异步准备好后，开始播放
         this.wlPlayer?.start();
+
+        // 设置播放器的初始速度
+        if (this.preferencesManager?.has("playSpeed")) {
+          this.speed = this.preferencesManager?.get("playSpeed", "1f") as string
+        }
+
+        // 上报开始播放
+        doReportPlay(this.playbackInfo as PlaybackResponse, this.itemId || '', this.currentTime)
       },
       onTimeInfo: (currentTime: number, bufferTime: number) => {
         // 时间回调，wlmedia返回的是秒，需要转换为毫秒
@@ -343,7 +356,17 @@ struct WlPlayerPage {
         if (this.totalTime === 0) {
           const duration = this.wlPlayer?.getDuration() || 0;
           this.totalTime = duration * 1000;
+          // 当总时长获取到后，尝试恢复播放位置（只执行一次）
+          if (this.totalTime > 0 && !this.mHasRestoredPosition) {
+            this.restoreLastPlayPosition();
+          }
         }
+        // 上报播放进度到播控中心
+        const progressInfo: Record<string, Object> = {
+          "position": this.currentTime,
+          "duration": this.totalTime,
+        }
+        this.avManager.report('progress', progressInfo)
       },
       onComplete: (wlCompleteType: WlCompleteType, msg: string) => {
         Logger.info(`WlPlayer onComplete: ${wlCompleteType}, ${msg}`);
@@ -443,11 +466,40 @@ struct WlPlayerPage {
   // 播放状态变化
   watchPlayStatusChange() {
     Logger.info("Player status changed: " + this.mPlayerStatus)
+    switch (this.mPlayerStatus) {
+      case PlayerStatus.PREPARED:
+        // 在这里注册播控中心
+        this.registerAVSession({
+          onSuccess: () => { // 播控中心注册成功
+            Logger.info("AVSession registered successfully")
+          },
+          onError: (error) => {
+            UiUtils.toast("播控中心注册失败")
+            Logger.error("AVSession registration failed", error.toString())
+          }
+        })
+        break;
+      case PlayerStatus.PLAYING:
+        // 上报播放状态到播控中心
+        this.avManager.report('play', {})
+        break;
+      case PlayerStatus.PAUSED:
+        // 上报暂停状态到播控中心
+        this.avManager.report('pause', {})
+        break;
+      case PlayerStatus.COMPLETED:
+        // 播放完成，自动播放下一集
+        this.onPlayComplete()
+        break;
+      default:
+        break;
+    }
   }
 
   // 播放剧集切换时，触发
   watchCurrentIndexChange() {
     if (this.mCurrentIndex > 0) {
+      this.mHasRestoredPosition = false // 重置播放位置恢复标志
       this.loadVideo()
     }
   }
@@ -577,7 +629,7 @@ struct WlPlayerPage {
     this.centerTextShow = true
     setTimeout(() => {
       this.centerTextShow = false
-    }, 2000)
+    }, 1000)
   }
 
   // 快退
@@ -595,7 +647,7 @@ struct WlPlayerPage {
     this.centerTextShow = true
     setTimeout(() => {
       this.centerTextShow = false
-    }, 2000)
+    }, 1000)
   }
 
   // 上一个按钮状态切换
@@ -628,6 +680,7 @@ struct WlPlayerPage {
   // 执行上一个
   lastEpisode() {
     this.mSeekRecordTime = -1
+    this.mHasRestoredPosition = false // 重置播放位置恢复标志
     // 根据this.mCurrentIndex找到上一个集数
     const currentIndex = this.mEpisodeList?.findIndex(ele => ele.IndexNumber === this.mCurrentIndex) || 0
     if (currentIndex >= 0 && currentIndex > 0) {
@@ -640,6 +693,7 @@ struct WlPlayerPage {
   // 执行下一个
   nextEpisode() {
     this.mSeekRecordTime = -1
+    this.mHasRestoredPosition = false // 重置播放位置恢复标志
     // 根据this.mCurrentIndex找到下一个集数
     const currentIndex = this.mEpisodeList?.findIndex(ele => ele.IndexNumber === this.mCurrentIndex) || 0
     const episodeListLength = this.mEpisodeList?.length || 0
@@ -700,5 +754,77 @@ struct WlPlayerPage {
       clearInterval(this.reportProgressListener)
       this.reportProgressListener = 0
     }
+  }
+
+  // 恢复上次播放位置
+  restoreLastPlayPosition() {
+    if (this.mSeekRecordTime > 0) {
+      // 如果有记录的seek时间，直接跳转到该时间
+      this.wlPlayer?.seek(this.mSeekRecordTime / 1000)
+      this.mSeekRecordTime = -1
+    } else {
+      // 从播放进度百分比恢复播放位置
+      let _playedPercentage = 0
+      if (this.mCurrentEpisodeInfo) {
+        _playedPercentage = this.mCurrentEpisodeInfo?.UserData?.PlayedPercentage || 0
+      } else if (this.mMovieDetail) {
+        _playedPercentage = this.mMovieDetail?.UserData?.PlayedPercentage || 0
+      }
+
+      if (_playedPercentage > 0 && this.totalTime > 0) {
+        const seekTime = (this.totalTime / 1000) * _playedPercentage / 100
+        Logger.info(`Restoring play position: ${_playedPercentage}% -> ${seekTime}s`)
+        this.wlPlayer?.seek(seekTime)
+        this.currentTime = seekTime * 1000
+      }
+    }
+    this.mHasRestoredPosition = true
+  }
+
+  // 注册播控中心
+  registerAVSession(callback?: AvSessionCallback) {
+    this.avManager.createAvSession(getContext(this), "flymbyWlPlayer", "video",
+      this.avManager.createMetadata(this.itemId || '', this.subName || '', this.itemName || '', this.totalTime,
+        this.param.coverUrl || ""), {
+        onSuccess: type => {
+          const self = this;
+          LogUtil.info('registerAVSession - ', 'AVSession create success.');
+          if (type === 'init') {
+            this.avManager.setAvSessionListener({
+              sessionPlayCallback() {
+                self.play()
+              },
+              sessionStopCallback() {
+                self.pause()
+              },
+              sessionPauseCallback() {
+                self.pause()
+              },
+              sessionPlayNextCallback() {
+                self.nextEpisode()
+              },
+              sessionPlayPreviousCallback() {
+                self.lastEpisode()
+              },
+              sessionSeekCallback(position: number) {
+                // wlmedia的seek方法参数是秒
+                self.wlPlayer?.seek(position / 1000)
+              },
+              sessionFastForwardCallback(index?: number) {
+                self.fastForward(-1)
+              },
+              sessionRewindCallback(index?: number) {
+                self.backForward(-1)
+              }
+            })
+            // 注册播控中心监听器
+            this.avManager.initAvSessionListener(['play', 'pause', 'stop', 'fastForward', 'rewind', 'seek'])
+          }
+          callback?.onSuccess()
+        },
+        onError: (error) => {
+          callback?.onError(error)
+        }
+      })
   }
 }

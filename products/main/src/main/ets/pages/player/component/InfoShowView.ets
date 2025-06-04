@@ -28,16 +28,16 @@ export struct InfoShowView {
       if (this.centerTextShow) {
         Column() {
           Text(this.centerText)
-            .fontSize(32)
+            .fontSize(24)
             .fontColor($r('app.color.text_light'))
         }
         .height('auto')
         .width('auto')
         .padding({
-          left: 20,
-          right: 20,
-          top: 10,
-          bottom: 10
+          left: 10,
+          right: 10,
+          top: 5,
+          bottom: 5
         })
         .alignItems(HorizontalAlign.Center)
         .justifyContent(FlexAlign.Center)
