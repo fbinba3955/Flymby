@@ -31,6 +31,8 @@ export struct ControlPanelView {
   @Prop subName: string
   @Prop currentNetDxSpeed: string
   @Prop loadingSubTitle: boolean
+  @Prop windowHeight: number = 0
+  @Prop windowWidth: number = 0
 
   @State showControlPanel: boolean = false
   @State controlPanelShowCountDownTime: number = 0 // 控制面板展示倒计时
@@ -43,8 +45,6 @@ export struct ControlPanelView {
   @State isSliding: boolean = false // 是否正在滑动
   @State slidingTime: number = 0 // 滑动时的临时时间
   originalTime: number = 0 // 滑动开始时的原始时间
-  // 记录手势开始前的控制面板状态
-  controlPanelStateBeforeGesture: boolean = false
 
   // 亮度调节相关
   @State isAdjustingBrightness: boolean = false // 是否正在调节亮度
@@ -354,8 +354,6 @@ export struct ControlPanelView {
               this.originalBrightness = this.currentBrightness
               this.slidingBrightness = this.currentBrightness
               this.isAdjustingBrightness = true
-              // 记录手势开始前的控制面板状态
-              this.controlPanelStateBeforeGesture = this.showControlPanel
               this.showControlPanel = false
             })
             .onActionUpdate((event: GestureEvent) => {
@@ -473,8 +471,6 @@ export struct ControlPanelView {
                 this.originalVolume = this.currentVolume
                 this.slidingVolume = this.currentVolume
                 this.isAdjustingVolume = true
-                // 记录手势开始前的控制面板状态
-                this.controlPanelStateBeforeGesture = this.showControlPanel
                 this.showControlPanel = false
               })
               .onActionUpdate((event: GestureEvent) => {
@@ -579,9 +575,13 @@ export struct ControlPanelView {
             this.originalTime = this.currentTime
             this.slidingTime = this.currentTime
             this.isSliding = true
-            // 记录手势开始前的控制面板状态
-            this.controlPanelStateBeforeGesture = this.showControlPanel
-            this.showControlPanel = false
+            // 滑动期间显示底部控制面板
+            this.showControlPanel = true
+            // 清除可能存在的自动隐藏定时器
+            if (this.controlPanelShowEventId) {
+              clearInterval(this.controlPanelShowEventId)
+              this.controlPanelShowEventId = undefined
+            }
           })
           .onActionUpdate((event: GestureEvent) => {
             // 锁定状态下不响应手势
@@ -622,6 +622,8 @@ export struct ControlPanelView {
             const deltaX = endX - this.gestureStartX
 
             this.isSliding = false
+            // 滑动结束后隐藏控制面板
+            this.showControlPanel = false
 
             Logger.info(`滑动结束: deltaX=${deltaX}, slidingTime=${this.slidingTime}`)
 
@@ -647,6 +649,8 @@ export struct ControlPanelView {
             // 手势被取消，恢复原始状态
             this.isSliding = false
             this.slidingTime = this.originalTime
+            // 隐藏控制面板
+            this.showControlPanel = false
           })
       )
 
@@ -1053,56 +1057,6 @@ export struct ControlPanelView {
           duration: 200,
           curve: Curve.EaseInOut
         })
-      }
-
-      // 滑动进度条
-      if (this.isSliding && !this.isLongPressing && !this.isOperationLocked) {
-        Column() {
-          // 进度条
-          Stack() {
-            // 背景条
-            Row()
-              .width('100%')
-              .height(4)
-              .backgroundColor(Color.White)
-              .opacity(0.3)
-              .borderRadius(2)
-
-            // 进度条
-            Row()
-              .width(`${(this.slidingTime / this.totalTime * 100)}%`)
-              .height(4)
-              .backgroundColor($r('app.color.main'))
-              .borderRadius(2)
-          }
-          .width('100%')
-          .alignContent(Alignment.Start)
-
-          // 时间信息
-          Row() {
-            Text(StringUtil.number2time(this.slidingTime))
-              .fontSize(14)
-              .fontColor($r('app.color.white'))
-              .fontWeight(FontWeight.Bold)
-            Text(` / ${StringUtil.number2time(this.totalTime)}`)
-              .fontSize(12)
-              .fontColor($r('app.color.white_gray'))
-            Blank()
-            Text(`${this.slidingTime > this.originalTime ? '+' : '-'}${StringUtil.number2time(Math.abs(this.slidingTime - this.originalTime))}`)
-              .fontSize(12)
-              .fontColor($r('app.color.white'))
-              .fontWeight(FontWeight.Bold)
-          }
-          .width('100%')
-          .justifyContent(FlexAlign.SpaceBetween)
-          .margin({ top: 8 })
-        }
-        .padding({ left: 20, right: 20, top: 15, bottom: 20 })
-        .backgroundColor($r('app.color.black'))
-        .opacity(0.8)
-        .width('100%')
-        .position({ x: 0, y: '100%' })
-        .translate({ x: 0, y: '-100%' })
       }
     }
     .width("100%")

@@ -92,6 +92,8 @@ struct WlPlayerPage {
           lastEpisode: (): void => this.lastEpisode(),
           nextEpisode: (): void => this.nextEpisode(),
           changeScreenMode: (): void => this.changeScreenMode(),
+          windowHeight: this.windowHeight,
+          windowWidth: this.windowWidth,
           onSlideOver: value => {
             this.mSeekRecordTime = value
             // this.loadingController.open()
@@ -211,7 +213,7 @@ struct WlPlayerPage {
   videoWidth: number = 0
   videoHeight: number = 0
   @State windowWidth: number = 0
-  windowHeight: number = 0
+  @State windowHeight: number = 0
   mWindow: window.Window | undefined = undefined
 
   // 媒体文件相关
