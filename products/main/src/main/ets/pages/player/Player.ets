@@ -84,6 +84,8 @@ struct Player {
           subName: this.subName,
           currentNetDxSpeed: this.currentNetDxSpeed,
           loadingSubTitle: this.mLoadingSubTitle,
+          windowWidth: this.windowWidth,
+          windowHeight: this.windowHeight,
           fastForward: (seekTime): void => this.fastForward(seekTime),
           backForward: (seekTime): void => this.backForward(seekTime),
           lastEpisode: (): void => this.lastEpisode(),
