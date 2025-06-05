@@ -93,7 +93,6 @@ struct Player {
           changeScreenMode: (): void => this.changeScreenMode(),
           onSlideOver: value => {
             this.mSeekRecordTime = value
-            this.loadingController.open()
             this.avPlayer?.seek(value, media.SeekMode.SEEK_CLOSEST)
             this.centerTextShow = false
           },

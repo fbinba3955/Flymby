@@ -31,8 +31,12 @@ export struct ControlPanelView {
   @Prop subName: string
   @Prop currentNetDxSpeed: string
   @Prop loadingSubTitle: boolean
-  @Prop windowHeight: number = 0
-  @Prop windowWidth: number = 0
+  @Prop @Watch('formatVHeight') windowHeight: number = 0
+  @Prop @Watch('formatVWidth') windowWidth: number = 0
+
+  // 虚拟尺寸的屏幕，鸿蒙坐标计算使用的vp
+  @State windowVWidth: number = 0;
+  @State windowVHeight: number = 0;
 
   @State showControlPanel: boolean = false
   @State controlPanelShowCountDownTime: number = 0 // 控制面板展示倒计时
@@ -75,6 +79,14 @@ export struct ControlPanelView {
   @Builder
   customBuilder() {
   };
+
+  formatVHeight() {
+    this.windowVHeight = px2vp(this.windowHeight);
+  }
+
+  formatVWidth() {
+    this.windowVWidth = px2vp(this.windowWidth);
+  }
 
   async aboutToAppear(): Promise<void> {
     this.updateSystemTime()
@@ -335,18 +347,11 @@ export struct ControlPanelView {
             if (this.isLongPressing) return
 
             // 记录手势开始位置和时间（转换为px单位）
-            this.gestureStartX = vp2px(event.fingerList[0].globalX)
-            const gestureStartY = vp2px(event.fingerList[0].globalY)
+            this.gestureStartX = event.fingerList[0].globalX
+            const gestureStartY = event.fingerList[0].globalY
             this.originalTime = this.currentTime
             this.slidingTime = this.currentTime
             this.isSliding = true
-
-            // 添加详细的调试信息
-            Logger.info(`=== 横向滑动手势调试信息 ===`)
-            Logger.info(`原始手势开始坐标(vp): globalX=${event.fingerList[0].globalX}, globalY=${event.fingerList[0].globalY}`)
-            Logger.info(`转换后坐标(px): globalX=${this.gestureStartX}, globalY=${gestureStartY}`)
-            Logger.info(`窗口尺寸(px): windowWidth=${this.windowWidth}, windowHeight=${this.windowHeight}`)
-            Logger.info(`开始时间: ${this.originalTime}ms`)
 
             // 滑动期间显示底部控制面板
             this.showControlPanel = true
@@ -363,11 +368,11 @@ export struct ControlPanelView {
             if (this.isLongPressing) return
 
             // 实时计算滑动距离并更新临时进度（转换为px单位）
-            const currentX = vp2px(event.fingerList[0].globalX)
+            const currentX = event.fingerList[0].globalX
             const deltaX = currentX - this.gestureStartX
 
             // 根据滑动距离计算时间偏移量，使用实际窗口宽度调整灵敏度
-            const screenWidth = this.windowWidth > 0 ? this.windowWidth : 400 // 使用实际窗口宽度
+            const screenWidth = this.windowVWidth > 0 ? this.windowVWidth : 400 // 使用实际窗口宽度
 
             // 防止totalTime为0导致的除零错误
             if (this.totalTime <= 0) {
@@ -391,7 +396,7 @@ export struct ControlPanelView {
             if (this.isLongPressing) return
 
             // 计算最终滑动距离（转换为px单位）
-            const endX = vp2px(event.fingerList[0].globalX)
+            const endX = event.fingerList[0].globalX
             const deltaX = endX - this.gestureStartX
 
             this.isSliding = false
@@ -438,17 +443,8 @@ export struct ControlPanelView {
             // 获取点击坐标（原始坐标，可能是vp单位）
             const originalTapX = event.fingerList[0].globalX
             // 转换为px单位以与窗口尺寸保持一致
-            const tapX = vp2px(originalTapX)
-            const screenWidth = this.windowWidth > 0 ? this.windowWidth : 400
-
-            // 添加详细的调试信息
-            Logger.info(`=== 双击手势调试信息 ===`)
-            Logger.info(`原始点击坐标(vp): globalX=${originalTapX}`)
-            Logger.info(`转换后坐标(px): globalX=${tapX}`)
-            Logger.info(`窗口尺寸(px): windowWidth=${this.windowWidth}, windowHeight=${this.windowHeight}`)
-            Logger.info(`使用的screenWidth=${screenWidth}`)
-            Logger.info(`左侧区域判断: tapX < ${screenWidth * 0.3} = ${tapX < screenWidth * 0.3}`)
-            Logger.info(`右侧区域判断: tapX > ${screenWidth * 0.7} = ${tapX > screenWidth * 0.7}`)
+            const tapX = originalTapX
+            const screenWidth = this.windowVWidth > 0 ? this.windowVWidth : 400
 
             // 根据点击坐标判断左右侧：左侧30%为快退，右侧30%为快进
             if (tapX < screenWidth * 0.3) {
@@ -487,18 +483,9 @@ export struct ControlPanelView {
             const originalStartY = event.fingerList[0].globalY
 
             // 转换为px单位以与窗口尺寸保持一致
-            const startX = vp2px(originalStartX)
-            const startY = vp2px(originalStartY)
-            const screenWidth = this.windowWidth > 0 ? this.windowWidth : 400
-
-            // 添加详细的调试信息
-            Logger.info(`=== 垂直手势调试信息 ===`)
-            Logger.info(`原始手势坐标(vp): globalX=${originalStartX}, globalY=${originalStartY}`)
-            Logger.info(`转换后坐标(px): globalX=${startX}, globalY=${startY}`)
-            Logger.info(`窗口尺寸(px): windowWidth=${this.windowWidth}, windowHeight=${this.windowHeight}`)
-            Logger.info(`使用的screenWidth=${screenWidth}`)
-            Logger.info(`左侧区域判断: startX < ${screenWidth * 0.3} = ${startX < screenWidth * 0.3}`)
-            Logger.info(`右侧区域判断: startX > ${screenWidth * 0.7} = ${startX > screenWidth * 0.7}`)
+            const startX = originalStartX
+            const startY = originalStartY
+            const screenWidth = this.windowVWidth > 0 ? this.windowVWidth : 400
 
             // 根据X坐标判断是亮度调节还是音量调节：左侧30%为亮度，右侧30%为音量
             if (startX < screenWidth * 0.3) {
@@ -528,14 +515,14 @@ export struct ControlPanelView {
             // 长按期间禁用垂直滑动手势
             if (this.isLongPressing) return
 
-            const currentY = vp2px(event.fingerList[0].globalY)
+            const currentY = event.fingerList[0].globalY
 
             if (this.isAdjustingBrightness) {
               // 亮度调节逻辑
               const deltaY = currentY - this.brightnessGestureStartY
 
               // 使用实际窗口高度计算亮度变化
-              const screenHeight = this.windowHeight > 0 ? this.windowHeight : 800
+              const screenHeight = this.windowVHeight > 0 ? this.windowVHeight : 800
               const sensitivity = 1.0 / screenHeight // 亮度调节灵敏度
               const brightnessOffset = -deltaY * sensitivity * 4 // 负号表示上滑增加亮度
               let newBrightness = this.originalBrightness + brightnessOffset
@@ -558,7 +545,7 @@ export struct ControlPanelView {
               const deltaY = currentY - this.volumeGestureStartY
 
               // 使用实际窗口高度计算音量变化
-              const screenHeight = this.windowHeight > 0 ? this.windowHeight : 800
+              const screenHeight = this.windowVHeight > 0 ? this.windowVHeight : 800
               const sensitivity = 1.0 / screenHeight // 音量调节灵敏度
               const volumeOffset = -deltaY * sensitivity * 4 // 负号表示上滑增加音量
               let newVolume = this.originalVolume + volumeOffset
@@ -584,7 +571,7 @@ export struct ControlPanelView {
             // 长按期间禁用垂直滑动手势
             if (this.isLongPressing) return
 
-            const endY = vp2px(event.fingerList[0].globalY)
+            const endY = event.fingerList[0].globalY
 
             if (this.isAdjustingBrightness) {
               // 亮度调节结束
@@ -687,7 +674,7 @@ export struct ControlPanelView {
           .opacity(0.6)
           .borderRadius("10vp")
           .backgroundColor($r('app.color.black'))
-          .position({ x: 20, y: '50%' })
+          .position({ x: '5%', y: '50%' })
           .translate({ x: 0, y: '-50%' })
           .onClick(() => {
             this.toggleOperationLock()
@@ -914,13 +901,12 @@ export struct ControlPanelView {
           }
           .padding({ left: "20vp", right: "20vp", top: 15 })
           .width("90%")
-          .height("100%")
+          .height('auto')
+          .margin({bottom: 25})
         }
         .position({ x: 0, y: '100%' })
         .translate({ x: 0, y: '-100%' })
-        .height(80)
         .width("100%")
-        .margin({ bottom: 10 })
         .backgroundImage($r('app.media.bg_gradient_trans_down_up'), ImageRepeat.NoRepeat)
         .backgroundImageSize({ width: '100%', height: '100%' })
       }

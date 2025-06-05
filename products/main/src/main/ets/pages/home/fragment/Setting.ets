@@ -100,11 +100,11 @@ struct Setting {
             }
             this.navPathStack?.pushPathByName('WebViewPage', params)
           })
-          if (BuildProfile.DEBUG) {
-            this.SettingListItem('测试页面', $r('sys.symbol.tip_fit_test'), () => {
-              this.navPathStack?.pushPathByName('AudioBookShelfHome', null)
-            })
-          }
+          // if (BuildProfile.DEBUG) {
+          //   this.SettingListItem('测试页面', $r('sys.symbol.tip_fit_test'), () => {
+          //     this.navPathStack?.pushPathByName('AudioBookShelfHome', null)
+          //   })
+          // }
         }
       }
       .width('100%')
