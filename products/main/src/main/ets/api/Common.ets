@@ -15,7 +15,7 @@ export class Common {
 
   // 获取userId
   static getUserId: () => string = () => {
-    return Global.currentServerInfo?.user?.Id || ''
+    return Global.currentServerInfo?.user?.Id || Global.currentServerInfo?.loginInfo?.User?.Id ||  ''
   }
 
   // 获取Emby登录用的token

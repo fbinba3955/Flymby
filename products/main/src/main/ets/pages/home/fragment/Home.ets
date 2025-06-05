@@ -83,7 +83,7 @@ struct Home {
       return
     }
     this.title = this.serverInfo.remark as string || $r('app.string.welcome_use')
-    const userInfo = this.serverInfo.user
+    const userInfo = this.serverInfo.user || this.serverInfo?.loginInfo?.User
     this.mUserId = userInfo?.Id
     this.refreshing = true
     Promise.all([this.getMediaSorts(Common.getUserId()), this.getResumes(Common.getUserId())]).then(() => {
