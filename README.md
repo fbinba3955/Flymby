@@ -4,6 +4,23 @@
 
 Flymby 是一款基于鸿蒙系统（HarmonyOS）开发的多媒体服务器客户端应用。它主要为用户提供 Emby 媒体服务器的完整连接、管理和内容播放功能，同时规划支持 AudioBookShelf 等其他媒体服务器，为用户提供统一的媒体播放体验。
 
+## 应用截图
+
+<table>
+  <tr>
+    <td><img src="screenshots/screenshot1.jpg" width="200" alt="主页"/></td>
+    <td><img src="screenshots/screenshot2.jpg" width="200" alt="媒体库"/></td>
+    <td><img src="screenshots/screenshot3.jpg" width="200" alt="影片详情"/></td>
+    <td><img src="screenshots/screenshot4.jpg" width="200" alt="播放"/></td>
+  </tr>
+  <tr>
+    <td align="center">主页</td>
+    <td align="center">媒体库</td>
+    <td align="center">影片详情</td>
+    <td align="center">播放</td>
+  </tr>
+</table>
+
 ## 主要功能
 
 ### 视频服务器支持
