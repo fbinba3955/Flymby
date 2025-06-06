@@ -1,5 +1,6 @@
 import { AlertDialog } from '@kit.ArkUI'
 import BuildProfile from 'BuildProfile';
+import { Common } from '../../../api/Common';
 import UiUtil from '../../../utils/UiUtil';
 
 interface ArrObject {
@@ -96,7 +97,7 @@ struct Setting {
           })
           this.SettingListItem('关于', $r('sys.symbol.info_circle'), () => {
             const params: Record<string, Object> = {
-              "url": "https://www.wzhi.top/?id=29",
+              "url": Common.baseUrl + "/htmls/about_app.html",
             }
             this.navPathStack?.pushPathByName('WebViewPage', params)
           })

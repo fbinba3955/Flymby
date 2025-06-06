@@ -8,6 +8,8 @@ import { AuthenticateByNameResponse } from '../viewmodel/response/AuthenticateBy
 
 export class Common {
 
+  static baseUrl: string = 'https://www.wzhi.top'
+
   static embyClient: string = 'Flymby'
   static embyDeviceName: string = deviceInfo.brand
   static embyDeviceId: string = deviceInfo.ODID
