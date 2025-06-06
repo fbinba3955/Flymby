@@ -1,0 +1,423 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Flymby隐私政策</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif;
+            line-height: 1.8;
+            color: #333;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 800px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 20px;
+            box-shadow: 0 20px 40px rgba(0, 0, 0, 0.1);
+            overflow: hidden;
+            animation: slideUp 0.8s ease-out;
+        }
+
+        @keyframes slideUp {
+            from {
+                opacity: 0;
+                transform: translateY(30px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .header {
+            background: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%);
+            padding: 40px 30px;
+            text-align: center;
+            color: white;
+        }
+
+        .header h1 {
+            font-size: 2.5rem;
+            font-weight: 700;
+            margin-bottom: 10px;
+            text-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+        }
+
+        .header .subtitle {
+            font-size: 1.1rem;
+            opacity: 0.9;
+            font-weight: 300;
+        }
+
+        .content {
+            padding: 40px;
+        }
+
+        .section {
+            margin-bottom: 35px;
+            opacity: 0;
+            animation: fadeInUp 0.6s ease-out forwards;
+        }
+
+        .section:nth-child(1) { animation-delay: 0.1s; }
+        .section:nth-child(2) { animation-delay: 0.2s; }
+        .section:nth-child(3) { animation-delay: 0.3s; }
+        .section:nth-child(4) { animation-delay: 0.4s; }
+        .section:nth-child(5) { animation-delay: 0.5s; }
+        .section:nth-child(6) { animation-delay: 0.6s; }
+        .section:nth-child(7) { animation-delay: 0.7s; }
+        .section:nth-child(8) { animation-delay: 0.8s; }
+        .section:nth-child(9) { animation-delay: 0.9s; }
+        .section:nth-child(10) { animation-delay: 1.0s; }
+        .section:nth-child(11) { animation-delay: 1.1s; }
+
+        @keyframes fadeInUp {
+            from {
+                opacity: 0;
+                transform: translateY(20px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .section-title {
+            font-size: 1.4rem;
+            font-weight: 600;
+            color: #2c3e50;
+            margin-bottom: 15px;
+            padding-bottom: 8px;
+            position: relative;
+            display: inline-block;
+        }
+
+        .section-title::after {
+            content: '';
+            position: absolute;
+            bottom: 0;
+            left: 0;
+            width: 100%;
+            height: 3px;
+            background: linear-gradient(90deg, #4facfe, #00f2fe);
+            border-radius: 2px;
+        }
+
+        .section-content {
+            color: #555;
+            text-align: justify;
+        }
+
+        .section-content p {
+            margin-bottom: 12px;
+        }
+
+        .subsection {
+            margin: 20px 0;
+            padding-left: 20px;
+            border-left: 3px solid #e8f4f8;
+        }
+
+        .subsection-title {
+            font-weight: 600;
+            color: #34495e;
+            margin-bottom: 8px;
+            font-size: 1.1rem;
+        }
+
+        .highlight-box {
+            background: linear-gradient(135deg, #f8f9ff 0%, #e8f4f8 100%);
+            padding: 20px;
+            border-radius: 12px;
+            border-left: 4px solid #4facfe;
+            margin: 15px 0;
+        }
+
+        .contact-info {
+            background: linear-gradient(135deg, #ffeaa7 0%, #fab1a0 100%);
+            padding: 25px;
+            border-radius: 15px;
+            margin-top: 20px;
+            color: #2d3436;
+        }
+
+        .contact-info h4 {
+            margin-bottom: 15px;
+            color: #2d3436;
+            font-size: 1.2rem;
+        }
+
+        .contact-item {
+            margin: 8px 0;
+            display: flex;
+            align-items: center;
+        }
+
+        .contact-item::before {
+            content: "📧";
+            margin-right: 10px;
+            font-size: 1.1rem;
+        }
+
+        .contact-item:nth-child(3)::before { content: "👤"; }
+        .contact-item:nth-child(4)::before { content: "📞"; }
+
+        .footer {
+            text-align: center;
+            padding: 30px;
+            background: #f8f9fa;
+            color: #666;
+            font-size: 0.9rem;
+            border-top: 1px solid #e9ecef;
+        }
+
+        @media (max-width: 768px) {
+            body {
+                padding: 10px;
+            }
+            
+            .container {
+                border-radius: 15px;
+            }
+            
+            .header {
+                padding: 30px 20px;
+            }
+            
+            .header h1 {
+                font-size: 2rem;
+            }
+            
+            .content {
+                padding: 25px;
+            }
+            
+            .section-title {
+                font-size: 1.2rem;
+            }
+        }
+
+        /* 滚动条样式 */
+        ::-webkit-scrollbar {
+            width: 8px;
+        }
+
+        ::-webkit-scrollbar-track {
+            background: #f1f1f1;
+            border-radius: 10px;
+        }
+
+        ::-webkit-scrollbar-thumb {
+            background: linear-gradient(135deg, #4facfe, #00f2fe);
+            border-radius: 10px;
+        }
+
+        ::-webkit-scrollbar-thumb:hover {
+            background: linear-gradient(135deg, #3d8bfe, #00d4fe);
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>Flymby隐私政策</h1>
+            <div class="subtitle">保护您的隐私是我们的承诺</div>
+        </div>
+        
+        <div class="content">
+            <div class="section">
+                <h2 class="section-title">一、引言</h2>
+                <div class="section-content">
+                    <p>本隐私政策旨在向您说明我们如何收集、使用、存储、保护和共享您的个人信息，以及您如何行使您的相关权利。我们深知个人信息对您的重要性，将严格遵守相关法律法规，保护您的隐私。</p>
+                </div>
+            </div>
+
+            <div class="section">
+                <h2 class="section-title">二、适用范围</h2>
+                <div class="section-content">
+                    <p>本隐私政策适用于您使用Flymby应用程序（以下简称"本应用"）的所有相关服务。</p>
+                </div>
+            </div>
+
+            <div class="section">
+                <h2 class="section-title">三、信息收集</h2>
+                <div class="section-content">
+                    <div class="subsection">
+                        <h3 class="subsection-title">1. 个人信息</h3>
+                        <p>当您注册本应用账号时，我们可能会收集您的姓名、手机号码、电子邮件地址等个人信息，以便为您创建账号。</p>
+                        <p>在您使用应用过程中，若您进行某些特定操作，如上传头像、填写个人资料、发布内容等，我们可能会收集相应的个人信息。</p>
+                    </div>
+
+                    <div class="subsection">
+                        <h3 class="subsection-title">2. 设备信息</h3>
+                        <p>为了保障应用的正常运行和提供更好的服务体验，我们会收集您的设备信息，包括设备型号、操作系统版本、设备识别码（如 IMEI、IMSI、Android ID、OAID 等）、设备设置、应用列表等。</p>
+                        <p>我们可能会收集您的设备位置信息，以提供基于位置的服务。您可以在设备设置中选择是否允许本应用获取您的位置信息，若您拒绝，可能会影响部分功能的正常使用，但不影响其他功能。</p>
+                    </div>
+
+                    <div class="subsection">
+                        <h3 class="subsection-title">3. 日志信息</h3>
+                        <p>当您使用本应用时，我们会自动收集您的操作日志信息，例如您访问的页面、点击的链接、搜索的关键词、浏览时长等，以便我们分析应用的使用情况，优化应用性能和服务。</p>
+                    </div>
+
+                    <div class="subsection">
+                        <h3 class="subsection-title">4. 其他信息</h3>
+                        <p>根据您使用的特定功能或服务，我们可能还会收集其他相关信息，例如您使用应用内支付功能时，我们会收集支付相关信息以完成交易；若您参与应用内的活动、问卷调查等，我们可能会收集您提供的相关信息。</p>
+                    </div>
+                </div>
+            </div>
+
+            <div class="section">
+                <h2 class="section-title">四、信息使用</h2>
+                <div class="section-content">
+                    <div class="subsection">
+                        <h3 class="subsection-title">1. 提供服务</h3>
+                        <p>我们使用收集到的个人信息和其他信息来为您提供本应用的各项功能和服务。</p>
+                    </div>
+
+                    <div class="subsection">
+                        <h3 class="subsection-title">2. 改善服务</h3>
+                        <p>通过对收集的信息进行分析和统计，我们可以了解用户的行为和偏好，从而优化应用的设计、功能和用户体验，提高服务质量和效率。</p>
+                    </div>
+
+                    <div class="subsection">
+                        <h3 class="subsection-title">3. 安全保障</h3>
+                        <p>我们利用收集的信息来保障应用的安全运行，防范欺诈、恶意攻击等非法行为，保护您和其他用户的合法权益。例如，我们可能会使用设备信息来识别异常登录行为，采取相应的安全措施。</p>
+                    </div>
+
+                    <div class="subsection">
+                        <h3 class="subsection-title">4. 与您沟通</h3>
+                        <p>我们可能会使用您的联系信息向您发送关于应用的重要通知、服务消息、营销信息等。您可以在应用设置中选择接收或拒绝某些类型的通知。</p>
+                    </div>
+                </div>
+            </div>
+
+            <div class="section">
+                <h2 class="section-title">五、信息共享</h2>
+                <div class="section-content">
+                    <div class="subsection">
+                        <h3 class="subsection-title">1. 关联方共享</h3>
+                        <p>我们可能会将您的个人信息与我们的关联公司共享，以便为您提供更全面、连贯的服务体验。但我们只会出于合法、正当、必要的目的共享信息，并要求关联方遵守本隐私政策的规定对信息进行保护。</p>
+                    </div>
+
+                    <div class="subsection">
+                        <h3 class="subsection-title">2. 合作伙伴共享</h3>
+                        <p>为了实现某些功能或服务，我们可能会与第三方合作伙伴共享您的部分信息。例如，我们可能会与支付机构共享支付相关信息以完成交易结算；与广告合作伙伴共享一些设备信息和用户行为信息（但不会涉及您的个人身份识别信息），用于广告投放和效果评估，但仅会出于合法、正当且在您授权范围内进行共享。在与第三方共享信息前，我们会对其进行严格的安全评估和保密要求，并要求其签署相关的保密协议。</p>
+                    </div>
+
+                    <div class="subsection">
+                        <h3 class="subsection-title">3. 法律要求或保护权益</h3>
+                        <p>在法律法规要求或司法、行政机关依法提出要求的情况下，我们可能会向其披露您的个人信息。此外，当我们认为披露信息是为了保护我们的合法权益、您的生命安全或财产安全、公共安全等重大利益时，也可能会进行信息披露。</p>
+                    </div>
+                </div>
+            </div>
+
+            <div class="section">
+                <h2 class="section-title">六、信息存储</h2>
+                <div class="section-content">
+                    <div class="subsection">
+                        <h3 class="subsection-title">1. 存储期限</h3>
+                        <p>我们将根据法律法规的要求和业务需要，确定个人信息的存储期限。在存储期限届满后，我们将删除或匿名化处理您的个人信息。</p>
+                    </div>
+
+                    <div class="subsection">
+                        <h3 class="subsection-title">2. 存储位置</h3>
+                        <p>您的个人信息可能存储在我们的服务器或我们委托的第三方数据存储服务提供商的服务器上，这些服务器可能位于不同的国家或地区。但我们会确保在存储过程中采取适当的安全措施保护您的信息安全。</p>
+                    </div>
+                </div>
+            </div>
+
+            <div class="section">
+                <h2 class="section-title">七、信息安全</h2>
+                <div class="section-content">
+                    <div class="subsection">
+                        <h3 class="subsection-title">1. 安全措施</h3>
+                        <p>我们采用多种安全技术和管理措施来保护您的个人信息，防止信息被泄露、篡改、丢失或未经授权的访问。例如，我们采用加密技术对敏感信息进行加密存储和传输；建立严格的访问控制机制，限制只有授权人员才能访问您的信息；定期进行安全审计和漏洞扫描，及时发现和修复安全隐患。</p>
+                    </div>
+
+                    <div class="subsection">
+                        <h3 class="subsection-title">2. 安全事件处理</h3>
+                        <p>尽管我们采取了一系列安全措施，但仍不能完全排除信息安全事件的发生。如果发生信息安全事件，我们将及时采取应急措施，按照法律法规的要求向您告知事件情况、影响范围、已采取的措施等，并配合相关部门进行调查和处理。</p>
+                    </div>
+                </div>
+            </div>
+
+            <div class="section">
+                <h2 class="section-title">八、您的权利</h2>
+                <div class="section-content">
+                    <div class="highlight-box">
+                        <div class="subsection">
+                            <h3 class="subsection-title">1. 访问权</h3>
+                            <p>您有权访问您的个人信息，了解我们收集和存储的关于您的信息内容。您可以通过应用内的设置或联系我们的客服渠道来行使您的访问权。</p>
+                        </div>
+
+                        <div class="subsection">
+                            <h3 class="subsection-title">2. 更正权</h3>
+                            <p>如果您发现我们收集的您的个人信息存在错误或不准确，您有权要求我们进行更正。您可以通过应用内的相关功能或联系我们的客服提出更正请求。</p>
+                        </div>
+
+                        <div class="subsection">
+                            <h3 class="subsection-title">3. 删除权</h3>
+                            <p>在符合法律法规规定的情况下，您有权要求我们删除您的个人信息。例如，当您不再使用本应用且要求注销账号时，我们将删除您的相关信息。您可以通过应用内的账号注销功能或联系客服提出删除请求。</p>
+                        </div>
+
+                        <div class="subsection">
+                            <h3 class="subsection-title">4. 撤回同意权</h3>
+                            <p>对于我们基于您的同意而收集和使用的个人信息，您有权随时撤回您的同意。但撤回同意可能会影响部分功能的正常使用。您可以通过应用内的设置或联系客服来撤回同意。</p>
+                        </div>
+
+                        <div class="subsection">
+                            <h3 class="subsection-title">5. 投诉权</h3>
+                            <p>如果您对我们的隐私政策或个人信息处理行为有任何疑问、意见或投诉，您可以通过联系我们的客服渠道进行反馈，我们将及时处理您的投诉并给予答复。</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="section">
+                <h2 class="section-title">九、未成年人保护</h2>
+                <div class="section-content">
+                    <p>本应用主要面向成年人。若您是未成年人，在使用本应用前，请确保您已获得家长或监护人的同意。我们将严格按照法律法规的要求保护未成年人的个人信息，不会在未获得法定监护人同意的情况下收集未成年人的个人信息，除非法律法规另有规定。</p>
+                </div>
+            </div>
+
+            <div class="section">
+                <h2 class="section-title">十、政策变更</h2>
+                <div class="section-content">
+                    <p>我们可能会根据法律法规的变化、业务发展的需要或其他原因适时修订本隐私政策。我们会在应用内发布修订后的隐私政策，并在政策修订生效前向您提示相关变更内容。请您定期查看本隐私政策，以便了解最新的政策信息。若您在政策变更后继续使用本应用，视为您同意接受修订后的隐私政策；若您不同意，您可以选择停止使用本应用。</p>
+                </div>
+            </div>
+
+            <div class="section">
+                <h2 class="section-title">十一、联系我们</h2>
+                <div class="section-content">
+                    <p>如果您对本隐私政策有任何疑问、意见或建议，或者需要行使您的相关权利，请通过以下方式联系我们：</p>
+                    
+                    <div class="contact-info">
+                        <h4>联系方式</h4>
+                        <div class="contact-item">开发者：史健廷</div>
+                        <div class="contact-item">联系邮箱：shijianting3955@gmail.com</div>
+                        <div class="contact-item">客服电话：17623159802</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="footer">
+            <p>本隐私政策的制定和解释权归史健廷所有。</p>
+            <p style="margin-top: 10px; opacity: 0.7;">© 2024 Flymby. All rights reserved.</p>
+        </div>
+    </div>
+</body>
+</html>
