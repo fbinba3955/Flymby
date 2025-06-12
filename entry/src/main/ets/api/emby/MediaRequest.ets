@@ -2,7 +2,7 @@ import Constants from '../../constants/Constants';
 import { Global } from '../../constants/Global';
 import { httpEmbyPost, httpRequestDelete, httpRequestGet, httpRequestGetStream, httpRequestPost } from '../HttpService';
 import ResponseResult from '../ResponseResult';
-import { Common } from '../../api/Common';
+import { Common } from '../Common';
 import { LatestRequestParam } from '../../viewmodel/request/LatestRequestParam';
 import { PlayUrlParams } from '../../viewmodel/media/PlayUrlParams';
 import { EpisodesRequest } from '../../viewmodel/request/EpisodesRequest';

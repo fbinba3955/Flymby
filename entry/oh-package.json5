@@ -1,12 +1,12 @@
 {
-  "name": "main",
+  "name": "entry",
   "version": "0.1.1",
   "description": "Please describe the basic information.",
   "main": "",
   "author": "",
   "license": "",
   "dependencies": {
-    "@ohos/common": "file:../../common"
+    "@ohos/common": "file:../common"
   },
   "devDependencies": {},
   "dynamicDependencies": {}
