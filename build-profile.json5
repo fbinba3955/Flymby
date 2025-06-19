@@ -75,6 +75,18 @@
           ]
         }
       ]
+    },
+    {
+      "name": "smartxplayer",
+      "srcPath": "./smartxplayer",
+      "targets": [
+        {
+          "name": "default",
+          "applyToProducts": [
+            "default"
+          ]
+        }
+      ]
     }
   ]
 }

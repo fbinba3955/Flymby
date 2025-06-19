@@ -1,0 +1,25 @@
+{
+  "name": "@qtfm/smartxplayer",
+  "version": "1.1.0",
+  "description": "SmartXPlayer是一个对AVPlayer进行二次封装的库, 支持本地音频和网络音频播放. 并进行了多线程改造, 播放器最终实现在子线程中进行, 性能全面提升. 另外还对AVSession进行处理. 并支持投播功能.",
+  "keywords": [
+    "SmartXPlayer",
+    "sxplayer",
+    "audioplayer",
+    "player",
+    "播放器",
+    "音频播放",
+    "qingting",
+    "蜻蜓FM"
+  ],
+  "main": "Index.ets",
+  "author": "qingtingfm",
+  "homepage": "https://gitee.com/qingtingfm/smartx-player",
+  "repository": "https://gitee.com/qingtingfm/smartx-player.git",
+  "license": "Apache-2.0",
+  "compatibleSdkVersion": "5.0.4(16)",
+  "compatibleSdkType": "HarmonyOS",
+  "packageType": "InterfaceHar",
+  "dependencies": {
+  }
+}

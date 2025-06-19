@@ -15,7 +15,7 @@ struct MediaSortComponent {
     const getImageParams: GetImageUrlByIdRequestData = {
       itemId: itemId,
       params: {
-        "MaxWidth": 200,
+        "MaxWidth": 800,
       }
     };
     return getImageParams;
@@ -35,7 +35,7 @@ struct MediaSortComponent {
               ImageView({imageUrl: CommonRequest.getImageUrlById(this.createImageUrlParams(item.Id))})
                 .margin({bottom: "5vp"})
                 .width("100%")
-                .height(110)
+                .height(100)
               Text(item.Name)
                 .fontSize("12fp")
                 .fontColor($r('app.color.text_main'))

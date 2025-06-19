@@ -1,0 +1,23 @@
+{
+  "module": {
+    "name": "smartxplayer",
+    "type": "shared",
+    "description": "$string:shared_desc",
+    "deviceTypes": [
+      "phone",
+      "tablet",
+      "2in1"
+    ],
+    "deliveryWithInstall": true,
+    "requestPermissions": [
+      {
+        // 系统授权
+        "name": "ohos.permission.INTERNET"
+      },
+      {
+        // 系统授权
+        "name": "ohos.permission.KEEP_BACKGROUND_RUNNING"
+      }
+    ]
+  }
+}
