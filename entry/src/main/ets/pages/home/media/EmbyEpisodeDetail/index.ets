@@ -6,7 +6,6 @@ import { curves } from '@kit.ArkUI'
 import { MediaRequest } from '../../../../api/emby/MediaRequest';
 import ResponseResult from '../../../../api/ResponseResult';
 import UiUtils from '../../../../utils/UiUtil';
-import { Item } from '../../../../viewmodel/home/ResumesResponse';
 import { EpisodesRequest } from '../../../../viewmodel/request/EpisodesRequest';
 import window from '@ohos.window';
 import { ShowsEpisodesRequest } from '../../../../viewmodel/request/ShowsEpisodesRequest';
@@ -14,7 +13,6 @@ import { EpisodeDetailResponse } from '../../../../viewmodel/response/EpisodeDet
 import { EpisodesResponse } from '../../../../viewmodel/response/EpisodesResponse';
 import { CommonRequest } from '../../../../api/emby/CommonRequest';
 import { PlaybackResponse } from '../../../../viewmodel/media/PlaybackResponse';
-import StringUtil from '../../../../utils/StringUtil';
 import { Logger } from '@ohos/common';
 import { NextUpRequest } from '../../../../viewmodel/request/NextUpRequest';
 import { NextUpResponse } from '../../../../viewmodel/response/NextUpResponse';
@@ -44,7 +42,7 @@ export function EmbyEpisodeDetailBuilder(name: string, param: Object) {
 export struct EmbyEpisodeDetail {
   @Consume('navPathStack') navPathStack: NavPathStack;
   private preferencesManager?: PreferencesManager
-  private mPlayerIndex: number = 0
+  private mPlayerIndex: number = 0 // 0：内置播放器 2：WL播放器
   curve = curves.interpolatingSpring(10, 1, 228, 30) //创建一个阶梯曲线
   param: Record<string, Object> = {}
   @State videoType: string = 'Series' // 影片类型 Series: 剧集, Movie: 电影 Episode:单集
@@ -320,35 +318,19 @@ export struct EmbyEpisodeDetail {
       maxWidth: 800,
       imageType: ImageType.主要图片
     })
-    if (this.mPlayerIndex === 0 || this.mPlayerIndex === 2) {
-      const targetPage = this.mPlayerIndex === 0 ? 'Player' : 'WlPlayer'
-      if (currentIndex && currentIndex > 0) {
-        playerParam.videoType = 'list'
-        playerParam.items = this.mEpisodesInfo?.Items
-        playerParam.currentIndex = currentIndex
-        playerParam.coverUrl = coverUrl
-        this.navPathStack?.pushPathByName(targetPage, playerParam)
-      } else {
-        playerParam.videoType = this.mEpisodeDetail?.Type || ''
-        playerParam.currentIndex = 0
-        playerParam.item = this.mEpisodeDetail
-        playerParam.coverUrl = coverUrl
-        this.navPathStack?.pushPathByName(targetPage, playerParam)
-      }
+    const targetPage = this.mPlayerIndex === 0 ? 'Player' : 'WlPlayer'
+    if (currentIndex && currentIndex > 0) {
+      playerParam.videoType = 'list'
+      playerParam.items = this.mEpisodesInfo?.Items
+      playerParam.currentIndex = currentIndex
+      playerParam.coverUrl = coverUrl
+      this.navPathStack?.pushPathByName(targetPage, playerParam)
     } else {
-      if (currentIndex && currentIndex > 0) {
-        playerParam.videoType = 'list'
-        playerParam.items = this.mEpisodesInfo?.Items
-        playerParam.currentIndex = currentIndex
-        playerParam.coverUrl = coverUrl
-        this.navPathStack?.pushPathByName('IjkPlayer', playerParam)
-      } else {
-        playerParam.videoType = this.videoType || ''
-        playerParam.itemId = this.itemId || ''
-        playerParam.itemName = this.itemName || ''
-        playerParam.coverUrl = coverUrl
-        this.navPathStack?.pushPathByName('IjkPlayer', playerParam)
-      }
+      playerParam.videoType = this.mEpisodeDetail?.Type || ''
+      playerParam.currentIndex = 0
+      playerParam.item = this.mEpisodeDetail
+      playerParam.coverUrl = coverUrl
+      this.navPathStack?.pushPathByName(targetPage, playerParam)
     }
   }
 

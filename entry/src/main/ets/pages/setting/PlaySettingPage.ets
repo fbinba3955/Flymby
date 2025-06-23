@@ -101,42 +101,7 @@ export struct PlaySettingPage {
               .fontSize(15)
               .fontWeight(FontWeight.Bold)
               .fontColor($r('app.color.text_main'))
-            Text(`内置播放器。支持HDR,性能较好。`)
-              .fontSize(12)
-              .fontColor($r('app.color.text_tip'))
-              .margin({ top: 5 })
-              .width('80%')
-          }
-          .alignItems(HorizontalAlign.Start)
-        }
-        .width('100%')
-        .alignItems(VerticalAlign.Center)
-        .padding({
-          top: 10,
-          bottom: 10,
-          left: 10,
-          right: 10
-        })
-      }
-
-      ListItem() {
-        Row() {
-          Radio({ value: 'radio1', group: 'radioGroup' })
-            .checked(this.mPlayerIndex === 1)
-            .margin({ right: 10 })
-            .onChange((isChecked: boolean) => {
-              if (isChecked) {
-                this.mPlayerIndex = 1
-                this.preferencesManager?.put("playerIndex", 1)
-                this.preferencesManager?.flush()
-              }
-            })
-          Column() {
-            Text('IJK播放器')
-              .fontSize(15)
-              .fontWeight(FontWeight.Bold)
-              .fontColor($r('app.color.text_main'))
-            Text(`第三方播放器。性能一般。`)
+            Text(`内置播放器。支持HDR。播放性能好。`)
               .fontSize(12)
               .fontColor($r('app.color.text_tip'))
               .margin({ top: 5 })
@@ -171,7 +136,7 @@ export struct PlaySettingPage {
               .fontSize(15)
               .fontWeight(FontWeight.Bold)
               .fontColor($r('app.color.text_main'))
-            Text(`第三方播放器。支持字幕、音轨切换。`)
+            Text(`第三方播放器。支持字幕、音轨切换。兼容性强。`)
               .fontSize(12)
               .fontColor($r('app.color.text_tip'))
               .margin({ top: 5 })

@@ -25,14 +25,6 @@
       }
     },
     {
-      "name": "IjkPlayer",
-      "pageSourceFile": "src/main/ets/pages/player/IjkPlayer.ets",
-      "buildFunction": "IjkPlayerBuilder",
-      "data": {
-        "description": "IjkPlayer"
-      }
-    },
-    {
       "name": "MediaStorePage",
       "pageSourceFile": "src/main/ets/pages/home/media/MediaStorePage.ets",
       "buildFunction": "MediaStorePageBuilder",

@@ -62,6 +62,12 @@ struct Index {
     const displayMode = this.preferencesManager?.get("displayIndex", ConfigurationConstant.ColorMode.COLOR_MODE_LIGHT) as number
     getContext() .getApplicationContext().setColorMode(displayMode)
     this.initServers()
+    // 播放器，如果历史选择的是1，修改为0
+    const playerIndex = this.preferencesManager?.get("playerIndex", 0) as number
+    if (playerIndex === 1) {
+      this.preferencesManager?.put("playerIndex", 0)
+      this.preferencesManager?.flush()
+    }
   }
 
   initServers() {
