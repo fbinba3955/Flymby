@@ -4,11 +4,14 @@ import deviceInfo from '@ohos.deviceInfo'
 import featureAbility from '@ohos.ability.featureAbility'
 import bundleManager from '@ohos.bundle.bundleManager'
 import { AuthenticateByNameResponse } from '../viewmodel/response/AuthenticateByNameResponse'
+import { AppUtil } from '@pura/harmony-utils'
 
 
 export class Common {
 
   static baseUrl: string = 'https://www.wzhi.top'
+
+  static appVersionName: string = AppUtil.getVersionName();
 
   static embyClient: string = 'Flymby'
   static embyDeviceName: string = deviceInfo.brand
@@ -31,6 +34,7 @@ export class Common {
       "content-type": 'application/x-www-form-urlencoded',
       "accept-language": 'zh-CN,zh;q=0.9,en;q=0.8,en-GB;q=0.7,en-US;q=0.6',
       "authorization": authorization,
+      "User-Agent": "Flymby/" + Common.appVersionName + " (HarmonyOS)",
     }
 
     return embyLoginHeader;
@@ -44,6 +48,7 @@ export class Common {
     header['X-Emby-Client-Version'] = this.embyClientVersion
     header['X-Emby-Token'] = Global.currentServerInfo?.accessToken as string
     header['accept'] = "application/json"
+    header["User-Agent"] = "Flymby/" + Common.appVersionName + " (HarmonyOS)"
     return header
   }
   static getBaseUrl: () => string = () => {
