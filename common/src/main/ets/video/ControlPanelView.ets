@@ -18,7 +18,7 @@ import { StringUtil } from "../utils/StringUtil";
 export struct ControlPanelView {
   @Prop canLast: boolean = false
   @Prop canNext: boolean = false
-  @Prop subtitleTracks: SubTitleInfo[]
+  @Prop subtitleTracks: WlTrackInfoBean[]
   @Prop videoTracks: WlTrackInfoBean[]
   @Prop audioTracks: WlTrackInfoBean[]
   @Prop currentSubTitleIndex: number

@@ -12,6 +12,7 @@ export class PlayerParam {
   // list:列表播放 items必要
   // single:单个播放 mediaUrl必要
   videoType?: string = ""
+  playerType: string = 'default' // 默认播放器类型，default: 默认播放器，wl:万里播放器
   itemId?: string
   itemName?: string
   subName?: string

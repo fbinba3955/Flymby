@@ -14,6 +14,7 @@ import Constants from '../constants/Constants'
 import { AudioBookShelfLoginInfo } from './audiobookshelf/model/AudioBookShelfLoginInfo'
 import { Global } from '../constants/Global'
 import StringUtil from '../utils/StringUtil'
+import { DialogHelper, Orientation } from '@pura/harmony-dialog'
 
 interface tabItem {
   value: string,
@@ -61,6 +62,7 @@ struct Index {
     // 设置显示模式
     const displayMode = this.preferencesManager?.get("displayIndex", ConfigurationConstant.ColorMode.COLOR_MODE_LIGHT) as number
     getContext() .getApplicationContext().setColorMode(displayMode)
+    this.initDialog()
     this.initServers()
     // 播放器，如果历史选择的是1，修改为0
     const playerIndex = this.preferencesManager?.get("playerIndex", 0) as number
@@ -93,6 +95,12 @@ struct Index {
         Global.currentServerInfo = JSON.parse(serverInfoStr) as ServerInfoData
       }
     }
+  }
+
+  initDialog() {
+    DialogHelper.setDefaultConfig((config) => {
+      config.uiAbilityContext = getContext(this) as common.UIAbilityContext;
+    });
   }
 
   changeTabIndex: (tabIndex: number) => void =

@@ -2,6 +2,8 @@ import { promptAction, TipsDialog, window } from '@kit.ArkUI';
 import { common } from '@kit.AbilityKit';
 import { resourceManager } from '@kit.LocalizationKit';
 import { WidthHeightData } from '../viewmodel/common/WidthHeightData';
+import { DialogHelper } from '@pura/harmony-dialog';
+import { Global } from '../constants/Global';
 
 interface UiUtilsInterface {
   toast: Function,
@@ -11,7 +13,9 @@ interface UiUtilsInterface {
   isHorizontal: Function,
   getWindowWH: Function,
   setOrientationListener: Function,
-  removeOrientationListener: Function
+  removeOrientationListener: Function,
+  showLoadingDialog: Function,
+  hideLoadingDialog: Function
 }
 
 export interface WindowInfo {
@@ -125,6 +129,24 @@ const isHorizontal = (context: Context) => {
   return context.resourceManager.getConfigurationSync().direction  === resourceManager.Direction.DIRECTION_VERTICAL
 }
 
+// 显示加载对话框
+const showLoadingDialog = () => {
+  Global.loadingDialogId = DialogHelper.showLoadingDialog({
+    content: "加载中…",
+    fontSize: 18,
+    padding: { top: 30, right: 50, bottom: 30, left: 50 },
+    autoCancel: true
+  })
+}
+
+// 隐藏加载对话框
+const hideLoadingDialog = () => {
+  if (Global.loadingDialogId) {
+    DialogHelper.closeDialog(Global.loadingDialogId)
+    Global.loadingDialogId = ''
+  }
+}
+
 
 const UiUtils: UiUtilsInterface = {
   toast: toast,
@@ -134,7 +156,9 @@ const UiUtils: UiUtilsInterface = {
   isHorizontal: isHorizontal,
   getWindowWH: getWindowWH,
   setOrientationListener: setOrientationListener,
-  removeOrientationListener: removeOrientationListener
+  removeOrientationListener: removeOrientationListener,
+  showLoadingDialog: showLoadingDialog,
+  hideLoadingDialog: hideLoadingDialog
 }
 
 

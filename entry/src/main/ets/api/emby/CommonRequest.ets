@@ -31,7 +31,6 @@ export class CommonRequest {
         methodPath += `&${key}=${params[key]}`;
       });
     }
-    Logger.info("getImageUrlById", Common.getBaseUrl() + Constants.slash + methodPath)
     return Common.getBaseUrl() + Constants.slash + methodPath
   }
   // 获取图片url

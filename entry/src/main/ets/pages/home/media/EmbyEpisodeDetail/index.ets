@@ -318,18 +318,21 @@ export struct EmbyEpisodeDetail {
       maxWidth: 800,
       imageType: ImageType.主要图片
     })
-    const targetPage = this.mPlayerIndex === 0 ? 'Player' : 'WlPlayer'
+    // const targetPage = this.mPlayerIndex === 0 ? 'Player' : 'WlPlayer'
+    const targetPage = this.mPlayerIndex === 0 ? 'Player' : 'EmbyPlayer'
     if (currentIndex && currentIndex > 0) {
       playerParam.videoType = 'list'
       playerParam.items = this.mEpisodesInfo?.Items
       playerParam.currentIndex = currentIndex
       playerParam.coverUrl = coverUrl
+      playerParam.playerType = this.mPlayerIndex === 0 ? 'default' : 'wl'
       this.navPathStack?.pushPathByName(targetPage, playerParam)
     } else {
       playerParam.videoType = this.mEpisodeDetail?.Type || ''
       playerParam.currentIndex = 0
       playerParam.item = this.mEpisodeDetail
       playerParam.coverUrl = coverUrl
+      playerParam.playerType = this.mPlayerIndex === 0 ? 'default' : 'wl'
       this.navPathStack?.pushPathByName(targetPage, playerParam)
     }
   }
