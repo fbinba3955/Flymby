@@ -1,6 +1,9 @@
-export declare class SubTitleInfo {
+export class SubTitleInfo {
   title: string
   subTitle?: string
-  getString(): string
-  toString(): string
+
+  constructor() {
+    this.title = ""
+    this.subTitle = ""
+  }
 }

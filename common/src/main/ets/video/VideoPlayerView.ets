@@ -26,9 +26,11 @@ import {
 import { PlayerStatus } from './model';
 import { StringUtil } from '../utils/StringUtil';
 import { AvManager, AvSessionCallback } from './AvManager';
-import { LogUtil, ToastUtil } from '@pura/harmony-utils';
+import { DialogUtil, LogUtil, ToastUtil } from '@pura/harmony-utils';
 import { PreferencesManager } from '../utils/PreferencesManager';
 import { DialogHelper, SpinType } from '@pura/harmony-dialog';
+import { BusinessError } from '@kit.BasicServicesKit';
+import { WidthHeightData } from '../model/WidthHeightData';
 
 // 播放器状态枚举
 export enum VideoPlayerStatus {
@@ -163,13 +165,12 @@ export struct VideoPlayerView {
   private preferencesManager?: PreferencesManager
   @Prop @Watch("onPlayParamChange") param: VideoPlayerParam = new VideoPlayerParam(); // 播放器参数
   private avManager: AvManager = new AvManager()
-  @Prop playerMode: string = 'default'; // wl表示使用WlPlayer，default或者空为默认播放器
   @State @Watch('watchPlayStatusChange') playerStatus: VideoPlayerStatus = VideoPlayerStatus.IDLE;
   @State currentTime: number = 0;
   @State totalTime: number = 0;
   @State centerText: string = '--';
   @State centerTextShow: boolean = false;
-  @State speed: string = '1f';
+  @State @Watch("watchSpeedChange") speed: string = '1f';
   @State windowWidth: number = 0;
   @State windowHeight: number = 0;
   @State currentNetDxSpeed: string = '0 KB/s';
@@ -177,14 +178,18 @@ export struct VideoPlayerView {
   dialogId: string = ''; // 用于标识加载对话框
   private reportProgressListener: number = 0
   @State @Watch('watchPlayStatusChange') mPlayerStatus: PlayerStatus = PlayerStatus.IDLE
-  private mSeekRecordTime: number = -1 // seek之前记录的当前的播放进度
-  private mAutoSubTitle: number = 0 // 自动开启中文字幕
+  // 控制面板相关
+  @State indicatorVisible: boolean = false
+  @State indicatorMainText: string = ""
+  @State indicatorSubText: string = ""
   // 字幕和音轨相关
   @State subtitleTracks: SubTitleInfo[] = [];
   @State videoTracks: WlTrackInfoBean[] = [];
   @State audioTracks: WlTrackInfoBean[] = [];
   @State currentSubTitleIndex: number = -1;
   @State currentAudioTrackIndex: number = -1;
+  // 页面相关
+  @State screenMode: window.Orientation = window.Orientation.USER_ROTATION_LANDSCAPE // 横竖屏,默认横屏
   // 尺寸相关
   videoWidth: number = 0
   videoHeight: number = 0
@@ -197,7 +202,7 @@ export struct VideoPlayerView {
   private wlPlayer: WlPlayer | null = null
   @State mVideoTracks: WlTrackInfoBean[] | undefined = undefined
   @State mAudioTracks: WlTrackInfoBean[] | undefined = undefined
-  @State mSubtitleTracks: WlTrackInfoBean[] | undefined = undefined
+  @State mSubtitleTracks: SubTitleInfo[] | undefined = undefined
   @State mCurrentSubTitleIndex: number = 0 // 当前字幕索引,默认0。
   @State mCurrentAudioIndex: number = 0 // 当前音轨索引,默认0
   private mWindow: window.Window | undefined = undefined;
@@ -236,41 +241,37 @@ export struct VideoPlayerView {
   }
 
   initWindowEvent() {
-    try {
-      let context = getContext(this) as common.UIAbilityContext;
-      let win = context.windowStage.getMainWindowSync();
-      this.mWindow = win;
-      this.mWindow?.setWindowLayoutFullScreen(true);
-      this.mWindow?.on("windowSizeChange", (size) => {
-        this.windowWidth = size.width;
-        this.windowHeight = size.height;
-      });
-
-      // 获取初始窗口尺寸
-      const properties = this.mWindow?.getWindowProperties();
-      if (properties) {
-        this.windowWidth = properties.windowRect.width;
-        this.windowHeight = properties.windowRect.height;
+    let context = getContext(this) as common.UIAbilityContext;
+    let win = context.windowStage.getMainWindowSync();
+    this.mWindow = win
+    this.mWindow?.setWindowLayoutFullScreen(true)
+    this.mWindow?.on("windowSizeChange", size => {
+      this.windowWidth = size.width
+      this.windowHeight = size.height
+      if (this.windowWidth > this.windowHeight) {
+        this.screenMode = window.Orientation.USER_ROTATION_LANDSCAPE
+      } else {
+        this.screenMode = window.Orientation.USER_ROTATION_PORTRAIT
       }
-    } catch (error) {
-      Logger.error('初始化窗口事件失败:', error);
-    }
+    })
+    const whData: WidthHeightData = this.getWindowWH(this.mWindow)
+    this.windowWidth = whData.width
+    this.windowHeight = whData.height
+  }
+
+  getWindowWH(windowClass: window.Window) {
+    //获取窗口属性
+    let properties = windowClass.getWindowProperties();
+    let rect = properties.windowRect;
+    const widthHeightData: WidthHeightData = new WidthHeightData(rect.width, rect.height)
+    return widthHeightData
   }
 
   async init() {
     this.preferencesManager = new PreferencesManager(getContext())
     // 自动加载字幕初始化
     if (this.preferencesManager?.has("autoSubTitle")) {
-      this.mAutoSubTitle = this.preferencesManager?.get("autoSubTitle", 0) as number
-    }
-    try {
-
-      if (this.param.mediaUrl) {
-        await this.loadVideo(this.param.mediaUrl);
-      }
-    } catch (error) {
-      Logger.error('初始化播放器失败:', error);
-      this.playerStatus = VideoPlayerStatus.ERROR;
+      // this.mAutoSubTitle = this.preferencesManager?.get("autoSubTitle", 0) as number
     }
   }
 
@@ -285,6 +286,7 @@ export struct VideoPlayerView {
     }
   }
 
+  // 初始化内置播放器
   initInnerPlayer() {
 
   }
@@ -299,6 +301,7 @@ export struct VideoPlayerView {
       } else {
         this.initInnerPlayer()
       }
+      // 设置状态为INITIALIZED
       this.playerStatus = VideoPlayerStatus.INITIALIZED;
       // 初始化字幕，内置播放器使用
       if (playerType === 'default') {
@@ -307,6 +310,11 @@ export struct VideoPlayerView {
 
       // 设置数据源并准备播放
       if (playerType === 'wl') {
+        // 设置播放参数
+        this.wlPlayer?.setAutoPlay(false) // 自动播放
+        this.wlPlayer?.setPlayModel(WlPlayModel.PLAYMODEL_AUDIO_VIDEO) // 播放音视频
+        this.wlPlayer?.setCodecType(WlCodecType.WL_CODEC_AUTO) // 硬解码优先
+        this.wlPlayer?.setVideoScale(this.wlComponentController?.getUniqueNum() || 0, WlScaleType.WL_SCALE_FIT)
         this.wlPlayer?.setSource(this.param.mediaUrl)
         this.wlPlayer?.prepare()
       }
@@ -334,7 +342,13 @@ export struct VideoPlayerView {
         // 获取当前视频的相关信息
         this.mVideoTracks = this.wlPlayer?.getVideoTracks()
         this.mAudioTracks = this.wlPlayer?.getAudioTracks()
-        this.mSubtitleTracks = this.wlPlayer?.getSubtitleTracks()
+        const wlSubtitleTracks = this.wlPlayer?.getSubtitleTracks() || []
+        this.mSubtitleTracks = wlSubtitleTracks.map(trackInfo => {
+          const _subTitleInfo = new SubTitleInfo()
+          _subTitleInfo.title = trackInfo.language || '未知字幕'
+          _subTitleInfo.subTitle = trackInfo.codecName?.toString() || '未知编码'
+          return _subTitleInfo
+        })
         if (this.mVideoTracks && this.mVideoTracks.length > 0) {
           const currentVideoTrackIndex = this.wlPlayer?.getVideoTrackIndex(WlTrackType.WL_TRACK_VIDEO)
           const track = this.mVideoTracks[currentVideoTrackIndex || 0]
@@ -401,23 +415,9 @@ export struct VideoPlayerView {
       onLoadInfo: (loadStatus: WlLoadStatus, progress: number, speed: number) => {
         Logger.info(`WlPlayer onLoadInfo: ${loadStatus}, progress: ${progress}, speed: ${speed}`);
         if (loadStatus === WlLoadStatus.WL_LOADING_STATUS_START) {
-          this.dialogId = DialogHelper.showLoadingDialog({
-            loadType: SpinType.spinP,
-            loadColor: Color.White,
-            loadSize: 70,
-            backgroundColor: '#BB000000',
-            content: "加载中…",
-            fontSize: 18,
-            padding: {
-              top: 30,
-              right: 50,
-              bottom: 30,
-              left: 50
-            },
-            autoCancel: true
-          })
+
         } else if (loadStatus === WlLoadStatus.WL_LOADING_STATUS_FINISH) {
-          DialogHelper.closeDialog(this.dialogId)
+
         }
       },
       onFirstFrameRendered: () => {
@@ -432,7 +432,6 @@ export struct VideoPlayerView {
       onSeekFinish: () => {
         Logger.info("WlPlayer onSeekFinish");
         DialogHelper.closeDialog(this.dialogId)
-        this.mSeekRecordTime = -1;
       },
       onAudioInterrupt: (type: WlAudioInterruptType, hint: WlAudioInterruptHint) => {
         LogUtil.error("WlPlayer", `onAudioInterrupt:${type.toString()}}- hint:${hint.toString()}`);
@@ -453,25 +452,6 @@ export struct VideoPlayerView {
     }, 10000) // 每10秒上报一次进度
   }
 
-  // 使用wlmedia播放器播放
-  playWithWlPlayer() {
-    if (!this.wlPlayer || !this.param.mediaUrl) {
-      return
-    }
-
-    Logger.info("WlPlayer playing url: " + this.param.mediaUrl)
-
-    // 设置播放参数
-    this.wlPlayer.setAutoPlay(false) // 自动播放
-    this.wlPlayer.setPlayModel(WlPlayModel.PLAYMODEL_AUDIO_VIDEO) // 播放音视频
-    this.wlPlayer.setCodecType(WlCodecType.WL_CODEC_AUTO) // 硬解码优先
-    this.wlPlayer.setVideoScale(this.wlComponentController?.getUniqueNum() || 0, WlScaleType.WL_SCALE_FIT)
-
-    // 设置数据源并准备播放
-    this.wlPlayer.setSource(this.param.mediaUrl)
-    this.wlPlayer.prepare()
-  }
-
   // 播放状态变化
   watchPlayStatusChange() {
     Logger.info("Player status changed: " + this.mPlayerStatus)
@@ -482,7 +462,7 @@ export struct VideoPlayerView {
           onSuccess: () => { // 播控中心注册成功
             Logger.info("AVSession registered successfully")
           },
-          onError: (error) => {
+          onError: (error: BusinessError | string) => {
             Logger.error("AVSession registration failed", error.toString())
           }
         })
@@ -546,7 +526,7 @@ export struct VideoPlayerView {
           }
           callback?.onSuccess()
         },
-        onError: (error) => {
+        onError: (error: BusinessError | string) => {
           callback?.onError(error)
         }
       })
@@ -555,12 +535,12 @@ export struct VideoPlayerView {
   // 初始化字幕轨道
   initSubtitleTracks() {
     if (this.param.subtitleList && this.param.subtitleList.length > 0) {
-      this.subtitleTracks = this.param.subtitleList.map((item, index) => {
-        const subtitleInfo = new SubTitleInfo();
-        subtitleInfo.title = `字幕 ${index + 1}`;
-        subtitleInfo.subTitle = item.text || '';
-        return subtitleInfo;
-      });
+      // this.subtitleTracks = this.param.subtitleList.map((item, index) => {
+      //   const subtitleInfo = new SubTitleInfo();
+      //   subtitleInfo.title = `字幕 ${index + 1}`;
+      //   subtitleInfo.subTitle = item.text || '';
+      //   return subtitleInfo;
+      // });
     }
   }
 
@@ -592,9 +572,16 @@ export struct VideoPlayerView {
 
   async play(): Promise<void> {
     try {
-      Logger.info('开始播放');
-      this.playerStatus = VideoPlayerStatus.PLAYING;
-      this.startTimeUpdate();
+      if (this.param.playerType === 'wl') {
+        if (!this.wlPlayer) {
+          return
+        }
+        if (this.mPlayerStatus === PlayerStatus.PAUSED) {
+          // 从暂停状态恢复播放
+          this.wlPlayer.resume()
+          this.mPlayerStatus = PlayerStatus.PLAYING
+        }
+      }
     } catch (error) {
       Logger.error('播放失败:', error);
       this.playerStatus = VideoPlayerStatus.ERROR;
@@ -604,7 +591,15 @@ export struct VideoPlayerView {
   pause(): void {
     try {
       Logger.info('暂停播放');
-      this.playerStatus = VideoPlayerStatus.PAUSED;
+      if (this.param.playerType === "wl") {
+        if (!this.wlPlayer) {
+          return
+        }
+        this.wlPlayer.pause()
+        this.mPlayerStatus = PlayerStatus.PAUSED
+      } else {
+
+      }
     } catch (error) {
       Logger.error('暂停失败:', error);
     }
@@ -621,11 +616,51 @@ export struct VideoPlayerView {
 
   seekTo(timeMs: number): void {
     try {
-      Logger.info('跳转到:', timeMs + "");
-      this.currentTime = timeMs;
+      let _seekTime = timeMs
+      if (_seekTime < 0) {
+        _seekTime = 30
+      }
+      const newTime = (this.currentTime / 1000) + _seekTime
+      const maxTime = this.totalTime / 1000
+      const targetTime = Math.min(newTime, maxTime)
+      if (this.wlPlayer) {
+        this.wlPlayer.seek(targetTime) // 单位是秒
+      } else {
+
+      }
+      this.centerText = `快进 ${_seekTime}s`
+      this.centerTextShow = true
+      setTimeout(() => {
+        this.centerTextShow = false
+      }, 1000)
     } catch (error) {
       Logger.error('跳转失败:', error);
     }
+  }
+
+  // 设置播放速度
+  watchSpeedChange() {
+    if (!this.wlPlayer) return
+
+    let speedValue = 1.0
+    switch (this.speed) {
+      case '1f':
+        speedValue = 1.0
+        break
+      case '1.25f':
+        speedValue = 1.25
+        break
+      case '1.5f':
+        speedValue = 1.5
+        break
+      case '2f':
+        speedValue = 2.0
+        break
+      default:
+        speedValue = 1.0
+        break
+    }
+    this.wlPlayer.setSpeed(speedValue)
   }
 
   // 开始时间更新
@@ -640,54 +675,93 @@ export struct VideoPlayerView {
 
   // 快进
   fastForward(seekTime: number): void {
-    if (seekTime === -1) {
-      // 双击快进10秒
-      seekTime = 10000;
+    if (this.param.playerType === 'wl') {
+      if (!this.wlPlayer) return
+      let _seekTime = seekTime
+      if (_seekTime < 0) {
+        _seekTime = 30
+      }
+      const newTime = (this.currentTime / 1000) + _seekTime
+      const maxTime = this.totalTime / 1000
+      const targetTime = Math.min(newTime, maxTime)
+
+      this.wlPlayer.seek(targetTime) // 单位是秒
+      this.indicatorMainText = `快进 ${_seekTime}s`
+      this.indicatorVisible = true
+      setTimeout(() => {
+        this.indicatorVisible = false
+      }, 1000)
+    } else {
+      Logger.warn('当前播放器不支持快进功能');
+      ToastUtil.showToast("当前播放器不支持快进功能");
     }
-    const newTime = Math.min(this.currentTime + seekTime, this.totalTime);
-    this.seekTo(newTime);
-    this.centerTextShow = true;
-    this.centerText = `快进 ${seekTime / 1000}秒`;
-    setTimeout(() => {
-      this.centerTextShow = false;
-    }, 1000);
   }
 
   // 快退
   backForward(seekTime: number): void {
-    if (seekTime === -1) {
-      // 双击快退10秒
-      seekTime = 10000;
+    if (this.param.playerType === 'wl') {
+      if (!this.wlPlayer) return
+      let _seekTime = seekTime
+      if (_seekTime < 0) {
+        _seekTime = 15
+      }
+      const newTime = (this.currentTime / 1000) - _seekTime
+      const targetTime = Math.max(newTime, 0)
+
+      this.wlPlayer.seek(targetTime)
+      this.indicatorMainText = `快退 ${_seekTime}s`
+      this.indicatorVisible = true
+      setTimeout(() => {
+        this.indicatorVisible = false
+      }, 1000)
+    } else {
+      Logger.warn('当前播放器不支持快退功能');
+      ToastUtil.showToast("当前播放器不支持快退功能");
     }
-    const newTime = Math.max(this.currentTime - seekTime, 0);
-    this.seekTo(newTime);
-    this.centerTextShow = true;
-    this.centerText = `快退 ${seekTime / 1000}秒`;
-    setTimeout(() => {
-      this.centerTextShow = false;
-    }, 1000);
   }
 
   // 上一集
   lastEpisode(): void {
     Logger.info('播放上一集');
     // 实现上一集逻辑
+    if (this.doLastEpisode) {
+      this.doLastEpisode();
+    } else {
+      ToastUtil.showToast("没有上一集可播放");
+    }
   }
 
   // 下一集
   nextEpisode(): void {
     Logger.info('播放下一集');
     // 实现下一集逻辑
+    if (this.doNextEpisode) {
+      this.doNextEpisode();
+    } else {
+      ToastUtil.showToast("没有下一集可播放");
+    }
   }
 
   // 切换屏幕模式
   changeScreenMode(): void {
     try {
-      Logger.info('切换屏幕模式');
-      // 实现屏幕旋转逻辑
+      if (this.screenMode === window.Orientation.USER_ROTATION_LANDSCAPE) {
+        this.setOrientation(window.Orientation.USER_ROTATION_PORTRAIT);
+      } else if (this.screenMode === window.Orientation.USER_ROTATION_PORTRAIT) {
+        this.setOrientation(window.Orientation.USER_ROTATION_LANDSCAPE);
+      }
     } catch (error) {
       Logger.error('切换屏幕模式失败:', error);
     }
+  }
+
+  // 设置窗口方向
+  setOrientation(orientation: number) {
+    this.mWindow?.setPreferredOrientation(orientation).then((data) => {
+      console.log('setWindowOrientation: ' + orientation + ' Succeeded. Data: ' + JSON.stringify(data));
+    }).catch((err: string) => {
+      console.log('setWindowOrientation: Failed. Cause: ' + JSON.stringify(err));
+    });
   }
 
   // 滑动进度条
@@ -714,19 +788,13 @@ export struct VideoPlayerView {
     Logger.info(`切换音轨: ${index} - ${trackInfo.language}`);
   }
 
-  // 播放速度切换
-  onSpeedChange(speed: string): void {
-    this.speed = speed;
-    Logger.info(`切换播放速度: ${speed}`);
-  }
-
   cleanup() {
     this.mSubTitleViewController?.stopWatch();
   }
 
   build() {
     Stack() {
-      if (this.playerMode == 'wl') {
+      if (this.param.playerType == 'wl') {
         // 最底层，播放视频 - 使用wlmedia的XComponent
         XComponent({
           id: 'wlVideoXComponent',
@@ -734,12 +802,6 @@ export struct VideoPlayerView {
           controller: this.wlComponentController
         })
           .onLoad(() => {
-            if (this.wlPlayer && !this.wlComponentController) {
-              // 如果已经有媒体URL，开始播放
-              if (this.param.mediaUrl) {
-                this.playWithWlPlayer()
-              }
-            }
           })
           .width("100%")
           .height("100%")
@@ -772,6 +834,7 @@ export struct VideoPlayerView {
         audioTracks: this.mAudioTracks,
         currentSubTitleIndex: this.mCurrentSubTitleIndex,
         currentAudioTrackIndex: this.mCurrentAudioIndex,
+        videoPlayerParam: this.param,
         speed: this.speed,
         currentTime: this.currentTime,
         totalTime: this.totalTime,
@@ -787,16 +850,17 @@ export struct VideoPlayerView {
         changeScreenMode: (): void => this.changeScreenMode(),
         windowHeight: this.windowHeight,
         windowWidth: this.windowWidth,
+        indicatorVisible: this.indicatorVisible,
+        indicatorSubText: this.indicatorSubText,
+        indicatorMainText: this.indicatorMainText,
         onSlideOver: value => {
-          this.mSeekRecordTime = value
-          // this.loadingController.open()
           // 使用wlmedia的seek方法
           this.wlPlayer?.seek(value / 1000)
-          this.centerTextShow = false
+          this.indicatorVisible = false
         },
         onSliding: value => {
-          this.centerTextShow = true
-          this.centerText = StringUtil.number2time(value) + "/" + StringUtil.number2time(this.totalTime)
+          this.indicatorVisible = true
+          this.indicatorMainText = StringUtil.number2time(value) + "/" + StringUtil.number2time(this.totalTime)
         },
         pause: (): void => this.pause(),
         play: (): Promise<void> => this.play(),

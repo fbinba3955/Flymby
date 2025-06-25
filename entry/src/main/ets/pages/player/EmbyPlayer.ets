@@ -6,7 +6,7 @@ import ResponseResult from "../../api/ResponseResult";
 import { MediaRequest } from "../../api/emby/MediaRequest";
 import { Global } from "../../constants/Global";
 import { Common } from '../../api/Common';
-import { LogUtil, ToastUtil } from "@pura/harmony-utils";
+import { AppUtil, LogUtil, ToastUtil } from "@pura/harmony-utils";
 import { MediaSource, PlaybackResponse } from "../../viewmodel/media/PlaybackResponse";
 import { PlayUrlParams } from "../../viewmodel/media/PlayUrlParams";
 import UiUtils from "../../utils/UiUtil";
@@ -27,9 +27,8 @@ struct EmbyPlayer {
         // 最底层，播放视频 - 使用wlmedia的XComponent
         VideoPlayerView({
           param: this.currentVideoParam,
-          playerMode: 'wl',
           doReportPlay: (time): void => this.doReportPlay(time),
-          doReportProgress: (value: number, playStatus: PlayerStatus) : void => this.doReportProgress(value, playStatus),
+          doReportProgress: (value: number, playStatus: PlayerStatus): void => this.doReportProgress(value, playStatus),
           doReportStop: (time): void => this.doReportStop(time),
           doLastEpisode: () => {
             if (this.mCurrentIndex > 1) {
@@ -65,10 +64,8 @@ struct EmbyPlayer {
   // 路由相关
   param: PlayerParam = new PlayerParam()
   @Consume('navPathStack') navPathStack: NavPathStack
-
   // 组件相关
   mLoadingDialogId: string = '' // loading dialog id
-
   // 播放相关
   @State currentVideoParam: VideoPlayerParam = new VideoPlayerParam()
   @State videoType: string = 'Series' // 视频类型，Series, Movie, Single, List
@@ -84,15 +81,16 @@ struct EmbyPlayer {
   }
 
   onWillDisappear() {
-
+    AppUtil.setWindowKeepScreenOn(false)
   }
 
   onShown() {
-
+    // 屏幕常亮
+    AppUtil.setWindowKeepScreenOn(true)
   }
 
   onHidden() {
-
+    AppUtil.setWindowKeepScreenOn(false)
   }
 
   init() {
@@ -129,7 +127,8 @@ struct EmbyPlayer {
     if (this.mCurrentIndex > 0) {
       // 重新设置PlayerParam
       this.mCurrentEpisodeInfo = this.mEpisodeList?.find(ele => ele.IndexNumber === this.mCurrentIndex) as EpisodesItem
-      const _result = await to(this.getPlaybackInfo(this.mCurrentEpisodeInfo.Id).finally(() => {}))
+      const _result = await to(this.getPlaybackInfo(this.mCurrentEpisodeInfo.Id).finally(() => {
+      }))
       if (_result.error) {
         return;
       }
@@ -147,7 +146,7 @@ struct EmbyPlayer {
           itemId: this.mCurrentEpisodeInfo.Id,
           subName: _subName,
           playerType: this.param.playerType,
-          canLast: this.mCurrentIndex -1 > 0, // 是否可以上一个
+          canLast: this.mCurrentIndex - 1 > 0, // 是否可以上一个
           canNext: this.mCurrentIndex - 1 < (this.mEpisodeList?.length || 0) - 1, // 是否可以下一个
         }
       } else {
@@ -158,7 +157,7 @@ struct EmbyPlayer {
   }
 
   // 获取播放信息
-  async getPlaybackInfo(itemId: string) : Promise<PlaybackResponse> {
+  async getPlaybackInfo(itemId: string): Promise<PlaybackResponse> {
     UiUtils.showLoadingDialog()
     const response: ResponseResult = await MediaRequest.postPlaybackInfo(itemId || '')
     UiUtils.hideLoadingDialog()
@@ -203,11 +202,12 @@ struct EmbyPlayer {
 
   // 上报播放进度
   doReportProgress(value: number, playStatus: PlayerStatus) {
-    this.mPlaybackInfo && this.param.itemId && doReportProgress(this.mPlaybackInfo, this.param.itemId, value, playStatus)
+    this.mPlaybackInfo && this.param.itemId &&
+    doReportProgress(this.mPlaybackInfo, this.param.itemId, value, playStatus)
   }
 
   // 上报播放结束
   doReportStop(time: number) {
-    this.mPlaybackInfo && this.param.itemId && doReportStop(this.mPlaybackInfo , this.param.itemId, time)
+    this.mPlaybackInfo && this.param.itemId && doReportStop(this.mPlaybackInfo, this.param.itemId, time)
   }
 }

@@ -13,12 +13,56 @@ import { WlTrackInfoBean } from "libwlmedia/src/main/ets/com/ywl5320/wlmedia/bea
 import { Logger } from "../utils/Logger";
 import { SubTitleInfo } from "../model/SubTitleInfo";
 import { StringUtil } from "../utils/StringUtil";
+import { VideoPlayerParam } from "./VideoPlayerView";
+
+/**
+ * 通用状态指示器组件
+ */
+@Component
+struct StatusIndicator {
+  @Prop visible: boolean = false
+  @Prop mainText: string = ""
+  @Prop subText?: string
+  @Prop mainTextColor?: Resource = $r('app.color.white')
+  @Prop subTextColor?: Resource = $r('app.color.main')
+
+  build() {
+    if (this.visible) {
+      Row() {
+        Text(this.mainText)
+          .fontSize(24)
+          .fontColor(this.mainTextColor)
+          .fontWeight(FontWeight.Bold)
+          .margin({ right: this.subText ? 8 : 0 })
+
+        if (this.subText) {
+          Text(this.subText)
+            .fontSize(20)
+            .fontColor(this.subTextColor)
+            .fontWeight(FontWeight.Bold)
+        }
+      }
+      .justifyContent(FlexAlign.Center)
+      .alignItems(VerticalAlign.Center)
+      .padding({ left: 16, right: 16, top: 8, bottom: 8 })
+      .backgroundColor($r('app.color.black'))
+      .borderRadius(8)
+      .opacity(0.8)
+      .position({ x: "50%", y: "20%" })
+      .translate({ x: '-50%', y: 0 })
+      .animation({
+        duration: 200,
+        curve: Curve.EaseInOut
+      })
+    }
+  }
+}
 
 @Component
 export struct ControlPanelView {
   @Prop canLast: boolean = false
   @Prop canNext: boolean = false
-  @Prop subtitleTracks: WlTrackInfoBean[]
+  @Prop subtitleTracks: SubTitleInfo[]
   @Prop videoTracks: WlTrackInfoBean[]
   @Prop audioTracks: WlTrackInfoBean[]
   @Prop currentSubTitleIndex: number
@@ -31,8 +75,12 @@ export struct ControlPanelView {
   @Prop subName: string
   @Prop currentNetDxSpeed: string
   @Prop loadingSubTitle: boolean
+  @Prop videoPlayerParam: VideoPlayerParam
   @Prop @Watch('formatVHeight') windowHeight: number = 0
   @Prop @Watch('formatVWidth') windowWidth: number = 0
+  @Prop @Watch('indicatorVisibleChange') indicatorVisible: boolean = false
+  @Prop indicatorMainText: string = ""
+  @Prop indicatorSubText: string = ""
 
   // 虚拟尺寸的屏幕，鸿蒙坐标计算使用的vp
   @State windowVWidth: number = 0;
@@ -75,6 +123,11 @@ export struct ControlPanelView {
 
   // 操作锁定相关
   @State isOperationLocked: boolean = false // 是否锁定操作
+
+  // 指示器相关
+  @State mIndicatorVisible: boolean = false
+  @State mIndicatorMainText: string = ""
+  @State mIndicatorSubText: string = ""
 
   @Builder
   customBuilder() {
@@ -128,6 +181,10 @@ export struct ControlPanelView {
     }
   }
 
+  indicatorVisibleChange() {
+    this.mIndicatorVisible = this.indicatorVisible
+  }
+
   // 使用父组件@Builder装饰的方法初始化子组件@BuilderParam
   @BuilderParam customBuilderParam: () => void = this.customBuilder;
   fastForward: (value: number) => void = () => {
@@ -168,6 +225,8 @@ export struct ControlPanelView {
     if (this.isLongPressing) return
 
     this.isLongPressing = true
+    this.mIndicatorMainText = "2x"
+    this.mIndicatorSubText = ">>"
     this.originalSpeed = this.speed
     this.showControlPanel = false // 隐藏控制面板
 
@@ -180,6 +239,8 @@ export struct ControlPanelView {
   endLongPressSpeedUp() {
     if (!this.isLongPressing) return
 
+    this.mIndicatorMainText = ""
+    this.mIndicatorSubText = ""
     this.isLongPressing = false
 
     // 恢复原始播放速度
@@ -859,7 +920,7 @@ export struct ControlPanelView {
                 style: SliderStyle.OutSet
               })
                 .blockColor(this.isSliding ? $r('app.color.main') : $r('app.color.white'))// 滑块颜色
-                .blockSize({ width: 5, height: 5 })// 滑块大小
+                .blockSize({ width: 10, height: 10 })// 滑块大小
                 .trackColor($r('app.color.dark_gray'))// 未滑动部分颜色
                 .selectedColor(this.isSliding ? $r('app.color.main') : $r('app.color.white'))// 已滑动部分颜色
                 .stepColor($r('app.color.main'))
@@ -1001,33 +1062,14 @@ export struct ControlPanelView {
         })
       }
 
-      // 长按倍速播放指示器
-      if (this.isLongPressing && !this.isOperationLocked) {
-        Row() {
-          Text("2x")
-            .fontSize(24)
-            .fontColor($r('app.color.white'))
-            .fontWeight(FontWeight.Bold)
-            .margin({ right: 8 })
-
-          Text(">>")
-            .fontSize(20)
-            .fontColor($r('app.color.main'))
-            .fontWeight(FontWeight.Bold)
-        }
-        .justifyContent(FlexAlign.Center)
-        .alignItems(VerticalAlign.Center)
-        .padding({ left: 16, right: 16, top: 8, bottom: 8 })
-        .backgroundColor($r('app.color.black'))
-        .borderRadius(8)
-        .opacity(0.8)
-        .position({ x: '50%', y: '20%' })
-        .translate({ x: '-50%', y: 0 })
-        .animation({
-          duration: 200,
-          curve: Curve.EaseInOut
-        })
-      }
+      // 长按倍速播放指示器 - 使用通用状态指示器组件
+      StatusIndicator({
+        visible: (this.isLongPressing && !this.isOperationLocked) || this.mIndicatorVisible,
+        mainText: this.mIndicatorMainText || this.indicatorMainText,
+        subText: this.mIndicatorSubText || this.indicatorSubText,
+        mainTextColor: $r('app.color.white'),
+        subTextColor: $r('app.color.main')
+      })
     }
     .width("100%")
     .height("100%")
