@@ -173,7 +173,6 @@ export struct VideoPlayerView {
   @State @Watch("watchSpeedChange") speed: string = '1f';
   @State windowWidth: number = 0;
   @State windowHeight: number = 0;
-  @State currentNetDxSpeed: string = '0 KB/s';
   @State loadingSubTitle: boolean = false;
   dialogId: string = ''; // 用于标识加载对话框
   private reportProgressListener: number = 0
@@ -241,7 +240,7 @@ export struct VideoPlayerView {
   }
 
   initWindowEvent() {
-    let context = getContext(this) as common.UIAbilityContext;
+    const context = getContext() as common.UIAbilityContext
     let win = context.windowStage.getMainWindowSync();
     this.mWindow = win
     this.mWindow?.setWindowLayoutFullScreen(true)
@@ -790,6 +789,9 @@ export struct VideoPlayerView {
 
   cleanup() {
     this.mSubTitleViewController?.stopWatch();
+    if (this.reportProgressListener) {
+      clearInterval(this.reportProgressListener)
+    }
   }
 
   build() {
@@ -841,15 +843,14 @@ export struct VideoPlayerView {
         playing: this.mPlayerStatus === PlayerStatus.PLAYING,
         itemName: this.param.itemName,
         subName: this.param.subName,
-        currentNetDxSpeed: this.currentNetDxSpeed,
         loadingSubTitle: false,
         fastForward: (seekTime): void => this.fastForward(seekTime),
         backForward: (seekTime): void => this.backForward(seekTime),
         lastEpisode: (): void => this.lastEpisode(),
         nextEpisode: (): void => this.nextEpisode(),
         changeScreenMode: (): void => this.changeScreenMode(),
-        windowHeight: this.windowHeight,
-        windowWidth: this.windowWidth,
+        windowHeight: px2vp(this.windowHeight),
+        windowWidth: px2vp(this.windowWidth),
         indicatorVisible: this.indicatorVisible,
         indicatorSubText: this.indicatorSubText,
         indicatorMainText: this.indicatorMainText,

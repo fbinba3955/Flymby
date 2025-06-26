@@ -13,6 +13,7 @@ import UiUtils from "../../utils/UiUtil";
 import { doReportPlay, doReportProgress, doReportStop } from "./ReportUtil";
 import { PlayerStatus } from "@ohos/common/src/main/ets/video/model";
 import to from "../../utils/to";
+import { common } from "@kit.AbilityKit";
 
 @Builder
 export function EmbyPlayerBuilder(name: string, playerParam: PlayerParam) {
@@ -64,6 +65,9 @@ struct EmbyPlayer {
   // 路由相关
   param: PlayerParam = new PlayerParam()
   @Consume('navPathStack') navPathStack: NavPathStack
+
+  @State mUIAbilityContext?: common.UIAbilityContext = undefined
+
   // 组件相关
   mLoadingDialogId: string = '' // loading dialog id
   // 播放相关
@@ -109,16 +113,10 @@ struct EmbyPlayer {
       }
     } else if (this.videoType === 'Movie') { // 电影
       const detail = this.param.item as EpisodeDetailResponse
-      this.currentVideoParam = {
-        mediaUrl: this.param.mediaUrl,
-        itemName: detail.Name,
-        itemId: detail.Id,
-        playerType: this.param.playerType,
-        canLast: false,
-        canNext: false,
-      }
+      this.playMovie(detail)
+    } else if (this.videoType === 'Music') { // 音乐
+
     }
-    // 设置PlayerParam
   }
 
   // 播放剧集切换时，触发
@@ -127,6 +125,10 @@ struct EmbyPlayer {
     if (this.mCurrentIndex > 0) {
       // 重新设置PlayerParam
       this.mCurrentEpisodeInfo = this.mEpisodeList?.find(ele => ele.IndexNumber === this.mCurrentIndex) as EpisodesItem
+      let _playedPercentage = 0 // 播放进度
+      if (this.mCurrentEpisodeInfo) {
+        _playedPercentage = this.mCurrentEpisodeInfo?.UserData?.PlayedPercentage || 0
+      }
       const _result = await to(this.getPlaybackInfo(this.mCurrentEpisodeInfo.Id).finally(() => {
       }))
       if (_result.error) {
@@ -145,6 +147,7 @@ struct EmbyPlayer {
           itemName: _itemName,
           itemId: this.mCurrentEpisodeInfo.Id,
           subName: _subName,
+          lastPlayedPercent: _playedPercentage,
           playerType: this.param.playerType,
           canLast: this.mCurrentIndex - 1 > 0, // 是否可以上一个
           canNext: this.mCurrentIndex - 1 < (this.mEpisodeList?.length || 0) - 1, // 是否可以下一个
@@ -153,6 +156,40 @@ struct EmbyPlayer {
         ToastUtil.showToast("无可播放资源");
         LogUtil.error("无可播放资源，无法播放剧集: " + this.mCurrentEpisodeInfo?.Name);
       }
+    }
+  }
+
+  // 构建电影模式相关数据
+  async playMovie(detail: EpisodeDetailResponse) {
+    let _playedPercentage = 0 // 播放进度
+    if (this.mCurrentEpisodeInfo) {
+      _playedPercentage = detail?.UserData?.PlayedPercentage || 0
+    }
+    const movieId = detail.Id
+    const _result = await to(this.getPlaybackInfo(movieId).finally(() => {
+    }))
+    if (_result.error) {
+      return;
+    }
+    this.mPlaybackInfo = _result.result as PlaybackResponse
+    const _mediaUrl = this.createMediaUrl(this.mPlaybackInfo, movieId)
+    // 如果视频地址存在
+    if (_mediaUrl) {
+      const _itemName =
+        `${this.mCurrentEpisodeInfo?.SeriesName} - ${this.mCurrentEpisodeInfo?.SeasonName} - 第 ${this.mCurrentEpisodeInfo?.IndexNumber} 集`
+      // 拼装视频播放参数
+      this.currentVideoParam = {
+        mediaUrl: _mediaUrl,
+        itemName: detail?.Name || '未知影片',
+        itemId: movieId,
+        lastPlayedPercent: _playedPercentage,
+        playerType: this.param.playerType,
+        canLast: false, // 是否可以上一个
+        canNext: false, // 是否可以下一个
+      }
+    } else {
+      ToastUtil.showToast("无可播放资源");
+      LogUtil.error("无可播放资源，无法播放剧集: " + this.mCurrentEpisodeInfo?.Name);
     }
   }
 

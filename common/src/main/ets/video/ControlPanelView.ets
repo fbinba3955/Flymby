@@ -14,6 +14,7 @@ import { Logger } from "../utils/Logger";
 import { SubTitleInfo } from "../model/SubTitleInfo";
 import { StringUtil } from "../utils/StringUtil";
 import { VideoPlayerParam } from "./VideoPlayerView";
+import { NetSpeedManager } from "../utils/NetSpeedManager";
 
 /**
  * 通用状态指示器组件
@@ -73,18 +74,17 @@ export struct ControlPanelView {
   @Prop playing: boolean
   @Prop itemName: string
   @Prop subName: string
-  @Prop currentNetDxSpeed: string
   @Prop loadingSubTitle: boolean
   @Prop videoPlayerParam: VideoPlayerParam
-  @Prop @Watch('formatVHeight') windowHeight: number = 0
-  @Prop @Watch('formatVWidth') windowWidth: number = 0
+  @Prop windowHeight: number = 0 // vp
+  @Prop windowWidth: number = 0 // vp
   @Prop @Watch('indicatorVisibleChange') indicatorVisible: boolean = false
   @Prop indicatorMainText: string = ""
   @Prop indicatorSubText: string = ""
 
-  // 虚拟尺寸的屏幕，鸿蒙坐标计算使用的vp
-  @State windowVWidth: number = 0;
-  @State windowVHeight: number = 0;
+  // 实时网速
+  private mNetSpeedManager: NetSpeedManager = new NetSpeedManager()
+  @State currentNetDxSpeed: string = '0KB/s'
 
   @State showControlPanel: boolean = false
   @State controlPanelShowCountDownTime: number = 0 // 控制面板展示倒计时
@@ -133,16 +133,9 @@ export struct ControlPanelView {
   customBuilder() {
   };
 
-  formatVHeight() {
-    this.windowVHeight = px2vp(this.windowHeight);
-  }
-
-  formatVWidth() {
-    this.windowVWidth = px2vp(this.windowWidth);
-  }
-
   async aboutToAppear(): Promise<void> {
     this.updateSystemTime()
+    this.initSys()
     // 初始化BrightnessUtil
     await BrightnessUtil.initWindow(getContext(this))
     // 使用默认亮度而不是缓存的亮度
@@ -179,10 +172,21 @@ export struct ControlPanelView {
     if (this.isLongPressing) {
       this.endLongPressSpeedUp()
     }
+
+    this.mNetSpeedManager.isWatchSpeed = false
   }
 
   indicatorVisibleChange() {
     this.mIndicatorVisible = this.indicatorVisible
+  }
+
+  initSys() {
+    // 初始化网络监控
+    this.mNetSpeedManager.isWatchSpeed = true
+    this.mNetSpeedManager.startWatchSpeed()
+    this.mNetSpeedManager.onNetSpeedChange = (value: string) => {
+      this.currentNetDxSpeed = value
+    }
   }
 
   // 使用父组件@Builder装饰的方法初始化子组件@BuilderParam
@@ -349,13 +353,8 @@ export struct ControlPanelView {
 
   build() {
     RelativeContainer() {
-      // 盖板 - 分为左中右三个区域 (最底层)
-      Row() {
-        // 占位区域，不再使用区域分割的方式处理手势
-        Stack()
-          .width("100%")
-          .height("100%")
-      }
+      // 盖板 - 响应触摸事件
+      Stack() {}
       .width("100%")
       .height("100%")
       .gesture(
@@ -415,7 +414,7 @@ export struct ControlPanelView {
             const deltaX = currentX - this.gestureStartX
 
             // 根据滑动距离计算时间偏移量，使用实际窗口宽度调整灵敏度
-            const screenWidth = this.windowVWidth > 0 ? this.windowVWidth : 400 // 使用实际窗口宽度
+            const screenWidth = this.windowWidth > 0 ? this.windowWidth : 400 // 使用实际窗口宽度
 
             // 防止totalTime为0导致的除零错误
             if (this.totalTime <= 0) {
@@ -487,7 +486,7 @@ export struct ControlPanelView {
             const originalTapX = event.fingerList[0].globalX
             // 转换为px单位以与窗口尺寸保持一致
             const tapX = originalTapX
-            const screenWidth = this.windowVWidth > 0 ? this.windowVWidth : 400
+            const screenWidth = this.windowWidth > 0 ? this.windowWidth : 400
 
             // 根据点击坐标判断左右侧：左侧30%为快退，右侧30%为快进
             if (tapX < screenWidth * 0.3) {
@@ -528,7 +527,7 @@ export struct ControlPanelView {
             // 转换为px单位以与窗口尺寸保持一致
             const startX = originalStartX
             const startY = originalStartY
-            const screenWidth = this.windowVWidth > 0 ? this.windowVWidth : 400
+            const screenWidth = this.windowWidth > 0 ? this.windowWidth : 400
 
             // 根据X坐标判断是亮度调节还是音量调节：左侧30%为亮度，右侧30%为音量
             if (startX < screenWidth * 0.3) {
@@ -565,7 +564,7 @@ export struct ControlPanelView {
               const deltaY = currentY - this.brightnessGestureStartY
 
               // 使用实际窗口高度计算亮度变化
-              const screenHeight = this.windowVHeight > 0 ? this.windowVHeight : 800
+              const screenHeight = this.windowHeight > 0 ? this.windowHeight : 800
               const sensitivity = 1.0 / screenHeight // 亮度调节灵敏度
               const brightnessOffset = -deltaY * sensitivity * 4 // 负号表示上滑增加亮度
               let newBrightness = this.originalBrightness + brightnessOffset
@@ -588,7 +587,7 @@ export struct ControlPanelView {
               const deltaY = currentY - this.volumeGestureStartY
 
               // 使用实际窗口高度计算音量变化
-              const screenHeight = this.windowVHeight > 0 ? this.windowVHeight : 800
+              const screenHeight = this.windowHeight > 0 ? this.windowHeight : 800
               const sensitivity = 1.0 / screenHeight // 音量调节灵敏度
               const volumeOffset = -deltaY * sensitivity * 4 // 负号表示上滑增加音量
               let newVolume = this.originalVolume + volumeOffset
