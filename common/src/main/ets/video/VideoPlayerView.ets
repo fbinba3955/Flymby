@@ -231,6 +231,7 @@ export struct VideoPlayerView {
   }
 
   aboutToAppear() {
+    this.setOrientation(this.screenMode);
     this.initWindowEvent();
     this.init();
   }
@@ -256,6 +257,11 @@ export struct VideoPlayerView {
     const whData: WidthHeightData = this.getWindowWH(this.mWindow)
     this.windowWidth = whData.width
     this.windowHeight = whData.height
+    if (this.windowWidth > this.windowHeight) {
+      this.screenMode = window.Orientation.USER_ROTATION_LANDSCAPE
+    } else {
+      this.screenMode = window.Orientation.USER_ROTATION_PORTRAIT
+    }
   }
 
   getWindowWH(windowClass: window.Window) {
