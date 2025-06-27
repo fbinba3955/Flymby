@@ -214,7 +214,7 @@ export class AvManager {
         if (err) {
           LogUtil.error(TAG, `SetAVPlaybackState BusinessError: code: ${err.code}, message: ${err.message}`);
         } else {
-          LogUtil.info(TAG, "SetAVPlaybackState successfully", JSON.stringify(playbackState));
+          LogUtil.debug(TAG, "SetAVPlaybackState successfully", JSON.stringify(playbackState));
         }
       });
     }

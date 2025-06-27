@@ -8,6 +8,7 @@
 import { Logger } from '../utils/Logger';
 import { window } from "@kit.ArkUI";
 import { common } from "@kit.AbilityKit";
+import { media } from "@kit.MediaKit";
 import { ControlPanelView } from './ControlPanelView';
 import { SubTitleInfo } from '../model/SubTitleInfo';
 import { WlTrackInfoBean } from 'libwlmedia/src/main/ets/com/ywl5320/wlmedia/bean/WlTrackInfoBean';
@@ -94,70 +95,6 @@ export class VideoSubTitleViewController {
 }
 
 /**
- * 字幕显示组件
- */
-@Component
-struct VideoSubTitleView {
-  @Prop subTitleContentList: VideoSubTitleData[] = [];
-  @Prop currentTime: number = 0;
-  @Prop speed: string = '1f';
-  controller: VideoSubTitleViewController = new VideoSubTitleViewController();
-  @State currentOneSubTitle: VideoSubTitleData | null = null;
-  private watchSubTitleTimer: number = 0;
-
-  aboutToAppear(): void {
-    this.controller.startWatch = () => {
-      this.startWatchSubTitle();
-    };
-    this.controller.stopWatch = () => {
-      this.stopWatchSubTitle();
-    };
-  }
-
-  // 开始监听字幕变化
-  startWatchSubTitle() {
-    this.watchSubTitleTimer = setInterval(() => {
-      if (this.subTitleContentList && this.subTitleContentList?.length > 0) {
-        const _item = this.subTitleContentList.find((ele, i) => {
-          return (ele?.startTime || 9999999999) <= this.currentTime && (ele.endTime || -1) >= this.currentTime;
-        });
-        if (!_item || (this.currentOneSubTitle as VideoSubTitleData)?.id === _item?.id) {
-          return;
-        }
-        this.currentOneSubTitle = _item;
-        Logger.info("字幕显示 id:", this.currentOneSubTitle?.id + "");
-      }
-    }, 10);
-  }
-
-  stopWatchSubTitle() {
-    clearInterval(this.watchSubTitleTimer);
-  }
-
-  build() {
-    if (this.currentOneSubTitle?.text) {
-      Column() {
-        Text(this.currentOneSubTitle?.text || '')
-          .fontSize(18)
-          .fontColor(Color.White)
-          .textAlign(TextAlign.Center)
-      }
-      .alignItems(HorizontalAlign.Center)
-      .justifyContent(FlexAlign.Center)
-      .borderRadius(10)
-      .backgroundColor(Color.Black)
-      .opacity(0.6)
-      .padding({
-        left: 10,
-        right: 10,
-        top: 5,
-        bottom: 5
-      })
-    }
-  }
-}
-
-/**
  * 通用视频播放器组件
  */
 @Component
@@ -195,6 +132,9 @@ export struct VideoPlayerView {
   // 内置播放器相关
   private xComController: XComponentController = new XComponentController()
   private surfaceID: string = ''
+  private avPlayer: media.AVPlayer | undefined = undefined
+  private aspRatio: number = 0.5
+  private mSeekRecordTime: number = -1 // seek之前记录的当前的播放进度
   // WL播放器相关
   private wlComponentController: WlComponentController | null = null
   // wlmedia播放器相关
@@ -292,19 +232,151 @@ export struct VideoPlayerView {
   }
 
   // 初始化内置播放器
-  initInnerPlayer() {
+  async initInnerPlayer() {
+    if (!this.avPlayer) {
+      // 创建avPlayer实例对象
+      this.avPlayer = await media.createAVPlayer()
+      this.registerAVPlayerCallback(this.avPlayer)
+    }
+  }
 
+  // 注册内置播放器回调函数
+  registerAVPlayerCallback(avPlayer: media.AVPlayer) {
+    // startRenderFrame首帧渲染回调函数
+    avPlayer.on('startRenderFrame', () => {
+      Logger.info('AVPlayer start render frame');
+      this.mPlayerStatus = PlayerStatus.PLAYING;
+      this.startReportProgress();
+    })
+
+    // seek操作结果回调函数
+    avPlayer.on('seekDone', (seekDoneTime: number) => {
+      this.centerTextShow = false
+      DialogHelper.closeDialog(this.dialogId)
+      Logger.info(`AVPlayer seek succeeded, seek time is ${seekDoneTime}`);
+    })
+
+    // 监控影片播放时间,时间间隔是100ms
+    avPlayer.on('timeUpdate', (time: number) => {
+      this.currentTime = time
+      // 上报播放进度到播控中心
+      const progressInfo: Record<string, Object> = {
+        "position": time,
+        "duration": this.totalTime,
+      }
+      this.avManager.report('progress', progressInfo)
+    })
+
+    // 时长返回监听
+    avPlayer.on('durationUpdate', (duration: number) => {
+      Logger.info(`AVPlayer duration is ${duration}`);
+      this.totalTime = duration
+      // 当总时长获取到后，尝试恢复播放位置（只执行一次）
+      if (this.totalTime > 0) {
+        if (this.param.lastPlayedPercent && this.param.lastPlayedPercent > 0) { // 百分比seek
+          const seekTime = this.totalTime * this.param.lastPlayedPercent / 100
+          this.avPlayer?.seek(seekTime)
+          this.currentTime = seekTime
+        } else if (this.param.lastPlayedSecond && this.param.lastPlayedSecond > 0) { // 秒数seek
+          this.avPlayer?.seek(this.param.lastPlayedSecond * 1000)
+          this.currentTime = this.param.lastPlayedSecond * 1000
+        }
+      }
+    })
+
+    // 监听视频尺寸变化
+    avPlayer.on('videoSizeChange', (width: number, height: number) => {
+      Logger.info(`AVPlayer video size change, width is ${width}, height is ${height}`);
+      this.aspRatio = width / height
+      this.videoWidth = width
+      this.videoHeight = height
+    })
+
+    // error回调监听函数,当avPlayer在操作过程中出现错误时调用reset接口触发重置流程
+    avPlayer.on('error', (err: BusinessError) => {
+      Logger.error('AVPlayer error:', `错误码：${err.code}，错误信息：${err.message}`);
+      this.mPlayerStatus = PlayerStatus.ERROR;
+      if (err.code === 5400103 || err.code === 5400102 || err.code === 5400105) {
+        ToastUtil.showToast(`播放器内部错误。错误码：${err.code}，重新启动视频播放。`)
+        this.play()
+      } else {
+        ToastUtil.showToast(`播放器播放失败。错误码：${err.code}，错误信息：${err.message}`)
+        avPlayer.reset(); // 调用reset重置资源，触发idle状态
+      }
+    })
+
+    // 状态机变化回调函数
+    avPlayer.on('stateChange', async (state: string, reason: media.StateChangeReason) => {
+      switch (state) {
+        case 'idle': // 成功调用reset接口后触发该状态机上报
+          Logger.info('AVPlayer state idle called.');
+          this.mPlayerStatus = PlayerStatus.IDLE;
+          break;
+        case 'initialized': // avplayer 设置播放源后触发该状态上报
+          Logger.info('AVPlayer state initialized called.');
+          avPlayer.surfaceId = this.surfaceID; // 设置显示画面
+          this.mPlayerStatus = PlayerStatus.INITIALIZED;
+          // 设置播放策略
+          let playStrategy: media.PlaybackStrategy = {
+            preferredWidth: 1920,
+            preferredHeight: 1080,
+            preferredBufferDuration: 20
+          };
+          this.avPlayer?.setPlaybackStrategy(playStrategy)
+          this.avPlayer?.prepare(); // 初始化完成，进入准备状态
+          break;
+        case 'prepared': // prepare调用成功后上报该状态机
+          Logger.info('AVPlayer state prepared called.');
+          this.mPlayerStatus = PlayerStatus.PREPARED;
+          break;
+        case 'playing': // play成功调用后触发该状态机上报
+          Logger.info('AVPlayer state playing called.');
+          this.mPlayerStatus = PlayerStatus.PLAYING;
+          break;
+        case 'paused': // pause成功调用后触发该状态机上报
+          Logger.info('AVPlayer state paused called.');
+          this.mPlayerStatus = PlayerStatus.PAUSED;
+          break;
+        case 'completed': // 播放结束后触发该状态机上报
+          Logger.info('AVPlayer state completed called.');
+          this.mPlayerStatus = PlayerStatus.COMPLETED;
+          this.onPlayComplete();
+          break;
+        case 'stopped': // stop接口成功调用后触发该状态机上报
+          Logger.info('AVPlayer state stopped called.');
+          this.mPlayerStatus = PlayerStatus.STOPPED;
+          break;
+        case 'released':
+          Logger.info('AVPlayer state released called.');
+          this.mPlayerStatus = PlayerStatus.RELEASED;
+          break;
+        default:
+          Logger.info('AVPlayer state unknown called.');
+          break;
+      }
+    })
+  }
+
+  // 取消注册内置播放器回调函数
+  unregisterAVPlayerCallback(avPlayer: media.AVPlayer) {
+    avPlayer.off('stateChange');
+    avPlayer.off('timeUpdate');
+    avPlayer.off('durationUpdate');
+    avPlayer.off('videoSizeChange');
+    avPlayer.off('startRenderFrame');
+    avPlayer.off('seekDone');
+    avPlayer.off('error');
   }
 
   // 播放参数发生变化时，开始播放
-  onPlayParamChange() {
+  async onPlayParamChange() {
     if (this.param && this.isParamOk()) {
       const playerType = this.param.playerType || 'default';
       // 先初始化播放器
       if (playerType === 'wl') {
         this.initWlPlayer()
       } else {
-        this.initInnerPlayer()
+        await this.initInnerPlayer()
       }
       // 设置状态为INITIALIZED
       this.playerStatus = VideoPlayerStatus.INITIALIZED;
@@ -322,6 +394,11 @@ export struct VideoPlayerView {
         this.wlPlayer?.setVideoScale(this.wlComponentController?.getUniqueNum() || 0, WlScaleType.WL_SCALE_FIT)
         this.wlPlayer?.setSource(this.param.mediaUrl)
         this.wlPlayer?.prepare()
+      } else {
+        // 内置播放器设置数据源
+        if (this.avPlayer) {
+          this.avPlayer.url = this.param.mediaUrl
+        }
       }
 
     } else {
@@ -471,6 +548,9 @@ export struct VideoPlayerView {
             Logger.error("AVSession registration failed", error.toString())
           }
         })
+        if (this.param.playerType === 'default') {
+          this.avPlayer?.play()
+        }
         break;
       case PlayerStatus.PLAYING:
         // 上报播放状态到播控中心
@@ -586,6 +666,23 @@ export struct VideoPlayerView {
           this.wlPlayer.resume()
           this.mPlayerStatus = PlayerStatus.PLAYING
         }
+      } else {
+        // 内置播放器播放逻辑
+        if (!this.avPlayer) {
+          return
+        }
+        if (this.mPlayerStatus === PlayerStatus.PAUSED) {
+          // 从暂停状态恢复播放
+          this.avPlayer.play()
+        } else if (this.mPlayerStatus === PlayerStatus.PREPARED) {
+          // 设置播放器的初始速度
+          if (this.preferencesManager?.has("playSpeed")) {
+            this.speed = this.preferencesManager?.get("playSpeed", "1f") as string
+          }
+          this.avPlayer.play()
+          // 上报开始播放
+          this.doReportPlay(this.currentTime)
+        }
       }
     } catch (error) {
       Logger.error('播放失败:', error);
@@ -603,7 +700,11 @@ export struct VideoPlayerView {
         this.wlPlayer.pause()
         this.mPlayerStatus = PlayerStatus.PAUSED
       } else {
-
+        // 内置播放器暂停逻辑
+        if (!this.avPlayer) {
+          return
+        }
+        this.avPlayer.pause()
       }
     } catch (error) {
       Logger.error('暂停失败:', error);
@@ -645,27 +746,50 @@ export struct VideoPlayerView {
 
   // 设置播放速度
   watchSpeedChange() {
-    if (!this.wlPlayer) return
+    if (this.param.playerType === 'wl') {
+      if (!this.wlPlayer) return
 
-    let speedValue = 1.0
-    switch (this.speed) {
-      case '1f':
-        speedValue = 1.0
-        break
-      case '1.25f':
-        speedValue = 1.25
-        break
-      case '1.5f':
-        speedValue = 1.5
-        break
-      case '2f':
-        speedValue = 2.0
-        break
-      default:
-        speedValue = 1.0
-        break
+      let speedValue = 1.0
+      switch (this.speed) {
+        case '1f':
+          speedValue = 1.0
+          break
+        case '1.25f':
+          speedValue = 1.25
+          break
+        case '1.5f':
+          speedValue = 1.5
+          break
+        case '2f':
+          speedValue = 2.0
+          break
+        default:
+          speedValue = 1.0
+          break
+      }
+      this.wlPlayer.setSpeed(speedValue)
+    } else {
+      // 内置播放器设置播放速度
+      if (!this.avPlayer) return
+
+      switch (this.speed) {
+        case '1f':
+          this.avPlayer.setSpeed(media.PlaybackSpeed.SPEED_FORWARD_1_00_X)
+          break
+        case '1.25f':
+          this.avPlayer.setSpeed(media.PlaybackSpeed.SPEED_FORWARD_1_25_X)
+          break
+        case '1.5f':
+          this.avPlayer.setSpeed(media.PlaybackSpeed.SPEED_FORWARD_1_50_X)
+          break
+        case '2f':
+          this.avPlayer.setSpeed(media.PlaybackSpeed.SPEED_FORWARD_2_00_X)
+          break
+        default:
+          this.avPlayer.setSpeed(media.PlaybackSpeed.SPEED_FORWARD_1_00_X)
+          break
+      }
     }
-    this.wlPlayer.setSpeed(speedValue)
   }
 
   // 开始时间更新
@@ -697,8 +821,23 @@ export struct VideoPlayerView {
         this.indicatorVisible = false
       }, 1000)
     } else {
-      Logger.warn('当前播放器不支持快进功能');
-      ToastUtil.showToast("当前播放器不支持快进功能");
+      // 内置播放器快进逻辑
+      if (!this.avPlayer) return
+      let _seekTime = seekTime
+      if (_seekTime < 0) {
+        _seekTime = 30 * 1000 // 内置播放器使用毫秒
+      }
+      const newTime = this.currentTime + _seekTime
+      const maxTime = this.totalTime
+      const targetTime = Math.min(newTime, maxTime)
+
+      this.mSeekRecordTime = targetTime
+      this.avPlayer.seek(targetTime, media.SeekMode.SEEK_NEXT_SYNC)
+      this.indicatorMainText = `快进 ${_seekTime / 1000}s`
+      this.indicatorVisible = true
+      setTimeout(() => {
+        this.indicatorVisible = false
+      }, 1000)
     }
   }
 
@@ -720,8 +859,22 @@ export struct VideoPlayerView {
         this.indicatorVisible = false
       }, 1000)
     } else {
-      Logger.warn('当前播放器不支持快退功能');
-      ToastUtil.showToast("当前播放器不支持快退功能");
+      // 内置播放器快退逻辑
+      if (!this.avPlayer) return
+      let _seekTime = seekTime
+      if (_seekTime < 0) {
+        _seekTime = 15 * 1000 // 内置播放器使用毫秒
+      }
+      const newTime = this.currentTime - _seekTime
+      const targetTime = Math.max(newTime, 0)
+
+      this.mSeekRecordTime = targetTime
+      this.avPlayer.seek(targetTime, media.SeekMode.SEEK_PREV_SYNC)
+      this.indicatorMainText = `快退 ${_seekTime / 1000}s`
+      this.indicatorVisible = true
+      setTimeout(() => {
+        this.indicatorVisible = false
+      }, 1000)
     }
   }
 
@@ -798,6 +951,21 @@ export struct VideoPlayerView {
     if (this.reportProgressListener) {
       clearInterval(this.reportProgressListener)
     }
+    // 清理内置播放器资源
+    if (this.avPlayer) {
+      this.unregisterAVPlayerCallback(this.avPlayer)
+      this.avPlayer.release()
+      this.avPlayer = undefined
+    }
+    // 清理wl播放器资源
+    if (this.wlPlayer) {
+      // 释放wlmedia播放器资源
+      this.wlPlayer?.release()
+      this.wlPlayer = null
+    }
+    // 清理播控中心
+    this.avManager?.removeAvSessionListener()
+    this.avManager?.destroy()
   }
 
   build() {
@@ -861,8 +1029,15 @@ export struct VideoPlayerView {
         indicatorSubText: this.indicatorSubText,
         indicatorMainText: this.indicatorMainText,
         onSlideOver: value => {
-          // 使用wlmedia的seek方法
-          this.wlPlayer?.seek(value / 1000)
+          // 根据播放器类型选择不同的seek方法
+          if (this.param.playerType === 'wl') {
+            // 使用wlmedia的seek方法
+            this.wlPlayer?.seek(value / 1000)
+          } else {
+            // 使用内置播放器的seek方法
+            this.mSeekRecordTime = value
+            this.avPlayer?.seek(value, media.SeekMode.SEEK_CLOSEST)
+          }
           this.indicatorVisible = false
         },
         onSliding: value => {

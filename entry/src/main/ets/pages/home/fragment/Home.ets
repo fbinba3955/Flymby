@@ -98,7 +98,11 @@ struct Home {
     const response: ResponseResult = await MediaRequest.getMediaSort({
       "userId": userId
     })
-    this.mediaSortResult = response.data as MediaSortResponse
+    const _result = response.data as MediaSortResponse
+    // 筛选出 tvshows 与 movies
+    const filteredItems = _result.Items.filter(item => item.CollectionType === "tvshows" || item.CollectionType === "movies");
+    _result.Items = filteredItems;
+    this.mediaSortResult = _result
     this.getLatestRecordById(this.mediaSortResult.Items)
     return this.mediaSortResult
   }
