@@ -107,6 +107,7 @@ struct EmbyPlayer {
         mediaUrl: this.param.mediaUrl,
         itemName: this.param.itemName || '',
         subName: this.param.subName,
+        itemId: "",
         canLast: false,
         canNext: false,
         playerType: this.param.playerType,
@@ -175,8 +176,6 @@ struct EmbyPlayer {
     const _mediaUrl = this.createMediaUrl(this.mPlaybackInfo, movieId)
     // 如果视频地址存在
     if (_mediaUrl) {
-      const _itemName =
-        `${this.mCurrentEpisodeInfo?.SeriesName} - ${this.mCurrentEpisodeInfo?.SeasonName} - 第 ${this.mCurrentEpisodeInfo?.IndexNumber} 集`
       // 拼装视频播放参数
       this.currentVideoParam = {
         mediaUrl: _mediaUrl,
@@ -234,17 +233,19 @@ struct EmbyPlayer {
 
   // 上报播放开始
   doReportPlay(time: number) {
-    this.mPlaybackInfo && this.param.itemId && doReportPlay(this.mPlaybackInfo, this.param.itemId, time)
+    this.mPlaybackInfo && this.currentVideoParam.itemId &&
+    doReportPlay(this.mPlaybackInfo, this.currentVideoParam.itemId, time)
   }
 
   // 上报播放进度
   doReportProgress(value: number, playStatus: PlayerStatus) {
-    this.mPlaybackInfo && this.param.itemId &&
-    doReportProgress(this.mPlaybackInfo, this.param.itemId, value, playStatus)
+    this.mPlaybackInfo && this.currentVideoParam.itemId &&
+    doReportProgress(this.mPlaybackInfo, this.currentVideoParam.itemId, value, playStatus)
   }
 
   // 上报播放结束
   doReportStop(time: number) {
-    this.mPlaybackInfo && this.param.itemId && doReportStop(this.mPlaybackInfo, this.param.itemId, time)
+    this.mPlaybackInfo && this.currentVideoParam.itemId &&
+    doReportStop(this.mPlaybackInfo, this.currentVideoParam.itemId, time)
   }
 }

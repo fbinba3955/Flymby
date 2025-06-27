@@ -150,7 +150,7 @@ export function httpRequestDeleteWithHeaders(url: string, params?: Record<string
 function doHttpRequest(responseResult: Promise<http.HttpResponse>) {
   let serverData = new ResponseResult();
   return responseResult.then((value: http.HttpResponse) => {
-    if (value.responseCode === HttpConfig.HTTP_CODE_200) {
+    if (value.responseCode === HttpConfig.HTTP_CODE_200 || value.responseCode === 204) {
       let result = `${value.result}`;
       serverData = JSON.parse(result);
       let resultJson: ResponseResult = new ResponseResult();

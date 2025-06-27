@@ -54,12 +54,46 @@ export class VideoSubTitleData {
   text?: string;
 }
 
+//计算播放器大小参数
+export class CalculatePlayerSizeParam {
+  windowWidth: number = 0
+  windowHeight: number = 0
+  videoWidth: number = 0
+  videoHeight: number = 0
+
+  constructor(
+    windowWidth: number,
+    windowHeight: number,
+    videoWidth: number,
+    videoHeight: number
+  ) {
+    this.windowWidth = windowWidth
+    this.windowHeight = windowHeight
+    this.videoWidth = videoWidth
+    this.videoHeight = videoHeight
+  }
+}
+
+// 计算播放器大小结果
+export class CalculatePlayerSizeResult {
+  playerWidth: number = 0
+  playerHeight: number = 0
+
+  constructor(
+    playerWidth: number,
+    playerHeight: number
+  ) {
+    this.playerWidth = playerWidth
+    this.playerHeight = playerHeight
+  }
+}
+
 // 播放器参数
 export class VideoPlayerParam {
   playerType: string = 'default'; // 播放器类型，默认使用默认播放器, wl表示使用WlPlayer
   mediaUrl?: string; // 媒体URL
   coverUrl?: string; // 封面URL
-  itemId?: string; // 播放内容ID
+  itemId: string = ""; // 播放内容ID
   itemName: string = '未知影片'; // 播放内容名称
   subName?: string; // 副标题
   autoPlay?: boolean = true; // 是否自动播放
@@ -133,7 +167,7 @@ export struct VideoPlayerView {
   private xComController: XComponentController = new XComponentController()
   private surfaceID: string = ''
   private avPlayer: media.AVPlayer | undefined = undefined
-  private aspRatio: number = 0.5
+  @State aspRatio: number = 0.5; // 视频宽高比，默认0.5
   private mSeekRecordTime: number = -1 // seek之前记录的当前的播放进度
   // WL播放器相关
   private wlComponentController: WlComponentController | null = null
@@ -282,6 +316,8 @@ export struct VideoPlayerView {
           this.currentTime = this.param.lastPlayedSecond * 1000
         }
       }
+      // 在这里执行一次上报播放开始
+      this.doReportPlay(this.currentTime);
     })
 
     // 监听视频尺寸变化
@@ -290,6 +326,7 @@ export struct VideoPlayerView {
       this.aspRatio = width / height
       this.videoWidth = width
       this.videoHeight = height
+      this.autoFixVideoSize()
     })
 
     // error回调监听函数,当avPlayer在操作过程中出现错误时调用reset接口触发重置流程
@@ -747,7 +784,9 @@ export struct VideoPlayerView {
   // 设置播放速度
   watchSpeedChange() {
     if (this.param.playerType === 'wl') {
-      if (!this.wlPlayer) return
+      if (!this.wlPlayer) {
+        return
+      }
 
       let speedValue = 1.0
       switch (this.speed) {
@@ -770,7 +809,9 @@ export struct VideoPlayerView {
       this.wlPlayer.setSpeed(speedValue)
     } else {
       // 内置播放器设置播放速度
-      if (!this.avPlayer) return
+      if (!this.avPlayer) {
+        return
+      }
 
       switch (this.speed) {
         case '1f':
@@ -805,7 +846,9 @@ export struct VideoPlayerView {
   // 快进
   fastForward(seekTime: number): void {
     if (this.param.playerType === 'wl') {
-      if (!this.wlPlayer) return
+      if (!this.wlPlayer) {
+        return
+      }
       let _seekTime = seekTime
       if (_seekTime < 0) {
         _seekTime = 30
@@ -822,7 +865,9 @@ export struct VideoPlayerView {
       }, 1000)
     } else {
       // 内置播放器快进逻辑
-      if (!this.avPlayer) return
+      if (!this.avPlayer) {
+        return
+      }
       let _seekTime = seekTime
       if (_seekTime < 0) {
         _seekTime = 30 * 1000 // 内置播放器使用毫秒
@@ -844,7 +889,9 @@ export struct VideoPlayerView {
   // 快退
   backForward(seekTime: number): void {
     if (this.param.playerType === 'wl') {
-      if (!this.wlPlayer) return
+      if (!this.wlPlayer) {
+        return
+      }
       let _seekTime = seekTime
       if (_seekTime < 0) {
         _seekTime = 15
@@ -860,7 +907,9 @@ export struct VideoPlayerView {
       }, 1000)
     } else {
       // 内置播放器快退逻辑
-      if (!this.avPlayer) return
+      if (!this.avPlayer) {
+        return
+      }
       let _seekTime = seekTime
       if (_seekTime < 0) {
         _seekTime = 15 * 1000 // 内置播放器使用毫秒
@@ -946,6 +995,54 @@ export struct VideoPlayerView {
     Logger.info(`切换音轨: ${index} - ${trackInfo.language}`);
   }
 
+  // 重新计算播放器宽高
+  // 内置播放器使用
+  autoFixVideoSize() {
+    const playerSize = this.calculatePlayerSize(new CalculatePlayerSizeParam(
+      this.windowWidth, this.windowHeight, this.videoWidth, this.videoHeight
+    ))
+    if (playerSize.playerWidth > 0 && playerSize.playerHeight > 0) {
+      this.xComController.setXComponentSurfaceRect({
+        surfaceWidth: playerSize.playerWidth,
+        surfaceHeight: playerSize.playerHeight
+      })
+    }
+  }
+
+  calculatePlayerSize(param: CalculatePlayerSizeParam): CalculatePlayerSizeResult {
+    let result = new CalculatePlayerSizeResult(0, 0);
+    // 如果param中有一个参数为0，则返回null
+    if (param.windowWidth === 0 || param.windowHeight === 0 || param.videoWidth === 0 || param.videoHeight === 0) {
+      result.playerWidth = 0;
+      result.playerHeight = 0;
+      return result;
+    }
+    // 计算视频展示区域
+    const screenWidth = param.windowWidth
+    const screenHeight = param.windowHeight
+    const videoWidth = param.videoWidth
+    const videoHeight = param.videoHeight
+    // 计算视频的宽高比
+    const videoAspectRatio = videoWidth / videoHeight;
+    // 根据屏幕宽高比和视频宽高比，确定展示组件的宽高
+    let displayWidth: number, displayHeight: number;
+    // 屏幕宽高比大于视频宽高比时，以屏幕高度为基准计算宽度
+    if (screenWidth / screenHeight > videoAspectRatio) {
+      displayHeight = screenHeight;
+      displayWidth = screenHeight * videoAspectRatio;
+    } else {
+      // 屏幕宽高比小于视频宽高比时，以屏幕宽度为基准计算高度
+      displayWidth = screenWidth;
+      displayHeight = screenWidth / videoAspectRatio;
+    }
+    result.playerWidth = displayWidth;
+    result.playerHeight = displayHeight;
+    Logger.info("=========== calculatePlayerSize",
+      screenWidth + ' ' + screenHeight + ' ' + videoWidth + ' ' + videoHeight + ' ' + displayWidth + " " +
+        displayHeight)
+    return result;
+  }
+
   cleanup() {
     this.mSubTitleViewController?.stopWatch();
     if (this.reportProgressListener) {
@@ -996,7 +1093,7 @@ export struct VideoPlayerView {
 
           })
           .width("100%")
-          .height("100%")
+          .aspectRatio(this.aspRatio)
           .onClick(() => {
           })
       }
