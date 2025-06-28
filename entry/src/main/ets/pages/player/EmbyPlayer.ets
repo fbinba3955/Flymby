@@ -110,7 +110,10 @@ struct EmbyPlayer {
   }
 
   watchCurrentSubTitleIndexChange() {
-    this.loadSubTitle(this.mCurrentSubTitleIndex, this.mCurrentEpisodeInfo?.Id || '', this.mPlaybackInfo?.MediaSources?.[0].Id || '')
+    // 找到对应的字幕流数据
+    const selectedSubTitleInfo = this.mSubTitleList?.[this.mCurrentSubTitleIndex]
+    const mediaSteamIndex = selectedSubTitleInfo?.Index || -1
+    this.loadSubTitle(mediaSteamIndex, this.mCurrentEpisodeInfo?.Id || '', this.mPlaybackInfo?.MediaSources?.[0].Id || '')
   }
 
   init() {
@@ -124,6 +127,7 @@ struct EmbyPlayer {
       this.mCurrentIndex = this.param.currentIndex || 0 // 触发watch
     } else if (this.videoType === 'single') { // 单视频
       this.currentVideoParam = {
+        coverUrl: this.param.coverUrl || '',
         mediaUrl: this.param.mediaUrl,
         itemName: this.param.itemName || '',
         subName: this.param.subName,
@@ -172,6 +176,7 @@ struct EmbyPlayer {
         const _subName = this.mCurrentEpisodeInfo?.Name
         // 拼装视频播放参数
         this.currentVideoParam = {
+          coverUrl: this.param.coverUrl || '',
           mediaUrl: _mediaUrl,
           itemName: _itemName,
           itemId: this.mCurrentEpisodeInfo.Id,
@@ -208,6 +213,7 @@ struct EmbyPlayer {
     if (_mediaUrl) {
       // 拼装视频播放参数
       this.currentVideoParam = {
+        coverUrl: this.param.coverUrl || '',
         mediaUrl: _mediaUrl,
         itemName: detail?.Name || '未知影片',
         itemId: movieId,

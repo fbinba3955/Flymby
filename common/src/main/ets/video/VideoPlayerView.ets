@@ -130,6 +130,7 @@ export struct VideoPlayerView {
   @State @Watch('watchPlayStatusChange') playerStatus: VideoPlayerStatus = VideoPlayerStatus.IDLE;
   @State currentTime: number = 0;
   @State totalTime: number = 0;
+  private hasSeekLastPlayed = false; // 是否已经恢复过记录
   // 组件id
   seekLoadingDialogId: string = ""
   // 字幕展示
@@ -479,6 +480,16 @@ export struct VideoPlayerView {
             this.currentTime = this.param.lastPlayedSecond * 1000
           }
         }
+        // wl播放器 在这里注册播控中心
+        this.registerAVSession({
+          onSuccess: () => { // 播控中心注册成功
+            Logger.info("AVSession registered successfully")
+            this.avManager.report('play', {})
+          },
+          onError: (error: BusinessError | string) => {
+            Logger.error("AVSession registration failed", error.toString())
+          }
+        })
       },
       onAutoPlay: () => {
         Logger.info("WlPlayer onAutoPlay");
@@ -501,6 +512,16 @@ export struct VideoPlayerView {
       Logger.info('AVPlayer start render frame');
       this.mPlayerStatus = PlayerStatus.PLAYING;
       this.startReportProgress();
+      // 系统播放器 在这里注册播控中心
+      this.registerAVSession({
+        onSuccess: () => { // 播控中心注册成功
+          Logger.info("AVSession registered successfully")
+          this.avManager.report('play', {})
+        },
+        onError: (error: BusinessError | string) => {
+          Logger.error("AVSession registration failed", error.toString())
+        }
+      })
     })
 
     // seek操作结果回调函数
@@ -525,17 +546,6 @@ export struct VideoPlayerView {
     avPlayer.on('durationUpdate', (duration: number) => {
       Logger.info(`AVPlayer duration is ${duration}`);
       this.totalTime = duration
-      // 当总时长获取到后，尝试恢复播放位置（只执行一次）
-      if (this.totalTime > 0) {
-        if (this.param.lastPlayedPercent && this.param.lastPlayedPercent > 0) { // 百分比seek
-          const seekTime = this.totalTime * this.param.lastPlayedPercent / 100
-          this.avPlayer?.seek(seekTime)
-          this.currentTime = seekTime
-        } else if (this.param.lastPlayedSecond && this.param.lastPlayedSecond > 0) { // 秒数seek
-          this.avPlayer?.seek(this.param.lastPlayedSecond * 1000)
-          this.currentTime = this.param.lastPlayedSecond * 1000
-        }
-      }
       // 在这里执行一次上报播放开始
       this.doReportPlay(this.currentTime);
     })
@@ -590,6 +600,18 @@ export struct VideoPlayerView {
         case 'playing': // play成功调用后触发该状态机上报
           Logger.info('AVPlayer state playing called.');
           this.mPlayerStatus = PlayerStatus.PLAYING;
+          // 尝试恢复播放位置（只执行一次）
+          if (this.totalTime > 0 && !this.hasSeekLastPlayed) {
+            if (this.param.lastPlayedPercent && this.param.lastPlayedPercent > 0) { // 百分比seek
+              const seekTime = this.totalTime * this.param.lastPlayedPercent / 100
+              this.avPlayer?.seek(seekTime)
+              this.currentTime = seekTime
+            } else if (this.param.lastPlayedSecond && this.param.lastPlayedSecond > 0) { // 秒数seek
+              this.avPlayer?.seek(this.param.lastPlayedSecond * 1000)
+              this.currentTime = this.param.lastPlayedSecond * 1000
+            }
+            this.hasSeekLastPlayed = true
+          }
           break;
         case 'paused': // pause成功调用后触发该状态机上报
           Logger.info('AVPlayer state paused called.');
@@ -598,7 +620,6 @@ export struct VideoPlayerView {
         case 'completed': // 播放结束后触发该状态机上报
           Logger.info('AVPlayer state completed called.');
           this.mPlayerStatus = PlayerStatus.COMPLETED;
-          this.onPlayComplete();
           break;
         case 'stopped': // stop接口成功调用后触发该状态机上报
           Logger.info('AVPlayer state stopped called.');
@@ -645,13 +666,22 @@ export struct VideoPlayerView {
   }
 
   // 播放参数发生变化时，开始播放
+  // 切换集数
   async watchPlayParamChange() {
     if (this.param && this.isParamOk()) {
       const playerType = this.param.playerType || 'default';
+      this.hasSeekLastPlayed = false
       // 先初始化播放器
       if (playerType === 'wl') {
+        // wl不能销毁，会出现播放黑屏
         this.initWlPlayer()
       } else {
+        // 系统播放器可以销毁重建，稳定
+        if (this.avPlayer) {
+          this.unregisterAVPlayerCallback(this.avPlayer)
+          this.avPlayer?.release()
+          this.avPlayer = undefined
+        }
         await this.initInnerPlayer()
       }
       // 设置状态为INITIALIZED
@@ -684,17 +714,8 @@ export struct VideoPlayerView {
     Logger.info("Player status changed: " + this.mPlayerStatus)
     switch (this.mPlayerStatus) {
       case PlayerStatus.PREPARED:
-        // 在这里注册播控中心
-        this.registerAVSession({
-          onSuccess: () => { // 播控中心注册成功
-            Logger.info("AVSession registered successfully")
-          },
-          onError: (error: BusinessError | string) => {
-            Logger.error("AVSession registration failed", error.toString())
-          }
-        })
         break;
-      case PlayerStatus.PLAYING:
+      case PlayerStatus.PLAYING: // wl播放器，开始播放不进入这里
         // 上报播放状态到播控中心
         this.avManager.report('play', {})
         break;
@@ -766,7 +787,10 @@ export struct VideoPlayerView {
   // 注册播控中心
   registerAVSession(callback?: AvSessionCallback) {
     this.avManager.createAvSession(getContext(this), "flymbyWlPlayer", "video",
-      this.avManager.createMetadata(this.param.itemId || '', this.param.subName || '', this.param.itemName || '',
+      this.avManager.createMetadata(
+        this.param.itemId || '',
+        this.param.subName || '',
+        this.param.itemName || '',
         this.totalTime,
         this.param.coverUrl || ""), {
         onSuccess: type => {
@@ -801,7 +825,7 @@ export struct VideoPlayerView {
               }
             })
             // 注册播控中心监听器
-            this.avManager.initAvSessionListener(['play', 'pause', 'stop', 'fastForward', 'rewind', 'seek'])
+            this.avManager.initAvSessionListener()
           }
           callback?.onSuccess()
         },
@@ -876,6 +900,7 @@ export struct VideoPlayerView {
           return
         }
         this.avPlayer.pause()
+        this.mPlayerStatus = PlayerStatus.PAUSED
       }
     } catch (error) {
       Logger.error('暂停失败:', error);

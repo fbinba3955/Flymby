@@ -189,6 +189,12 @@ export struct ControlPanelView {
 
     this.mNetSpeedManager.isWatchSpeed = false
     this.mSubTitleViewController.stopWatch()
+
+    // 把变量清空
+    this.mPlayerSubTitleList = []
+    this.mCurrentSubTitleIndex = -1
+    this.mSubTitleContentList = undefined
+    this.loadingSubTitle = false
   }
 
   getSubList() {
@@ -1118,6 +1124,7 @@ export struct ControlPanelView {
         }
       }
       .position({ x: "50%", y: "70%" })
+      .translate({ x: '-50%', y: 0 })
     }
     .width("100%")
     .height("100%")

@@ -128,10 +128,10 @@ export class AvManager {
       this.mCurrentAVSession.on('stop', () => this.mAvSessionListener?.sessionStopCallback()); // 设置停止命令监听事件
     }
     if (_actions.indexOf('playNext') >= 0) {
-      this.mCurrentAVSession.on('playNext', () => this.mAvSessionListener?.sessionStopCallback()); // 设置播放下一个监听事件
+      this.mCurrentAVSession.on('playNext', () => this.mAvSessionListener?.sessionPlayNextCallback()); // 设置播放下一个监听事件
     }
     if (_actions.indexOf('playPrevious') >= 0) {
-      this.mCurrentAVSession.on('playPrevious', () => this.mAvSessionListener?.sessionStopCallback()); // 设置播放上一个监听事件
+      this.mCurrentAVSession.on('playPrevious', () => this.mAvSessionListener?.sessionPlayPreviousCallback()); // 设置播放上一个监听事件
     }
     if (_actions.indexOf('fastForward') >= 0) {
       this.mCurrentAVSession.on('fastForward',
