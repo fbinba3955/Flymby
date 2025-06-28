@@ -85,6 +85,7 @@ struct EmbyPlayer {
   // 播放相关
   @State currentVideoParam: VideoPlayerParam = new VideoPlayerParam()
   @State videoType: string = 'Series' // 视频类型，Series, Movie, Single, List
+  @State mVideoStreamIndex: number = 0 // 视频流索引，默认0
   @State mEpisodeList: EpisodesItem[] | undefined = undefined // 待播放剧集列表
   @State mCurrentEpisodeInfo: EpisodesItem | undefined = undefined // 当前剧集信息
   @State mPlaybackInfo: PlaybackResponse | undefined = undefined // 播放信息
@@ -113,7 +114,7 @@ struct EmbyPlayer {
     // 找到对应的字幕流数据
     const selectedSubTitleInfo = this.mSubTitleList?.[this.mCurrentSubTitleIndex]
     const mediaSteamIndex = selectedSubTitleInfo?.Index || -1
-    this.loadSubTitle(mediaSteamIndex, this.mCurrentEpisodeInfo?.Id || '', this.mPlaybackInfo?.MediaSources?.[0].Id || '')
+    this.loadSubTitle(mediaSteamIndex, this.mCurrentEpisodeInfo?.Id || '', this.mPlaybackInfo?.MediaSources?.[this.mVideoStreamIndex].Id || '')
   }
 
   init() {
@@ -122,6 +123,7 @@ struct EmbyPlayer {
       this.mAutoSubTitle = this.preferencesManager?.get("autoSubTitle", 0) as number
     }
     this.videoType = this.param.videoType || ''
+    this.mVideoStreamIndex = this.param.videoStreamIndex || 0 // 视频流索引
     if (this.videoType === 'list') { // 播放列表
       this.mEpisodeList = this.param.items
       this.mCurrentIndex = this.param.currentIndex || 0 // 触发watch
@@ -160,8 +162,12 @@ struct EmbyPlayer {
         return;
       }
       this.mPlaybackInfo = _result.result as PlaybackResponse
+      // 如果视频流索引超过了MediaSources的长度，重置为0
+      if (this.mVideoStreamIndex >= this.mPlaybackInfo?.MediaSources?.length) {
+        this.mVideoStreamIndex = 0
+      }
       // 设置当前的字幕列表
-      this.mSubTitleList = this.mPlaybackInfo?.MediaSources?.[0].MediaStreams?.filter(ele => ele.Type === 'Subtitle')
+      this.mSubTitleList = this.mPlaybackInfo?.MediaSources?.[this.mVideoStreamIndex].MediaStreams?.filter(ele => ele.Type === 'Subtitle')
       this.mPlayerSubTitleList = this.mSubTitleList?.map(ele => {
         return {
           title: ele.DisplayTitle || '',
@@ -207,7 +213,7 @@ struct EmbyPlayer {
     }
     this.mPlaybackInfo = _result.result as PlaybackResponse
     // 设置当前的字幕列表
-    this.mSubTitleList = this.mPlaybackInfo?.MediaSources?.[0].MediaStreams?.filter(ele => ele.Type === 'Subtitle')
+    this.mSubTitleList = this.mPlaybackInfo?.MediaSources?.[this.mVideoStreamIndex].MediaStreams?.filter(ele => ele.Type === 'Subtitle')
     const _mediaUrl = this.createMediaUrl(this.mPlaybackInfo, movieId)
     // 如果视频地址存在
     if (_mediaUrl) {
@@ -270,7 +276,7 @@ struct EmbyPlayer {
   createMediaUrl(playbackInfo: PlaybackResponse, itemId: string) {
     let _mediaUrl: string | undefined = undefined
     if (playbackInfo?.MediaSources?.length > 0) { // 这个地方应该能获取到多个视频源
-      const firstMediaSource: MediaSource = playbackInfo.MediaSources[0]
+      const firstMediaSource: MediaSource = playbackInfo.MediaSources[this.mVideoStreamIndex]
       const directUrl = firstMediaSource.DirectStreamUrl
       if (directUrl) {
         _mediaUrl = MediaRequest.getEmbyBaseUrl() + directUrl

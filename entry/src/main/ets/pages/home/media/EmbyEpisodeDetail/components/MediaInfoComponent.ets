@@ -1,10 +1,12 @@
-import { MediaStream } from '../../../../../viewmodel/media/PlaybackResponse';
-import { EpisodeDetailResponse } from '../../../../../viewmodel/response/EpisodeDetailResponse';
+import { EpisodeDetailResponse,
+  MediaSource,
+  MediaStream } from '../../../../../viewmodel/response/EpisodeDetailResponse';
 import StringUtil from '../../../../../utils/StringUtil';
 
 @Component
 export struct MediaInfoComponent {
   @Prop mEpisodeDetail: EpisodeDetailResponse | undefined;
+  @Prop mediaStreamIndex: number = 0; // 当前选中的媒体流索引
 
   build() {
     Column() {
@@ -15,10 +17,22 @@ export struct MediaInfoComponent {
     .alignItems(HorizontalAlign.Start)
   }
 
+  getCurrentMediaStreams(): MediaStream[] {
+    const mediaSources = this.mEpisodeDetail?.MediaSources || [];
+    const mediaSource = mediaSources[this.mediaStreamIndex];
+    return mediaSource?.MediaStreams || [];
+  }
+
+  getCurrentVideoInfo(): MediaSource {
+    const mediaSources = this.mEpisodeDetail?.MediaSources || [];
+    const mediaSource = mediaSources[this.mediaStreamIndex];
+    return mediaSource || {} as MediaSource
+  }
+
   @Builder
   MediaInfo() {
     // 媒体信息
-    if (this.mEpisodeDetail?.MediaStreams && this.mEpisodeDetail?.MediaStreams.length > 0) {
+    if (this.getCurrentVideoInfo()) {
       Column() {
         Row() {
           Text($r('app.string.media_info'))
@@ -31,17 +45,17 @@ export struct MediaInfoComponent {
         .padding({ top: "10vp", bottom: "5vp" });
 
         Row() {
-          Text(this.mEpisodeDetail?.Container)
+          Text(this.getCurrentVideoInfo().Container || '未知格式')
             .normalText()
             .fontSize("12fp")
             .margin({ right: "10vp" });
-          Text(StringUtil.formatSize(this.mEpisodeDetail?.Size || 0))
+          Text(StringUtil.formatSize(this.getCurrentVideoInfo().Size || 0))
             .normalText()
             .fontSize("12fp")
             .margin({ right: "10vp" });
         };
 
-        Text(this.mEpisodeDetail?.Path)
+        Text(this.getCurrentVideoInfo().Path)
           .normalText()
           .fontSize("12fp")
           .margin({ right: "10vp", top: "5vp" });
@@ -56,7 +70,7 @@ export struct MediaInfoComponent {
     Scroll() {
       // 媒体格式
       Row() {
-        if (this.mEpisodeDetail?.MediaStreams && this.mEpisodeDetail?.MediaStreams.length > 0) {
+        if (this.getCurrentMediaStreams() && this.getCurrentMediaStreams().length > 0) {
           ForEach(this.mEpisodeDetail?.MediaStreams?.filter(e => {
             return e.Type === 'Video' || e.Type === 'Audio' || e.Type === 'Subtitle'
           }), (stream: MediaStream) => {
@@ -156,8 +170,6 @@ export struct MediaInfoComponent {
                   .MediaFormatText()
                 Text("Protocol: " + stream.Protocol)
                   .MediaFormatText()
-                Text("SubtitleLocationType: " + stream.SubtitleLocationType)
-                  .MediaFormatText()
               }
             }
             .borderRadius(10)
@@ -186,4 +198,4 @@ function MediaFormatText() {
 function normalText() {
   .fontColor($r('app.color.text_main'))
   .fontSize("14vp")
-} 
+}

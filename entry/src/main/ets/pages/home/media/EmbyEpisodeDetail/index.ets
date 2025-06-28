@@ -9,7 +9,7 @@ import UiUtils from '../../../../utils/UiUtil';
 import { EpisodesRequest } from '../../../../viewmodel/request/EpisodesRequest';
 import window from '@ohos.window';
 import { ShowsEpisodesRequest } from '../../../../viewmodel/request/ShowsEpisodesRequest';
-import { EpisodeDetailResponse } from '../../../../viewmodel/response/EpisodeDetailResponse';
+import { EpisodeDetailResponse, MediaSource, MediaStream } from '../../../../viewmodel/response/EpisodeDetailResponse';
 import { EpisodesResponse } from '../../../../viewmodel/response/EpisodesResponse';
 import { CommonRequest } from '../../../../api/emby/CommonRequest';
 import { PlaybackResponse } from '../../../../viewmodel/media/PlaybackResponse';
@@ -53,12 +53,14 @@ export struct EmbyEpisodeDetail {
   @State seasonName: string | undefined = undefined // 当前季数名称
   @State seriesId: string | undefined = undefined // 当前剧集Id
   @State seriesName: string | undefined = undefined // 当前剧集名称
-  @State mEpisodeDetail: EpisodeDetailResponse | undefined = undefined // 当前集数详情
+  @State @Watch("watchEpisodeDetailChange") mEpisodeDetail: EpisodeDetailResponse | undefined = undefined // 当前集数详情
   @State mSeasons: SeasonResponse | undefined = undefined // 当前所有季详信息
   @State mSeasonDetail: EpisodeDetailResponse | undefined = undefined // 当前季详情
   @State mSeriesDetail: EpisodeDetailResponse | undefined = undefined // 当前整个剧集详情
   @State mEpisodesInfo: EpisodesResponse | undefined = undefined // 当前剧集的所有集数
   @State mPlaybackInfo: PlaybackResponse | undefined = undefined // 当前剧集的播放信息
+  @State mVideoSources: MediaStream[] = [] // 视频源信息
+  @State mVideoSourceIndex: number = 0 // 当前视频源索引
   @State videoDuring: number = 0; // 视频时长 毫秒
   @State playedDuring: number = 0; // 已播放时长
   @State showDetailContent: boolean = false; // 是否显示详情内容
@@ -163,6 +165,17 @@ export struct EmbyEpisodeDetail {
     setTimeout(() => {
       this.scrollToTargetEpisode()
     }, 300);
+  }
+
+  // 获取到影片详情后，更新视频源信息
+  watchEpisodeDetailChange() {
+    this.mVideoSources = this.mEpisodeDetail?.MediaSources.map(source => {
+      const _streams = source.MediaStreams
+      const _videoStream = _streams.find(stream => stream.Type === 'Video')
+      return _videoStream
+    }) as MediaStream[]
+    this.mVideoSourceIndex = 0
+    Logger.info(JSON.stringify(this.mVideoSources))
   }
 
   // 获取集数信息
@@ -320,19 +333,18 @@ export struct EmbyEpisodeDetail {
       maxWidth: 800,
       imageType: ImageType.主要图片
     })
-
+    playerParam.coverUrl = coverUrl
+    playerParam.videoStreamIndex = this.mVideoSourceIndex
     if (currentIndex && currentIndex > 0) { // 有集数，电视剧
       playerParam.videoType = 'list'
       playerParam.items = this.mEpisodesInfo?.Items
       playerParam.currentIndex = currentIndex
-      playerParam.coverUrl = coverUrl
       playerParam.playerType = this.mPlayerIndex === 0 ? 'default' : 'wl'
       this.navPathStack?.pushPathByName('EmbyPlayer', playerParam)
     } else { // 电影会进入这里
       playerParam.videoType = this.mEpisodeDetail?.Type || ''
       playerParam.currentIndex = 0
       playerParam.item = this.mEpisodeDetail
-      playerParam.coverUrl = coverUrl
       playerParam.playerType = this.mPlayerIndex === 0 ? 'default' : 'wl'
       this.navPathStack?.pushPathByName('EmbyPlayer', playerParam)
     }
@@ -376,19 +388,40 @@ export struct EmbyEpisodeDetail {
         .backgroundImage($r('app.media.bg_gradient_trans_down_up'), ImageRepeat.NoRepeat)
         .backgroundImageSize({ width: '100%', height: '100%' })
 
-        // 只有PlayedPercentage大于0的时候才显示进度条
-        if (this.isCurrentEpisodeHasPlayPercent()) {
-          Progress({ value: this.mEpisodeDetail?.UserData?.PlayedPercentage, total: 100, type: ProgressType.Ring })
-            .width("25vp")
-            .alignRules({
-              'bottom': { 'anchor': '__container__', 'align': VerticalAlign.Bottom },
-              'right': { 'anchor': '__container__', 'align': HorizontalAlign.End },
-            })
-            .color($r('app.color.main'))
-            .margin({ right: "15vp", bottom: '15vp' })
-            .backgroundColor($r('app.color.background_main'))
-            .style({ strokeWidth: 5 })
+        Row() {
+          if (this.mVideoSources && this.mVideoSources.length > 0) {
+            Text(this.mVideoSources[this.mVideoSourceIndex]?.DisplayTitle || '111111')
+              .fontSize(12)
+              .fontColor($r('app.color.title_font'))
+              .borderRadius("5vp")
+              .margin({ right: this.isCurrentEpisodeHasPlayPercent() ? 10 : 0 })
+              .width("auto")
+              .height("auto")
+              .padding({left: 10, right: 10, top: 5, bottom: 5})
+              .backgroundColor($r('app.color.background_dark'))
+              .borderRadius("10vp")
+              .opacity(0.7)
+              .bindMenu(this.VideoStreamMenu)
+          }
+          // 只有PlayedPercentage大于0的时候才显示进度条
+          if (this.isCurrentEpisodeHasPlayPercent()) {
+            Progress({ value: this.mEpisodeDetail?.UserData?.PlayedPercentage, total: 100, type: ProgressType.Ring })
+              .width(25)
+              .color($r('app.color.main'))
+              .backgroundColor($r('app.color.background_main'))
+              .style({ strokeWidth: 5 })
+          }
         }
+        .height("auto")
+        .alignItems(VerticalAlign.Center)
+        .justifyContent(FlexAlign.Center)
+        .margin({ right: "15vp", bottom: '15vp' })
+        .alignRules({
+          'bottom': { 'anchor': '__container__', 'align': VerticalAlign.Bottom },
+          'right': { 'anchor': '__container__', 'align': HorizontalAlign.End },
+        })
+
+
 
         Column() {
           SymbolGlyph($r('sys.symbol.arrow_left'))
@@ -427,6 +460,18 @@ export struct EmbyEpisodeDetail {
         this.showTitle = false
       }
     })
+  }
+
+  @Builder
+  VideoStreamMenu() {
+    Menu() {
+      ForEach(this.mVideoSources, (source: MediaStream, index) => {
+        MenuItem({ content: source.DisplayTitle })
+          .onClick(() => {
+            this.mVideoSourceIndex = index
+          })
+      })
+    }
   }
 
   @Builder
@@ -508,7 +553,7 @@ export struct EmbyEpisodeDetail {
         mEpisodeDetail: this.mEpisodeDetail
       })
 
-      if (this.mPlaybackInfo) {
+      if (this.mEpisodeDetail) {
         // 播放按钮
         PlayButtonComponent({
           mEpisodeDetail: this.mEpisodeDetail,
@@ -590,7 +635,8 @@ export struct EmbyEpisodeDetail {
 
       // 媒体信息
       MediaInfoComponent({
-        mEpisodeDetail: this.mEpisodeDetail
+        mEpisodeDetail: this.mEpisodeDetail,
+        mediaStreamIndex: this.mVideoSourceIndex
       })
     }.width("100%")
     .padding("10vp")

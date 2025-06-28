@@ -23,6 +23,7 @@ export class PlayerParam {
   source?: string
   playPercent?: number
   coverUrl?: string
+  videoStreamIndex: number = 0 // 视频流索引
 
   constructor() {
   }
