@@ -363,6 +363,10 @@ export struct VideoPlayerView {
     if (this.preferencesManager?.has("autoSubTitle")) {
       // this.mAutoSubTitle = this.preferencesManager?.get("autoSubTitle", 0) as number
     }
+    // 设置播放器的初始速度
+    if (this.preferencesManager?.has("playSpeed")) {
+      this.speed = this.preferencesManager?.get("playSpeed", "1f") as string
+    }
   }
 
   initWlPlayer() {
@@ -714,6 +718,7 @@ export struct VideoPlayerView {
     Logger.info("Player status changed: " + this.mPlayerStatus)
     switch (this.mPlayerStatus) {
       case PlayerStatus.PREPARED:
+        this.watchSpeedChange()
         break;
       case PlayerStatus.PLAYING: // wl播放器，开始播放不进入这里
         // 上报播放状态到播控中心
@@ -870,10 +875,6 @@ export struct VideoPlayerView {
           // 从暂停状态恢复播放
           this.avPlayer.play()
         } else if (this.mPlayerStatus === PlayerStatus.PREPARED) {
-          // 设置播放器的初始速度
-          if (this.preferencesManager?.has("playSpeed")) {
-            this.speed = this.preferencesManager?.get("playSpeed", "1f") as string
-          }
           this.avPlayer.play()
           // 上报开始播放
           this.doReportPlay(this.currentTime)

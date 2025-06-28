@@ -93,9 +93,11 @@ export struct EmbyEpisodeDetail {
     }
     else if (this.seriesId) { // 通过剧集信息加载页面
       this.seriesName = this.param['seriesName'] as string
+      const dialogId: string = UiUtils.showLoadingDialog()
       // 先获取NextUp
       const result = await to(this.doGetNextUp()).finally(() => {
       });
+      UiUtils.hideLoadingDialog(dialogId)
       if (result.error != null) {
         return
       }
@@ -506,25 +508,27 @@ export struct EmbyEpisodeDetail {
         mEpisodeDetail: this.mEpisodeDetail
       })
 
-      // 播放按钮
-      PlayButtonComponent({
-        mEpisodeDetail: this.mEpisodeDetail,
-        mCurrentIndex: this.mCurrentIndex,
-        onPlay: (currentIndex: number | undefined) => {
-          this.gotoPlay(currentIndex)
-        },
-        onChangePlayed: async (played: boolean) => {
-          await this.doChangePlayed(played).then(() => {
-            this.doGetCurrentEpDetail()
-            this.doGetShowsEpisodes()
-          })
-        },
-        onChangeFavorite: async (favorite: boolean) => {
-          await this.doChangeFavorite(favorite).then(() => {
-            this.doGetCurrentEpDetail()
-          })
-        }
-      })
+      if (this.mPlaybackInfo) {
+        // 播放按钮
+        PlayButtonComponent({
+          mEpisodeDetail: this.mEpisodeDetail,
+          mCurrentIndex: this.mCurrentIndex,
+          onPlay: (currentIndex: number | undefined) => {
+            this.gotoPlay(currentIndex)
+          },
+          onChangePlayed: async (played: boolean) => {
+            await this.doChangePlayed(played).then(() => {
+              this.doGetCurrentEpDetail()
+              this.doGetShowsEpisodes()
+            })
+          },
+          onChangeFavorite: async (favorite: boolean) => {
+            await this.doChangeFavorite(favorite).then(() => {
+              this.doGetCurrentEpDetail()
+            })
+          }
+        })
+      }
 
       // 简介
       DetailComponent({

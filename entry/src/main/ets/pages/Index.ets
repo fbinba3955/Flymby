@@ -121,6 +121,7 @@ struct Index {
       config.loading_content = ''; //加载动画的提示文字
       config.loading_fontSize = 12; //文字大小
       config.loading_fontColor = Color.White; //文字颜色
+      config.loading_marginTop = 10; //文字与动画的间距
       config.loading_padding = {top: 15, bottom: 15, right: 30, left: 30}
       config.loading_backgroundColor = '#AA000000'; //背景颜色，八位色值前两位为透明度
       config.loading_borderRadius = 6; //背景圆角

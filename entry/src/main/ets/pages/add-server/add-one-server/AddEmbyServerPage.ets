@@ -25,7 +25,7 @@ export struct AddEmbyServerPage {
 
   @Consume('navPathStack') navPathStack:NavPathStack
 
-  @State serverName: string = '';
+  @State serverName: string = '我的Emby';
   @State protocol: string = 'HTTP';
   @State address: string = '';
   @State port: string = '8096';
@@ -43,7 +43,7 @@ export struct AddEmbyServerPage {
     if (this.param && this.param.serverInfo) {
       // 如果是编辑模式，加载已有服务器信息
       const serverInfo = this.param.serverInfo as Record<string, string>;
-      this.serverName = serverInfo.name || '';
+      this.serverName = serverInfo.name || '我的Emby';
       this.protocol = serverInfo.protocol || 'HTTP';
       this.address = serverInfo.address || '';
       this.port = serverInfo.port || '8096';
@@ -70,6 +70,16 @@ export struct AddEmbyServerPage {
     return true;
   }
 
+  getAddress() {
+    if (this.address) {
+      let finalAddr = this.address.replace("http://", "")
+      finalAddr = finalAddr.replace("https://", "")
+      return finalAddr
+    } else {
+      return this.address
+    }
+  }
+
   // 保存服务器配置
   async saveServer() {
     if (!this.validateForm()) {
@@ -80,8 +90,8 @@ export struct AddEmbyServerPage {
     // 构建登录用的数据对象
     let serverInfo = new ServerInfoData(
       'emby',
-      this.serverName ? this.serverName : "Emby@" + this.address,
-      this.address,
+      this.serverName ? this.serverName : "Emby@" + this.getAddress(),
+      this.getAddress(),
       this.port ? this.port : "8096",
       this.username,
       this.password ? this.password : '',
@@ -133,7 +143,7 @@ export struct AddEmbyServerPage {
   }
 
   wholeAddr(): string {
-    return this.protocol + "://" + this.address + ":" + this.port
+    return this.protocol + "://" + this.getAddress() + ":" + this.port
   }
 
   build() {
@@ -361,7 +371,7 @@ export struct AddEmbyServerPage {
           .padding({top: 8, bottom: 8, left: 16, right: 16})
 
           // 连接按钮
-          Button('连接')
+          Button('确定')
             .width('calc(100% - 40vp)')
             .height(48)
             .backgroundColor($r('app.color.main'))
