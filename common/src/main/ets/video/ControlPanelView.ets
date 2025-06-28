@@ -15,6 +15,9 @@ import { SubTitleInfo } from "../model/SubTitleInfo";
 import { StringUtil } from "../utils/StringUtil";
 import { VideoPlayerParam } from "./VideoPlayerView";
 import { NetSpeedManager } from "../utils/NetSpeedManager";
+import { LogUtil } from "@pura/harmony-utils";
+import { SubTitleData } from "../model/SubTitleData";
+import { SubTitleView, SubTitleViewController } from "./SubTitleView";
 
 /**
  * 通用状态指示器组件
@@ -61,6 +64,12 @@ struct StatusIndicator {
 
 @Component
 export struct ControlPanelView {
+
+  @LocalStorageLink('subTitleDisplayList') mPlayerSubTitleList: SubTitleInfo[] = [] // 播放器使用的字幕列表，给系统播放器选择字幕使用
+  @LocalStorageLink('subTitleIndex') mCurrentSubTitleIndex: number = -1 // 当前选中的字幕索引，给系统播放器使用
+  @LocalStorageLink('subTitleContentList') mSubTitleContentList: SubTitleData[] | undefined = undefined // 单个字幕的内容列表，传递给系统播放器展示使用
+  @LocalStorageLink('subTitleLoading') loadingSubTitle: boolean = false
+
   @Prop canLast: boolean = false
   @Prop canNext: boolean = false
   @Prop subtitleTracks: SubTitleInfo[]
@@ -68,19 +77,23 @@ export struct ControlPanelView {
   @Prop audioTracks: WlTrackInfoBean[]
   @Prop currentSubTitleIndex: number
   @Prop currentAudioTrackIndex: number
+  @Prop innerPlayerSubTitleList: SubTitleInfo[] = []
   @Prop speed: string
   @Prop @Watch("updateSystemTime") currentTime: number
   @Prop totalTime: number
   @Prop playing: boolean
   @Prop itemName: string
   @Prop subName: string
-  @Prop loadingSubTitle: boolean
   @Prop videoPlayerParam: VideoPlayerParam
   @Prop windowHeight: number = 0 // vp
   @Prop windowWidth: number = 0 // vp
   @Prop @Watch('indicatorVisibleChange') indicatorVisible: boolean = false
   @Prop indicatorMainText: string = ""
   @Prop indicatorSubText: string = ""
+
+  private mSubTitleViewController: SubTitleViewController = new SubTitleViewController()
+  @State centerText: string = '--';
+  @State centerTextShow: boolean = false // 中间提示文本是否显示
 
   // 实时网速
   private mNetSpeedManager: NetSpeedManager = new NetSpeedManager()
@@ -158,6 +171,7 @@ export struct ControlPanelView {
     this.currentVolume = await VolumeUtil.getMediaVolume()
     this.slidingVolume = this.currentVolume
     Logger.info(`初始化音量: ${this.currentVolume}`)
+    this.mSubTitleViewController.startWatch()
   }
 
   async aboutToDisappear(): Promise<void> {
@@ -174,6 +188,23 @@ export struct ControlPanelView {
     }
 
     this.mNetSpeedManager.isWatchSpeed = false
+    this.mSubTitleViewController.stopWatch()
+  }
+
+  getSubList() {
+    if (this.videoPlayerParam.playerType === 'wl') {
+      return this.subtitleTracks || [];
+    } else {
+      return this.mPlayerSubTitleList || [];
+    }
+  }
+
+  getSubIndex() {
+    if (this.videoPlayerParam.playerType === 'wl') {
+      return this.currentSubTitleIndex;
+    } else {
+      return this.mCurrentSubTitleIndex;
+    }
   }
 
   indicatorVisibleChange() {
@@ -289,17 +320,17 @@ export struct ControlPanelView {
   @Builder
   SubTitleMenuBuilder() {
     Flex({ direction: FlexDirection.Column, justifyContent: FlexAlign.Center, alignItems: ItemAlign.Center }) {
-      ForEach(this.subtitleTracks, (ele: SubTitleInfo, index) => {
+      ForEach(this.getSubList(), (ele: SubTitleInfo, index) => {
         Column() {
           Column() {
             Text(ele.title)
               .fontSize(12)
               .fontWeight(FontWeight.Bold)
-              .fontColor(index === this.currentSubTitleIndex ? $r('app.color.main') : $r('app.color.text_main'))
+              .fontColor(index === this.getSubIndex() ? $r('app.color.main') : $r('app.color.text_main'))
             if (ele.subTitle) {
               Text(ele.subTitle)
                 .fontSize(10)
-                .fontColor(index === this.currentSubTitleIndex ? $r('app.color.main') : $r('app.color.text_tip'))
+                .fontColor(index === this.getSubIndex() ? $r('app.color.main') : $r('app.color.text_tip'))
                 .margin({ top: 3 })
             }
           }
@@ -308,7 +339,11 @@ export struct ControlPanelView {
           .justifyContent(FlexAlign.Center)
           .align(Alignment.Center)
           .onClick(() => {
-            this.onCurrentSubTitleChange(index, ele)
+            if (this.videoPlayerParam.playerType === 'wl') {
+              this.onCurrentSubTitleChange(index, ele)
+            } else {
+              this.mCurrentSubTitleIndex = index
+            }
           })
 
           if (this.subtitleTracks && index != this.subtitleTracks.length - 1) {
@@ -824,7 +859,7 @@ export struct ControlPanelView {
 
               // 右侧：字幕音轨倍速转向按钮
               Row() {
-                if (this.subtitleTracks && this.subtitleTracks.length > 0) {
+                if (this.getSubList().length > 0) {
                   if (this.loadingSubTitle) {
                     LoadingProgress()
                       .width(20)
@@ -928,8 +963,11 @@ export struct ControlPanelView {
                 .showTips(false)
                 .layoutWeight(1)
                 .onChange((value: number, mode: SliderChangeMode) => {
-                  if (mode === SliderChangeMode.End || mode === SliderChangeMode.Click) { // 滑动结束与点击
+                  if (mode === SliderChangeMode.End) { // 滑动结束与点击
                     this.onSlideOver(value)
+                  } else if (mode === SliderChangeMode.Click) {
+                    // 不知道为什么点击事件会再执行一次SliderChangeMode.End，所有这里的点击回调不触发，避免重复回调
+                    // this.onSlideOver(value)
                   } else if (mode === SliderChangeMode.Begin || mode === SliderChangeMode.Moving) { // 滑动开始与滑动中
                     this.onSliding(value)
                   }
@@ -1069,6 +1107,17 @@ export struct ControlPanelView {
         mainTextColor: $r('app.color.white'),
         subTextColor: $r('app.color.main')
       })
+
+      Stack() {
+        SubTitleView({
+          currentTime: this.currentTime,
+          speed: this.speed,
+          subTitleContentList: this.mSubTitleContentList,
+          controller: this.mSubTitleViewController,
+        }) {
+        }
+      }
+      .position({ x: "50%", y: "70%" })
     }
     .width("100%")
     .height("100%")

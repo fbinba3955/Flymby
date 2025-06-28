@@ -1,7 +1,7 @@
 import { PlayerParam } from "../../viewmodel/navigation-param/PlayerParam";
-import { VideoPlayerParam, VideoPlayerView } from "@ohos/common";
+import { SubTitleInfo, VideoPlayerParam, VideoPlayerView } from "@ohos/common";
 import { EpisodesItem } from "../../viewmodel/response/EpisodesResponse";
-import { EpisodeDetailResponse } from "../../viewmodel/response/EpisodeDetailResponse";
+import { EpisodeDetailResponse, MediaStream } from "../../viewmodel/response/EpisodeDetailResponse";
 import ResponseResult from "../../api/ResponseResult";
 import { MediaRequest } from "../../api/emby/MediaRequest";
 import { Global } from "../../constants/Global";
@@ -13,7 +13,9 @@ import UiUtils from "../../utils/UiUtil";
 import { doReportPlay, doReportProgress, doReportStop } from "./ReportUtil";
 import { PlayerStatus } from "@ohos/common/src/main/ets/video/model";
 import to from "../../utils/to";
-import { common } from "@kit.AbilityKit";
+import StringUtil from "../../utils/StringUtil";
+import { SubTitleData } from "../../viewmodel/media/SubTitleData";
+import { PreferencesManager } from "@ohos/common/src/main/ets/utils/PreferencesManager";
 
 @Builder
 export function EmbyPlayerBuilder(name: string, playerParam: PlayerParam) {
@@ -27,10 +29,11 @@ struct EmbyPlayer {
       Stack() {
         // 最底层，播放视频 - 使用wlmedia的XComponent
         VideoPlayerView({
-          param: this.currentVideoParam,
-          doReportPlay: (time): void => this.doReportPlay(time),
-          doReportProgress: (value: number, playStatus: PlayerStatus): void => this.doReportProgress(value, playStatus),
-          doReportStop: (time): void => this.doReportStop(time),
+          param: this.currentVideoParam, // 视频播放参数 - 通过这个控制播放器播放内容
+          doReportPlay: (time): void => this.doReportPlay(time), // 报告Emby服务器，播放开始
+          doReportProgress: (value: number, playStatus: PlayerStatus): void => this.doReportProgress(value,
+            playStatus), // 报告Emby服务器，播放进度
+          doReportStop: (time): void => this.doReportStop(time), // 报告Emby服务器，播放结束
           doLastEpisode: () => {
             if (this.mCurrentIndex > 1) {
               this.mCurrentIndex -= 1 // 上一集
@@ -39,6 +42,11 @@ struct EmbyPlayer {
           doNextEpisode: () => {
             if (this.mCurrentIndex < (this.mEpisodeList?.length || 0) - 1) {
               this.mCurrentIndex += 1 // 下一集
+            }
+          },
+          doGoBack: () => {
+            if (this.navPathStack) {
+              this.navPathStack.pop()
             }
           },
         })
@@ -65,9 +73,13 @@ struct EmbyPlayer {
   // 路由相关
   param: PlayerParam = new PlayerParam()
   @Consume('navPathStack') navPathStack: NavPathStack
-
-  @State mUIAbilityContext?: common.UIAbilityContext = undefined
-
+  private preferencesManager?: PreferencesManager
+  private mAutoSubTitle: number = 0 // 自动开启中文字幕
+  @State mSubTitleList: MediaStream[] | undefined = undefined // 字幕列表，原始信息, 添加watch，同步到mPlayerSubTitleList
+  @LocalStorageLink('subTitleDisplayList') mPlayerSubTitleList: SubTitleInfo[] = [] // 播放器使用的字幕列表，给系统播放器选择字幕使用
+  @LocalStorageLink('subTitleIndex') @Watch("watchCurrentSubTitleIndexChange") mCurrentSubTitleIndex: number = -1 // 当前选中的字幕索引，给系统播放器使用
+  @LocalStorageLink('subTitleContentList') mSubTitleContentList: SubTitleData[] | undefined = undefined // 单个字幕的内容列表，传递给系统播放器展示使用
+  @LocalStorageLink('subTitleLoading') loadingSubTitle: boolean = false
   // 组件相关
   mLoadingDialogId: string = '' // loading dialog id
   // 播放相关
@@ -97,7 +109,15 @@ struct EmbyPlayer {
     AppUtil.setWindowKeepScreenOn(false)
   }
 
+  watchCurrentSubTitleIndexChange() {
+    this.loadSubTitle(this.mCurrentSubTitleIndex, this.mCurrentEpisodeInfo?.Id || '', this.mPlaybackInfo?.MediaSources?.[0].Id || '')
+  }
+
   init() {
+    // 自动加载字幕初始化
+    if (this.preferencesManager?.has("autoSubTitle")) {
+      this.mAutoSubTitle = this.preferencesManager?.get("autoSubTitle", 0) as number
+    }
     this.videoType = this.param.videoType || ''
     if (this.videoType === 'list') { // 播放列表
       this.mEpisodeList = this.param.items
@@ -136,6 +156,14 @@ struct EmbyPlayer {
         return;
       }
       this.mPlaybackInfo = _result.result as PlaybackResponse
+      // 设置当前的字幕列表
+      this.mSubTitleList = this.mPlaybackInfo?.MediaSources?.[0].MediaStreams?.filter(ele => ele.Type === 'Subtitle')
+      this.mPlayerSubTitleList = this.mSubTitleList?.map(ele => {
+        return {
+          title: ele.DisplayTitle || '',
+          subTitle: ele.Title || '',
+        } as SubTitleInfo
+      });
       const _mediaUrl = this.createMediaUrl(this.mPlaybackInfo, this.mCurrentEpisodeInfo.Id)
       // 如果视频地址存在
       if (_mediaUrl) {
@@ -173,6 +201,8 @@ struct EmbyPlayer {
       return;
     }
     this.mPlaybackInfo = _result.result as PlaybackResponse
+    // 设置当前的字幕列表
+    this.mSubTitleList = this.mPlaybackInfo?.MediaSources?.[0].MediaStreams?.filter(ele => ele.Type === 'Subtitle')
     const _mediaUrl = this.createMediaUrl(this.mPlaybackInfo, movieId)
     // 如果视频地址存在
     if (_mediaUrl) {
@@ -192,11 +222,37 @@ struct EmbyPlayer {
     }
   }
 
+  /**
+   * 加载字幕
+   * @param subTitleIndex
+   * @param itemId
+   * @param mediaSourcesId
+   * @returns
+   */
+  async loadSubTitle(subTitleIndex: number, itemId: string, mediaSourcesId: string) {
+    if (subTitleIndex >= 0 && itemId && mediaSourcesId) {
+      const subTitleUrl =
+        MediaRequest.getSubTitleUrl(itemId, mediaSourcesId, subTitleIndex,
+          'srt')
+      this.loadingSubTitle = true
+      const response: ResponseResult = await MediaRequest.getSubTitleContent(subTitleUrl)
+      this.loadingSubTitle = false
+      if (response.errorCode !== 0) {
+        UiUtils.toast("获取字幕内容失败")
+      }
+      const mSubTitleContent = response.data as string
+      this.mSubTitleContentList = StringUtil.parseSrt(mSubTitleContent)
+    } else {
+      UiUtils.toast("无可用字幕")
+      throw Error('无可用字幕');
+    }
+  }
+
   // 获取播放信息
   async getPlaybackInfo(itemId: string): Promise<PlaybackResponse> {
-    UiUtils.showLoadingDialog()
+    const dialogId = UiUtils.showLoadingDialog() as string
     const response: ResponseResult = await MediaRequest.postPlaybackInfo(itemId || '')
-    UiUtils.hideLoadingDialog()
+    UiUtils.hideLoadingDialog(dialogId)
     if (response.errorCode !== 0) {
       ToastUtil.showToast("获取播放信息失败")
       throw new Error("获取播放信息失败: " + response.errorMsg);

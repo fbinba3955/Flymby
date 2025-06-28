@@ -99,7 +99,40 @@ struct Index {
 
   initDialog() {
     DialogHelper.setDefaultConfig((config) => {
-      config.uiAbilityContext = getContext(this) as common.UIAbilityContext;
+      config.autoCancel = false; //点击遮障层时，是否关闭弹窗，true表示关闭弹窗。
+      config.backCancel = false; //点击返回键或手势返回时，是否关闭弹窗；实现onWillDismiss函数时，该参数不起作用。
+      config.actionCancel = true; //点击操作按钮时，是否关闭弹窗。false表示不关闭弹窗。
+      config.alignment = DialogAlignment.Center; //弹窗的对齐方式。
+      config.offset = { dx: 0, dy: 0 }; //弹窗相对alignment所在位置的偏移量。默认值：{ dx: 0, dy: 0 }
+      config.maskColor = 0x11000000; //自定义蒙层颜色。默认值 0x33000000
+      config.backgroundColor = Color.White; //弹窗背板颜色。默认值：Color.White
+      config.backgroundBlurStyle = BlurStyle.NONE; //弹窗背板模糊材质
+      config.cornerRadius = 35; //设置背板的圆角半径。可分别设置4个圆角的半径。
+      // config.maskRect={ x: 'auto', y: 'auto', width: 'auto', height: 'auto' };
+
+      config.title = "温馨提示"; //弹框标题
+      config.primaryButton = "取消"; //弹框左侧按钮。
+      config.secondaryButton = "确定"; //弹框右侧按钮。
+      config.imageRes = undefined; //TipsDialog用到，展示的图片。
+      config.imageSize = { width: '64vp', height: '64vp' }; //TipsDialog用到，自定义图片尺寸。默认值：64*64vp
+
+      config.loading_loadSize = 30; //加载动画或进度条的大小
+      config.loading_loadColor = Color.White; //加载动画或进度条的颜色
+      config.loading_content = ''; //加载动画的提示文字
+      config.loading_fontSize = 12; //文字大小
+      config.loading_fontColor = Color.White; //文字颜色
+      config.loading_padding = {top: 15, bottom: 15, right: 30, left: 30}
+      config.loading_backgroundColor = '#AA000000'; //背景颜色，八位色值前两位为透明度
+      config.loading_borderRadius = 6; //背景圆角
+
+      config.toast_fontSize = 16; //文字大小
+      config.toast_fontColor = Color.White; //文字颜色
+      config.toast_backgroundColor = '#CC56D866'; //背景颜色，建议八位色值前两位为透明度
+      config.toast_borderRadius = 8; //背景圆角
+      config.toast_padding = { left: 16, right: 16, top: 12, bottom: 12 }; //Padding
+      config.toast_imageSize = { width: 45, height: 45 }; //Tip图片尺寸。默认值：45*45vp
+      config.toast_duration = 1500; //显示时长(1500ms-10000ms)
+      config.toast_durationLong = 5000; //显示时长
     });
   }
 

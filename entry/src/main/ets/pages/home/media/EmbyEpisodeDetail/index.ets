@@ -318,6 +318,7 @@ export struct EmbyEpisodeDetail {
       maxWidth: 800,
       imageType: ImageType.主要图片
     })
+
     if (currentIndex && currentIndex > 0) { // 有集数，电视剧
       playerParam.videoType = 'list'
       playerParam.items = this.mEpisodesInfo?.Items

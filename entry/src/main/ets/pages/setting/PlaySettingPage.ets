@@ -249,7 +249,7 @@ export struct PlaySettingPage {
               .fontSize(15)
               .fontWeight(FontWeight.Bold)
               .fontColor($r('app.color.text_main'))
-            Text(`播放时，尝试加载中文字幕。内置与IJK播放器有效，现象为字幕加载时间很长，可能会加载失败。`)
+            Text(`系统播放器播放时，尝试加载中文字幕。`)
               .fontSize(12)
               .fontColor($r('app.color.text_tip'))
               .margin({ top: 5 })

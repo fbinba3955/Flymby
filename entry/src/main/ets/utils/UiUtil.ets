@@ -131,17 +131,20 @@ const isHorizontal = (context: Context) => {
 
 // 显示加载对话框
 const showLoadingDialog = () => {
-  Global.loadingDialogId = DialogHelper.showLoadingDialog({
+  const id = DialogHelper.showLoadingDialog({
     content: "加载中…",
-    fontSize: 18,
-    padding: { top: 30, right: 50, bottom: 30, left: 50 },
     autoCancel: true
   })
+  Global.loadingDialogId = id
+  return id
 }
 
 // 隐藏加载对话框
-const hideLoadingDialog = () => {
-  if (Global.loadingDialogId) {
+const hideLoadingDialog = (dialogId?: string) => {
+  if (dialogId) {
+    DialogHelper.closeDialog(dialogId)
+    Global.loadingDialogId = ''
+  } else if (Global.loadingDialogId) {
     DialogHelper.closeDialog(Global.loadingDialogId)
     Global.loadingDialogId = ''
   }

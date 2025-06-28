@@ -155,7 +155,6 @@ struct Player {
   @State mMovieDetail: EpisodeDetailResponse | undefined = undefined // 电影信息
   @State mCurrentEpisodeInfo: Item | EpisodesItem | undefined = undefined // 当前集的信息
   @State @Watch('watchSubTitleListChange') mSubTitleList: MediaStream[] | undefined = undefined // 字幕列表，原始信息
-  @State mSubTitleMenuList: MenuElement[] | undefined = undefined // 字幕列表
   @State mSubTitleContent: string | undefined = undefined // 当前字幕内容
   @State mSubTitleContentList: SubTitleData[] | undefined = undefined // 字幕列表
   @State @Watch('watchCurrentSubTitleChange') mCurrentSubTitleIndex: number = -1 // 当前字幕索引,默认-1不使用字幕。

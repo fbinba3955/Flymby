@@ -10,7 +10,6 @@ export {
   VideoPlayerView,
   VideoPlayerParam,
   VideoPlayerCallback,
-  VideoSubTitleData,
   VideoPlayerStatus,
   VideoSubTitleViewController
 } from './src/main/ets/video/VideoPlayerView';
