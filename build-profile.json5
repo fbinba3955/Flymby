@@ -1,19 +1,6 @@
 {
   "app": {
     "signingConfigs": [
-      {
-        "name": "default",
-        "type": "HarmonyOS",
-        "material": {
-          "certpath": "/Users/shijianting/.ohos/config/default_flymby_75uD-sSQaaCiLA7iyjG_aD5_H0h4cX6CszSKG9ht1D8=.cer",
-          "keyAlias": "debugKey",
-          "keyPassword": "0000001B3708CB4837067D8AA76CBE38DC904019165EBDAD47D98C9C32AE8ED63DD7B27F66425094E802AB",
-          "profile": "/Users/shijianting/.ohos/config/default_flymby_75uD-sSQaaCiLA7iyjG_aD5_H0h4cX6CszSKG9ht1D8=.p7b",
-          "signAlg": "SHA256withECDSA",
-          "storeFile": "/Users/shijianting/.ohos/config/default_flymby_75uD-sSQaaCiLA7iyjG_aD5_H0h4cX6CszSKG9ht1D8=.p12",
-          "storePassword": "0000001BBFB9626AFA34830D9FD96973F85E1C189CB76964EB1E4F116E371A17F0222E816DBEFB3F14671A"
-        }
-      }
       //      {
       //        "name": "default",
       //        "type": "HarmonyOS",
@@ -27,6 +14,19 @@
       //          "storeFile": "/Users/shijianting/DevecostudioProjects/flymby/hmKey/yaii.p12"
       //        }
       //      }
+      {
+        "name": "default",
+        "type": "HarmonyOS",
+        "material": {
+          "certpath": "/Users/shijianting/.ohos/config/default_flymby_75uD-sSQaaCiLA7iyjG_aD5_H0h4cX6CszSKG9ht1D8=.cer",
+          "keyAlias": "debugKey",
+          "keyPassword": "0000001B337AEF71C77AB348B5F37C04D3FF10A9FEAAA5629CAB64824162A24A2606A594C3231FB9BCAEA1",
+          "profile": "/Users/shijianting/.ohos/config/default_flymby_75uD-sSQaaCiLA7iyjG_aD5_H0h4cX6CszSKG9ht1D8=.p7b",
+          "signAlg": "SHA256withECDSA",
+          "storeFile": "/Users/shijianting/.ohos/config/default_flymby_75uD-sSQaaCiLA7iyjG_aD5_H0h4cX6CszSKG9ht1D8=.p12",
+          "storePassword": "0000001B456D86EC4C7329C332B6415F71F3A46FE1897ADF13CA4DE07D241A0EFF85449B4F65F462E092D4"
+        }
+      }
     ],
     "products": [
       {

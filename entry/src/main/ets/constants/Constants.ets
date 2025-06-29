@@ -131,7 +131,6 @@ export default class Constants {
   static readonly CURRENT_EMBY: string = 'currentServer'; // 当前的emby
   static readonly CURRENT_ABS: string = 'current_abs'; // 当前的abs
   static readonly EMBY_SERVERS: string = 'serverList'; // 已保存的emby服务器列表
-  static readonly ABS_SERVERS: string = 'abs_servers'; // 已保存的audiobookshelf服务器列表
 
   /**
    * StorageLink keys

@@ -11,7 +11,6 @@ import { bundleManager, common, ConfigurationConstant } from '@kit.AbilityKit'
 import { PreferencesManager } from '../utils/PreferencesManager'
 import { ServerInfoData } from '../viewmodel/ServerInfoData'
 import Constants from '../constants/Constants'
-import { AudioBookShelfLoginInfo } from './audiobookshelf/model/AudioBookShelfLoginInfo'
 import { Global } from '../constants/Global'
 import StringUtil from '../utils/StringUtil'
 import { DialogHelper, Orientation } from '@pura/harmony-dialog'
@@ -36,7 +35,6 @@ struct Index {
 
   @StorageLink(Constants.CURRENT_SERVICE) currentService: string = Constants.EMBY // 当前服务，默认是emby
   @StorageLink(Constants.EMBY_SERVERS) embyList: ServerInfoData[] = [] // Emby服务器列表
-  @StorageLink(Constants.ABS_SERVERS) absList: AudioBookShelfLoginInfo[] = [] // abs服务器列表
 
   aboutToAppear(): void {
     let context = getContext(this) as common.UIAbilityContext
@@ -83,10 +81,6 @@ struct Index {
     // 初始化已有的服务列表
     if (this.preferencesManager?.has("serverList")) {
       this.embyList = JSON.parse(this.preferencesManager?.get("serverList", "") as string) as ServerInfoData[]
-    }
-    if (this.preferencesManager?.has("absList")) {
-      this.preferencesManager?.has("absList")
-      this.absList = JSON.parse(this.preferencesManager?.get("absList", "") as string) as AudioBookShelfLoginInfo[]
     }
     // 如果当前默认服务为Emby
     if (this.currentService === 'emby') {

@@ -9,22 +9,6 @@
       }
     },
     {
-      "name": "Player",
-      "pageSourceFile": "src/main/ets/pages/player/Player.ets",
-      "buildFunction": "PlayerBuilder",
-      "data": {
-        "description": "内置播放器"
-      }
-    },
-    {
-      "name": "WlPlayer",
-      "pageSourceFile": "src/main/ets/pages/player/WlPlayer.ets",
-      "buildFunction": "WlPlayerBuilder",
-      "data": {
-        "description": "wl播放器"
-      }
-    },
-    {
       "name": "EmbyPlayer",
       "pageSourceFile": "src/main/ets/pages/player/EmbyPlayer.ets",
       "buildFunction": "EmbyPlayerBuilder",
@@ -86,30 +70,6 @@
       "buildFunction": "DisplaySettingPageBuilder",
       "data": {
         "description": "显示设置"
-      }
-    },
-    {
-      "name": "AudioBookShelfHome",
-      "pageSourceFile": "src/main/ets/pages/audiobookshelf/page/AbsHome.ets",
-      "buildFunction": "AudioBookShelfHomeBuilder",
-      "data": {
-        "description": "abs首页"
-      }
-    },
-    {
-      "name": "AudioBookShelfDetail",
-      "pageSourceFile": "src/main/ets/pages/audiobookshelf/page/AbsDetail.ets",
-      "buildFunction": "AudioBookShelfDetailBuilder",
-      "data": {
-        "description": "AudioBookShelfDetail"
-      }
-    },
-    {
-      "name": "AudioPlaying",
-      "pageSourceFile": "src/main/ets/pages/player/AudioPlaying.ets",
-      "buildFunction": "AudioPlayingBuilder",
-      "data": {
-        "description": "AudioPlaying"
       }
     },
     {

@@ -130,7 +130,7 @@ struct MediaStoreFolderComponent {
           .backgroundColor($r('app.color.white_gray'))
 
         } else {
-          Image(CommonRequest.getImageUrlById(CommonRequest.createImageUrlParams(item.Id + "", 400,
+          Image(CommonRequest.getImageUrlById(CommonRequest.createImageUrlParams(item.Id + "", 200,
             ImageType.背景图片)))// 直接加载网络地址，请填写一个具体的网络图片地址
             .alt($r('app.media.ic_no_image_9_16'))// 使用alt，在网络图片加载成功前使用占位图
             .height(60)
@@ -180,9 +180,16 @@ struct MediaStoreFolderComponent {
 
   controller: Controller = new Controller()
   sorts: menuItem[] = [
-    { value: '名称', key: SortType.Filename },
+    { value: '名称', key: SortType.SortName },
+    { value: '最后一集日期', key: SortType.DateLastContentAdded },
     { value: '创建日期', key: SortType.DateCreated },
-    { value: '随机', key: SortType.Random }];
+    { value: '评分', key: SortType.CommunityRating },
+    { value: '随机', key: SortType.Random },
+    { value: '播放日期', key: SortType.SeriesDatePlayed },
+    { value: '出品年份', key: SortType.ProductionYear },
+    { value: '首映日期', key: SortType.PremiereDate },
+    { value: '官方分级', key: SortType.OfficialRating },
+    { value: '影评人评分', key: SortType.CriticRating }];
   orders: menuItem[] = [{ value: '降序', key: SortType.降序 },
     { value: '升序', key: SortType.升序 }];
   pageCountLimit = 60
