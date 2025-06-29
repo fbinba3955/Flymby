@@ -4,16 +4,16 @@ import Servers from './home/fragment/Servers'
 import HomeController from '../controller/HomeController'
 import Setting from './home/fragment/Setting'
 import Home from './home/fragment/Home'
-import { Logger } from '@ohos/common'
 import { resourceManager } from '@kit.LocalizationKit'
 import DeviceUtil from '../utils/DeviceUtil'
 import { bundleManager, common, ConfigurationConstant } from '@kit.AbilityKit'
-import { PreferencesManager } from '../utils/PreferencesManager'
 import { ServerInfoData } from '../viewmodel/ServerInfoData'
 import Constants from '../constants/Constants'
 import { Global } from '../constants/Global'
 import StringUtil from '../utils/StringUtil'
 import { DialogHelper, Orientation } from '@pura/harmony-dialog'
+import { PreferencesManager } from '@ohos/common/src/main/ets/utils/PreferencesManager'
+import { LogUtil } from '@pura/harmony-utils'
 
 interface tabItem {
   value: string,
@@ -141,7 +141,7 @@ struct Index {
       getContext().resourceManager.getConfigurationSync().direction === resourceManager.Direction.DIRECTION_VERTICAL
     window.getLastWindow(getContext(this)).then(window => {
       window.on("windowSizeChange", size => {
-        Logger.info("index windowSizeChange", size.width + ":" + size.height)
+        LogUtil.info("index windowSizeChange", size.width + ":" + size.height)
         if (size.width > size.height) { // 横屏
           this.isScreenVertical = false
         } else {

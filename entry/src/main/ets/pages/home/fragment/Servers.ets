@@ -4,12 +4,12 @@
 import NoContentView from '../../../view/NoContentView';
 import { ServerInfoData } from '../../../viewmodel/ServerInfoData';
 import { Global } from '../../../constants/Global';
-import { PreferencesManager } from '../../../utils/PreferencesManager';
 import { JSON } from '@kit.ArkTS';
 import { TipsDialog } from '@kit.ArkUI';
 import { EmbyServerListView } from '../view/EmbyServerListView';
 import LoadingDialogView from '../../../view/Dialog/LoadingDialogView';
 import Constants from '../../../constants/Constants';
+import { PreferencesManager } from '@ohos/common/src/main/ets/utils/PreferencesManager';
 
 @Component
 export default struct Servers {

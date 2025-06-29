@@ -1,4 +1,3 @@
-import { Logger } from '@ohos/common';
 import Constants from '../../constants/Constants';
 import { GetImageUrlByIdRequestData } from '../../viewmodel/common/GetImageUrlByIdRequestData';
 import { ImageType } from '../../viewmodel/enum/ImageEnum';

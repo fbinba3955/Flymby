@@ -5,7 +5,6 @@
  * @date: 2025/06/24
  */
 
-import { Logger } from '../utils/Logger';
 import { window } from "@kit.ArkUI";
 import { common } from "@kit.AbilityKit";
 import { media } from "@kit.MediaKit";
@@ -397,7 +396,7 @@ export struct VideoPlayerView {
 
     this.wlPlayer.setOnMediaInfoListener({
       onPrepared: () => {
-        Logger.info("WlPlayer onPrepared");
+        LogUtil.info("WlPlayer onPrepared");
         this.mPlayerStatus = PlayerStatus.PREPARED;
         // 获取当前视频的相关信息
         this.mVideoTracks = this.wlPlayer?.getVideoTracks()
@@ -444,7 +443,7 @@ export struct VideoPlayerView {
         this.avManager.report('progress', progressInfo)
       },
       onComplete: (wlCompleteType: WlCompleteType, msg: string) => {
-        Logger.info(`WlPlayer onComplete: ${wlCompleteType}, ${msg}`);
+        LogUtil.info(`WlPlayer onComplete: ${wlCompleteType}, ${msg}`);
         if (wlCompleteType === WlCompleteType.WL_COMPLETE_EOF) {
           // 正常播放完成
           this.mPlayerStatus = PlayerStatus.COMPLETED;
@@ -458,7 +457,7 @@ export struct VideoPlayerView {
         }
       },
       onLoadInfo: (loadStatus: WlLoadStatus, progress: number, speed: number) => {
-        Logger.info(`WlPlayer onLoadInfo: ${loadStatus}, progress: ${progress}, speed: ${speed}`);
+        LogUtil.info(`WlPlayer onLoadInfo: ${loadStatus}, progress: ${progress}, speed: ${speed}`);
         if (loadStatus === WlLoadStatus.WL_LOADING_STATUS_START) {
 
         } else if (loadStatus === WlLoadStatus.WL_LOADING_STATUS_FINISH) {
@@ -466,7 +465,7 @@ export struct VideoPlayerView {
         }
       },
       onFirstFrameRendered: () => {
-        Logger.info("WlPlayer onFirstFrameRendered");
+        LogUtil.info("WlPlayer onFirstFrameRendered");
         this.mPlayerStatus = PlayerStatus.PLAYING;
         this.startReportProgress();
         const duration = this.wlPlayer?.getDuration() || 0;
@@ -487,21 +486,21 @@ export struct VideoPlayerView {
         // wl播放器 在这里注册播控中心
         this.registerAVSession({
           onSuccess: () => { // 播控中心注册成功
-            Logger.info("AVSession registered successfully")
+            LogUtil.info("AVSession registered successfully")
             this.avManager.report('play', {})
           },
           onError: (error: BusinessError | string) => {
-            Logger.error("AVSession registration failed", error.toString())
+            LogUtil.error("AVSession registration failed", error.toString())
           }
         })
       },
       onAutoPlay: () => {
-        Logger.info("WlPlayer onAutoPlay");
+        LogUtil.info("WlPlayer onAutoPlay");
         this.mPlayerStatus = PlayerStatus.PLAYING;
       },
       onSeekFinish: () => {
         this.hideSeekLoading()
-        Logger.info("WlPlayer onSeekFinish")
+        LogUtil.info("WlPlayer onSeekFinish")
       },
       onAudioInterrupt: (type: WlAudioInterruptType, hint: WlAudioInterruptHint) => {
         LogUtil.error("WlPlayer", `onAudioInterrupt:${type.toString()}}- hint:${hint.toString()}`);
@@ -513,17 +512,17 @@ export struct VideoPlayerView {
   registerAVPlayerCallback(avPlayer: media.AVPlayer) {
     // startRenderFrame首帧渲染回调函数
     avPlayer.on('startRenderFrame', () => {
-      Logger.info('AVPlayer start render frame');
+      LogUtil.info('AVPlayer start render frame');
       this.mPlayerStatus = PlayerStatus.PLAYING;
       this.startReportProgress();
       // 系统播放器 在这里注册播控中心
       this.registerAVSession({
         onSuccess: () => { // 播控中心注册成功
-          Logger.info("AVSession registered successfully")
+          LogUtil.info("AVSession registered successfully")
           this.avManager.report('play', {})
         },
         onError: (error: BusinessError | string) => {
-          Logger.error("AVSession registration failed", error.toString())
+          LogUtil.error("AVSession registration failed", error.toString())
         }
       })
     })
@@ -532,7 +531,7 @@ export struct VideoPlayerView {
     avPlayer.on('seekDone', (seekDoneTime: number) => {
       this.centerTextShow = false
       this.hideSeekLoading()
-      Logger.info(`AVPlayer seek succeeded, seek time is ${seekDoneTime}`);
+      LogUtil.info(`AVPlayer seek succeeded, seek time is ${seekDoneTime}`);
     })
 
     // 监控影片播放时间,时间间隔是100ms
@@ -548,7 +547,7 @@ export struct VideoPlayerView {
 
     // 时长返回监听
     avPlayer.on('durationUpdate', (duration: number) => {
-      Logger.info(`AVPlayer duration is ${duration}`);
+      LogUtil.info(`AVPlayer duration is ${duration}`);
       this.totalTime = duration
       // 在这里执行一次上报播放开始
       this.doReportPlay(this.currentTime);
@@ -556,7 +555,7 @@ export struct VideoPlayerView {
 
     // 监听视频尺寸变化
     avPlayer.on('videoSizeChange', (width: number, height: number) => {
-      Logger.info(`AVPlayer video size change, width is ${width}, height is ${height}`);
+      LogUtil.info(`AVPlayer video size change, width is ${width}, height is ${height}`);
       this.aspRatio = width / height
       this.videoWidth = width
       this.videoHeight = height
@@ -565,7 +564,7 @@ export struct VideoPlayerView {
 
     // error回调监听函数,当avPlayer在操作过程中出现错误时调用reset接口触发重置流程
     avPlayer.on('error', (err: BusinessError) => {
-      Logger.error('AVPlayer error:', `错误码：${err.code}，错误信息：${err.message}`);
+      LogUtil.error('AVPlayer error:', `错误码：${err.code}，错误信息：${err.message}`);
       this.mPlayerStatus = PlayerStatus.ERROR;
       if (err.code === 5400103 || err.code === 5400102 || err.code === 5400105) {
         ToastUtil.showToast(`播放器内部错误。错误码：${err.code}，重新启动视频播放。`)
@@ -580,11 +579,11 @@ export struct VideoPlayerView {
     avPlayer.on('stateChange', async (state: string, reason: media.StateChangeReason) => {
       switch (state) {
         case 'idle': // 成功调用reset接口后触发该状态机上报
-          Logger.info('AVPlayer state idle called.');
+          LogUtil.info('AVPlayer state idle called.');
           this.mPlayerStatus = PlayerStatus.IDLE;
           break;
         case 'initialized': // avplayer 设置播放源后触发该状态上报
-          Logger.info('AVPlayer state initialized called.');
+          LogUtil.info('AVPlayer state initialized called.');
           avPlayer.surfaceId = this.surfaceID; // 设置显示画面
           this.mPlayerStatus = PlayerStatus.INITIALIZED;
           // 设置播放策略
@@ -597,12 +596,12 @@ export struct VideoPlayerView {
           this.avPlayer?.prepare(); // 初始化完成，进入准备状态
           break;
         case 'prepared': // prepare调用成功后上报该状态机
-          Logger.info('AVPlayer state prepared called.');
+          LogUtil.info('AVPlayer state prepared called.');
           this.mPlayerStatus = PlayerStatus.PREPARED;
           this.avPlayer?.play()
           break;
         case 'playing': // play成功调用后触发该状态机上报
-          Logger.info('AVPlayer state playing called.');
+          LogUtil.info('AVPlayer state playing called.');
           this.mPlayerStatus = PlayerStatus.PLAYING;
           // 尝试恢复播放位置（只执行一次）
           if (this.totalTime > 0 && !this.hasSeekLastPlayed) {
@@ -618,23 +617,23 @@ export struct VideoPlayerView {
           }
           break;
         case 'paused': // pause成功调用后触发该状态机上报
-          Logger.info('AVPlayer state paused called.');
+          LogUtil.info('AVPlayer state paused called.');
           this.mPlayerStatus = PlayerStatus.PAUSED;
           break;
         case 'completed': // 播放结束后触发该状态机上报
-          Logger.info('AVPlayer state completed called.');
+          LogUtil.info('AVPlayer state completed called.');
           this.mPlayerStatus = PlayerStatus.COMPLETED;
           break;
         case 'stopped': // stop接口成功调用后触发该状态机上报
-          Logger.info('AVPlayer state stopped called.');
+          LogUtil.info('AVPlayer state stopped called.');
           this.mPlayerStatus = PlayerStatus.STOPPED;
           break;
         case 'released':
-          Logger.info('AVPlayer state released called.');
+          LogUtil.info('AVPlayer state released called.');
           this.mPlayerStatus = PlayerStatus.RELEASED;
           break;
         default:
-          Logger.info('AVPlayer state unknown called.');
+          LogUtil.info('AVPlayer state unknown called.');
           break;
       }
     })
@@ -715,7 +714,7 @@ export struct VideoPlayerView {
   // 播放状态变化
   // 所有播放器通用的
   watchPlayStatusChange() {
-    Logger.info("Player status changed: " + this.mPlayerStatus)
+    LogUtil.info("Player status changed: " + this.mPlayerStatus)
     switch (this.mPlayerStatus) {
       case PlayerStatus.PREPARED:
         this.watchSpeedChange()
@@ -881,14 +880,14 @@ export struct VideoPlayerView {
         }
       }
     } catch (error) {
-      Logger.error('播放失败:', error);
+      LogUtil.error('播放失败:', error);
       this.playerStatus = VideoPlayerStatus.ERROR;
     }
   }
 
   pause(): void {
     try {
-      Logger.info('暂停播放');
+      LogUtil.info('暂停播放');
       if (this.param.playerType === "wl") {
         if (!this.wlPlayer) {
           return
@@ -904,16 +903,16 @@ export struct VideoPlayerView {
         this.mPlayerStatus = PlayerStatus.PAUSED
       }
     } catch (error) {
-      Logger.error('暂停失败:', error);
+      LogUtil.error('暂停失败:', error);
     }
   }
 
   stop(): void {
     try {
-      Logger.info('停止播放');
+      LogUtil.info('停止播放');
       this.playerStatus = VideoPlayerStatus.STOPPED;
     } catch (error) {
-      Logger.error('停止失败:', error);
+      LogUtil.error('停止失败:', error);
     }
   }
 
@@ -1015,7 +1014,7 @@ export struct VideoPlayerView {
 
   // 上一集
   lastEpisode(): void {
-    Logger.info('播放上一集');
+    LogUtil.info('播放上一集');
     // 实现上一集逻辑
     if (this.doLastEpisode) {
       this.doLastEpisode();
@@ -1026,7 +1025,7 @@ export struct VideoPlayerView {
 
   // 下一集
   nextEpisode(): void {
-    Logger.info('播放下一集');
+    LogUtil.info('播放下一集');
     // 实现下一集逻辑
     if (this.doNextEpisode) {
       this.doNextEpisode();
@@ -1044,7 +1043,7 @@ export struct VideoPlayerView {
         this.setOrientation(window.Orientation.USER_ROTATION_LANDSCAPE);
       }
     } catch (error) {
-      Logger.error('切换屏幕模式失败:', error);
+      LogUtil.error('切换屏幕模式失败:', error);
     }
   }
 
@@ -1105,7 +1104,7 @@ export struct VideoPlayerView {
     }
     result.playerWidth = displayWidth;
     result.playerHeight = displayHeight;
-    Logger.info("=========== calculatePlayerSize",
+    LogUtil.info("=========== calculatePlayerSize",
       screenWidth + ' ' + screenHeight + ' ' + videoWidth + ' ' + videoHeight + ' ' + displayWidth + " " +
         displayHeight)
     return result;

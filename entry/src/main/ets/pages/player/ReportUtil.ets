@@ -1,10 +1,9 @@
-import { Logger } from "@ohos/common";
+import { PlayerStatus } from "@ohos/common/src/main/ets/video/model";
 import { LogUtil } from "@pura/harmony-utils";
 import { MediaRequest } from "../../api/emby/MediaRequest";
 import ResponseResult from "../../api/ResponseResult";
 import StringUtil from "../../utils/StringUtil";
 import { MediaSource, PlaybackResponse } from "../../viewmodel/media/PlaybackResponse";
-import { PlayerStatus } from "./model";
 
 // 上报播放开始
 async function doReportPlay(playbackInfo: PlaybackResponse, itemId: string, currentTime: number) {
@@ -18,7 +17,7 @@ async function doReportPlay(playbackInfo: PlaybackResponse, itemId: string, curr
     PositionTicks: StringUtil.ms2Ticks(currentTime),
   })
   if (response.errorCode !== 0) {
-    Logger.warn("报告播放开始失败")
+    LogUtil.warn("报告播放开始失败")
   }
 }
 
@@ -26,7 +25,7 @@ async function doReportPlay(playbackInfo: PlaybackResponse, itemId: string, curr
 async function doReportProgress(playbackInfo: PlaybackResponse, itemId: string, currentTime: number,
   playerStatus: PlayerStatus) {
   const firstMediaSource: MediaSource = playbackInfo?.MediaSources[0]
-  Logger.debug("报告播放进度成功 - itemId:", itemId, "playSessionId:", playbackInfo?.PlaySessionId,
+  LogUtil.debug("报告播放进度成功 - itemId:", itemId, "playSessionId:", playbackInfo?.PlaySessionId,
     "mediaSourceId:", firstMediaSource.Id, "currentTime:", currentTime + "")
   const response: ResponseResult = await MediaRequest.reportProgress({
     ItemId: itemId,
@@ -38,7 +37,7 @@ async function doReportProgress(playbackInfo: PlaybackResponse, itemId: string, 
     CanSeek: true
   })
   if (response.errorCode !== 0) {
-    Logger.warn("报告播放进度失败")
+    LogUtil.warn("报告播放进度失败")
   }
 }
 
@@ -54,7 +53,7 @@ async function doReportStop(playbackInfo: PlaybackResponse, itemId: string, curr
     PositionTicks: StringUtil.ms2Ticks(currentTime),
   })
   if (response.errorCode !== 0) {
-    Logger.warn("报告播放结束失败")
+    LogUtil.warn("报告播放结束失败")
   }
 }
 

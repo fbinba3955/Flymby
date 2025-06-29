@@ -6,8 +6,6 @@ import http from '@ohos.net.http';
 import ResponseResult from './ResponseResult';
 import HttpConfig, { ContentType } from './HttpConfig';
 import Constants from '../constants/Constants';
-import * as Utils from "../utils/Utils";
-import PreferencesUtils from '../utils/PreferencesUtils';
 import { Common } from './Common';
 
 PersistentStorage.PersistProp(Constants.Cookie, '');

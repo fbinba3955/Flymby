@@ -6,7 +6,7 @@
  */
 import { window } from "@kit.ArkUI";
 import { BusinessError } from "@kit.BasicServicesKit";
-import { Logger } from "./Logger";
+import { LogUtil } from "@pura/harmony-utils";
 
 interface GeneratedObjectLiteralInterface_1 {
   NAV_DESTINATION_DEFAULT: string;
@@ -46,10 +46,10 @@ export class BrightnessUtil {
   public static async initWindow(context: Context): Promise<void> {
     try {
       BrightnessUtil.currentWindow = await window.getLastWindow(context);
-      Logger.info('BrightnessUtil 窗口初始化成功');
+      LogUtil.info('BrightnessUtil 窗口初始化成功');
     } catch (err) {
       const error = err as BusinessError;
-      Logger.error(`BrightnessUtil 窗口初始化失败: ${error.code}, ${error.message}`);
+      LogUtil.error(`BrightnessUtil 窗口初始化失败: ${error.code}, ${error.message}`);
     }
   }
 
@@ -59,10 +59,10 @@ export class BrightnessUtil {
    */
   public static getCurrentWindowBright() {
     if (BrightnessUtil.currentWindow) {
-      Logger.info(`BrightnessUtil 获取当前窗口亮度: ${BrightnessUtil.currentWindow.getWindowProperties().brightness}`);
+      LogUtil.info(`BrightnessUtil 获取当前窗口亮度: ${BrightnessUtil.currentWindow.getWindowProperties().brightness}`);
       return BrightnessUtil.currentWindow.getWindowProperties().brightness
     } else {
-      Logger.error('BrightnessUtil 当前窗口对象未初始化');
+      LogUtil.error('BrightnessUtil 当前窗口对象未初始化');
       return -1
     }
   }
@@ -90,13 +90,13 @@ export class BrightnessUtil {
 
       if (BrightnessUtil.currentWindow) {
         await BrightnessUtil.currentWindow.setWindowBrightness(brightnessValue);
-        Logger.info(`BrightnessUtil 设置亮度成功: ${brightnessValue}, 来源: ${source}`);
+        LogUtil.info(`BrightnessUtil 设置亮度成功: ${brightnessValue}, 来源: ${source}`);
       } else {
-        Logger.error('BrightnessUtil 窗口对象未初始化');
+        LogUtil.error('BrightnessUtil 窗口对象未初始化');
       }
     } catch (err) {
       const error = err as BusinessError;
-      Logger.error(`BrightnessUtil 设置亮度失败: ${error.code}, ${error.message}`);
+      LogUtil.error(`BrightnessUtil 设置亮度失败: ${error.code}, ${error.message}`);
     }
   }
 
@@ -107,7 +107,7 @@ export class BrightnessUtil {
   public static updateVideoBrightness(brightness: number): void {
     BrightnessUtil.setBrightness(brightness, BrightnessUtil.SET_BRIGHTNESS_SLIDE);
     BrightnessUtil.brightnessMap.set(BrightnessUtil.NAV_DESTINATION_VIDEO, brightness);
-    Logger.info(`BrightnessUtil 更新视频页亮度缓存: ${brightness}`);
+    LogUtil.info(`BrightnessUtil 更新视频页亮度缓存: ${brightness}`);
   }
 
   /**
@@ -125,7 +125,7 @@ export class BrightnessUtil {
    */
   public static setPageBrightness(pageName: string, brightness: number): void {
     BrightnessUtil.brightnessMap.set(pageName, brightness);
-    Logger.info(`BrightnessUtil 设置页面亮度缓存: ${pageName} = ${brightness}`);
+    LogUtil.info(`BrightnessUtil 设置页面亮度缓存: ${pageName} = ${brightness}`);
   }
 
   /**
@@ -134,7 +134,7 @@ export class BrightnessUtil {
   public static async enterVideoPage(): Promise<void> {
     const videoBrightness = BrightnessUtil.getPageBrightness(BrightnessUtil.NAV_DESTINATION_VIDEO);
     await BrightnessUtil.setBrightness(videoBrightness, BrightnessUtil.SET_BRIGHTNESS_CLICK);
-    Logger.info(`BrightnessUtil 进入视频页面，恢复亮度: ${videoBrightness}`);
+    LogUtil.info(`BrightnessUtil 进入视频页面，恢复亮度: ${videoBrightness}`);
   }
 
   /**
@@ -142,7 +142,7 @@ export class BrightnessUtil {
    */
   public static async exitVideoPage(): Promise<void> {
     await BrightnessUtil.setBrightness(BrightnessUtil.NAV_DESTINATION_DEFAULT, BrightnessUtil.SET_BRIGHTNESS_CLICK);
-    Logger.info('BrightnessUtil 退出视频页面，恢复默认亮度');
+    LogUtil.info('BrightnessUtil 退出视频页面，恢复默认亮度');
   }
 
   /**
@@ -153,11 +153,11 @@ export class BrightnessUtil {
     try {
       if (BrightnessUtil.currentWindow) {
         await BrightnessUtil.currentWindow.setWindowKeepScreenOn(keepScreenOn);
-        Logger.info(`BrightnessUtil 设置屏幕常亮状态: ${keepScreenOn}`);
+        LogUtil.info(`BrightnessUtil 设置屏幕常亮状态: ${keepScreenOn}`);
       }
     } catch (err) {
       const error = err as BusinessError;
-      Logger.error(`BrightnessUtil 设置屏幕常亮失败: ${error.code}, ${error.message}`);
+      LogUtil.error(`BrightnessUtil 设置屏幕常亮失败: ${error.code}, ${error.message}`);
     }
   }
 

@@ -13,7 +13,6 @@ import { EpisodeDetailResponse, MediaSource, MediaStream } from '../../../../vie
 import { EpisodesResponse } from '../../../../viewmodel/response/EpisodesResponse';
 import { CommonRequest } from '../../../../api/emby/CommonRequest';
 import { PlaybackResponse } from '../../../../viewmodel/media/PlaybackResponse';
-import { Logger } from '@ohos/common';
 import { NextUpRequest } from '../../../../viewmodel/request/NextUpRequest';
 import { NextUpResponse } from '../../../../viewmodel/response/NextUpResponse';
 import to from '../../../../utils/to';
@@ -21,7 +20,6 @@ import { common } from '@kit.AbilityKit';
 import { SeasonResponse, SeasonResponseItem } from '../../../../viewmodel/response/SeasonResponse';
 import { ImageType } from '../../../../viewmodel/enum/ImageEnum';
 import { PlayerParam } from '../../../../viewmodel/navigation-param/PlayerParam';
-import { PreferencesManager } from '../../../../utils/PreferencesManager';
 import ImageView from '../../../../view/ImageView';
 import {
   BasicInfoComponent,
@@ -32,6 +30,8 @@ import {
   PeopleComponent,
   MediaInfoComponent
 } from './components';
+import { PreferencesManager } from '@ohos/common/src/main/ets/utils/PreferencesManager';
+import { LogUtil } from '@pura/harmony-utils';
 
 @Builder
 export function EmbyEpisodeDetailBuilder(name: string, param: Object) {
@@ -175,7 +175,7 @@ export struct EmbyEpisodeDetail {
       return _videoStream
     }) as MediaStream[]
     this.mVideoSourceIndex = 0
-    Logger.info(JSON.stringify(this.mVideoSources))
+    LogUtil.info(JSON.stringify(this.mVideoSources))
   }
 
   // 获取集数信息
@@ -457,7 +457,7 @@ export struct EmbyEpisodeDetail {
     .height("250vp")
     .onAreaChange((oldValue: Area, newValue: Area) => {
       const position = newValue.globalPosition
-      Logger.info("position", position.y + "")
+      LogUtil.info("position", position.y + "")
       if (position?.y && position.y < -250) {
         this.showTitle = true
       } else {

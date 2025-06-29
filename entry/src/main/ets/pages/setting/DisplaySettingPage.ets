@@ -5,9 +5,9 @@
  * @date 2025/01/15
  */
 
-import { PreferencesManager } from "../../utils/PreferencesManager";
 import LoadingDialogView from "../../view/Dialog/LoadingDialogView";
 import { ConfigurationConstant } from "@kit.AbilityKit";
+import { PreferencesManager } from "@ohos/common/src/main/ets/utils/PreferencesManager";
 
 
 @Builder

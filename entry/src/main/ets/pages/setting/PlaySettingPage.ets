@@ -5,7 +5,7 @@
  * @date 2024/12/14 09:36
  */
 
-import { PreferencesManager } from "../../utils/PreferencesManager";
+import { PreferencesManager } from "@ohos/common/src/main/ets/utils/PreferencesManager";
 import LoadingDialogView from "../../view/Dialog/LoadingDialogView";
 
 interface menuItem {

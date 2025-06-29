@@ -1,12 +1,11 @@
 import { AbilityConstant, common, UIAbility, Want } from '@kit.AbilityKit';
 import { window } from '@kit.ArkUI';
-import { Logger } from '@ohos/common';
 import { AppUtil, LogUtil } from '@pura/harmony-utils';
 
 export default class MainAbility extends UIAbility {
 
   onCreate(want: Want, launchParam: AbilityConstant.LaunchParam): void {
-    Logger.info('Ability onCreate');
+    LogUtil.info('Ability onCreate');
     console.log('========= Ability onCreate');
   }
 
@@ -16,34 +15,34 @@ export default class MainAbility extends UIAbility {
   }
 
   onDestroy(): void {
-    Logger.info('Ability onDestroy');
+    LogUtil.info('Ability onDestroy');
   }
 
   onWindowStageCreate(windowStage: window.WindowStage): void {
     // Main window is created, set main page for this ability.
-    Logger.info('Ability onWindowStageCreate');
+    LogUtil.info('Ability onWindowStageCreate');
     this.init();
     windowStage.loadContent('pages/Index', (err) => {
       if (err.code) {
-        Logger.error('Failed to load the content. Cause: %{public}s', JSON.stringify(err) ?? '');
+        LogUtil.error('Failed to load the content. Cause: %{public}s', JSON.stringify(err) ?? '');
         return;
       }
-      Logger.info('Succeeded in loading the content.');
+      LogUtil.info('Succeeded in loading the content.');
     });
   }
 
   onWindowStageDestroy(): void {
     // Main window is destroyed, release UI related resources.
-    Logger.info('Ability onWindowStageDestroy');
+    LogUtil.info('Ability onWindowStageDestroy');
   }
 
   onForeground(): void {
     // Ability has brought to foreground.
-    Logger.info('Ability onForeground');
+    LogUtil.info('Ability onForeground');
   }
 
   onBackground(): void {
     // Ability has back to background.
-    Logger.info('Ability onBackground');
+    LogUtil.info('Ability onBackground');
   }
 }

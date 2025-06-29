@@ -6,7 +6,7 @@
  */
 import { audio } from "@kit.AudioKit";
 import { BusinessError } from "@kit.BasicServicesKit";
-import { Logger } from "./Logger";
+import { LogUtil } from "@pura/harmony-utils";
 
 /**
  * 音量常量接口
@@ -40,10 +40,10 @@ export class VolumeUtil {
       VolumeUtil.audioVolumeManager = VolumeUtil.audioManager.getVolumeManager();
       // 获取音量组管理器
       VolumeUtil.audioVolumeGroupManager = VolumeUtil.audioVolumeManager.getVolumeGroupManagerSync(audio.DEFAULT_VOLUME_GROUP_ID);
-      Logger.info('VolumeUtil 音量管理器初始化成功');
+      LogUtil.info('VolumeUtil 音量管理器初始化成功');
     } catch (err) {
       const error = err as BusinessError;
-      Logger.error(`VolumeUtil 音量管理器初始化失败: ${error.code}, ${error.message}`);
+      LogUtil.error(`VolumeUtil 音量管理器初始化失败: ${error.code}, ${error.message}`);
     }
   }
 
@@ -54,7 +54,7 @@ export class VolumeUtil {
   public static async setMediaVolume(volume: number): Promise<void> {
     try {
       if (!VolumeUtil.audioManager) {
-        Logger.error('VolumeUtil 音频管理器未初始化');
+        LogUtil.error('VolumeUtil 音频管理器未初始化');
         return;
       }
 
@@ -64,10 +64,10 @@ export class VolumeUtil {
 
       // 使用音频管理器设置音量
       await VolumeUtil.audioManager.setVolume(audio.AudioVolumeType.MEDIA, validVolume);
-      Logger.info(`VolumeUtil 设置媒体音量成功: ${validVolume} (${volume})`);
+      LogUtil.info(`VolumeUtil 设置媒体音量成功: ${validVolume} (${volume})`);
     } catch (err) {
       const error = err as BusinessError;
-      Logger.error(`VolumeUtil 设置媒体音量失败: ${error.code}, ${error.message}`);
+      LogUtil.error(`VolumeUtil 设置媒体音量失败: ${error.code}, ${error.message}`);
     }
   }
 
@@ -78,7 +78,7 @@ export class VolumeUtil {
   public static async getMediaVolume(): Promise<number> {
     try {
       if (!VolumeUtil.audioVolumeGroupManager) {
-        Logger.error('VolumeUtil 音量组管理器未初始化');
+        LogUtil.error('VolumeUtil 音量组管理器未初始化');
         return VolumeUtil.DEFAULT_VOLUME;
       }
 
@@ -86,11 +86,11 @@ export class VolumeUtil {
       const systemVolume = VolumeUtil.audioVolumeGroupManager.getVolumeSync(audio.AudioVolumeType.MEDIA);
       // 将系统音量值0-15转换为0-1的音量值
       const normalizedVolume = systemVolume / VolumeUtil.MAX_SYSTEM_VOLUME;
-      Logger.info(`VolumeUtil 获取当前媒体音量: ${systemVolume} (${normalizedVolume})`);
+      LogUtil.info(`VolumeUtil 获取当前媒体音量: ${systemVolume} (${normalizedVolume})`);
       return normalizedVolume;
     } catch (err) {
       const error = err as BusinessError;
-      Logger.error(`VolumeUtil 获取媒体音量失败: ${error.code}, ${error.message}`);
+      LogUtil.error(`VolumeUtil 获取媒体音量失败: ${error.code}, ${error.message}`);
       return VolumeUtil.DEFAULT_VOLUME;
     }
   }
@@ -102,18 +102,18 @@ export class VolumeUtil {
   public static async getMaxVolume(): Promise<number> {
     try {
       if (!VolumeUtil.audioVolumeGroupManager) {
-        Logger.error('VolumeUtil 音量组管理器未初始化');
+        LogUtil.error('VolumeUtil 音量组管理器未初始化');
         return VolumeUtil.MAX_VOLUME;
       }
 
       // 使用音量组管理器获取最大音量
       const maxSystemVolume = await VolumeUtil.audioVolumeGroupManager.getMaxVolume(audio.AudioVolumeType.MEDIA);
       const normalizedMaxVolume = maxSystemVolume / VolumeUtil.MAX_SYSTEM_VOLUME;
-      Logger.info(`VolumeUtil 获取最大音量: ${maxSystemVolume} (${normalizedMaxVolume})`);
+      LogUtil.info(`VolumeUtil 获取最大音量: ${maxSystemVolume} (${normalizedMaxVolume})`);
       return normalizedMaxVolume;
     } catch (err) {
       const error = err as BusinessError;
-      Logger.error(`VolumeUtil 获取最大音量失败: ${error.code}, ${error.message}`);
+      LogUtil.error(`VolumeUtil 获取最大音量失败: ${error.code}, ${error.message}`);
       return VolumeUtil.MAX_VOLUME;
     }
   }
@@ -125,18 +125,18 @@ export class VolumeUtil {
   public static async getMinVolume(): Promise<number> {
     try {
       if (!VolumeUtil.audioVolumeGroupManager) {
-        Logger.error('VolumeUtil 音量组管理器未初始化');
+        LogUtil.error('VolumeUtil 音量组管理器未初始化');
         return VolumeUtil.MIN_VOLUME;
       }
 
       // 使用音量组管理器获取最小音量
       const minSystemVolume = await VolumeUtil.audioVolumeGroupManager.getMinVolume(audio.AudioVolumeType.MEDIA);
       const normalizedMinVolume = minSystemVolume / VolumeUtil.MAX_SYSTEM_VOLUME;
-      Logger.info(`VolumeUtil 获取最小音量: ${minSystemVolume} (${normalizedMinVolume})`);
+      LogUtil.info(`VolumeUtil 获取最小音量: ${minSystemVolume} (${normalizedMinVolume})`);
       return normalizedMinVolume;
     } catch (err) {
       const error = err as BusinessError;
-      Logger.error(`VolumeUtil 获取最小音量失败: ${error.code}, ${error.message}`);
+      LogUtil.error(`VolumeUtil 获取最小音量失败: ${error.code}, ${error.message}`);
       return VolumeUtil.MIN_VOLUME;
     }
   }
@@ -148,16 +148,16 @@ export class VolumeUtil {
   public static async isMuted(): Promise<boolean> {
     try {
       if (!VolumeUtil.audioVolumeGroupManager) {
-        Logger.error('VolumeUtil 音量组管理器未初始化');
+        LogUtil.error('VolumeUtil 音量组管理器未初始化');
         return false;
       }
 
       // 使用音量组管理器同步方法检查是否静音
       const isMuted = VolumeUtil.audioVolumeGroupManager.isMuteSync(audio.AudioVolumeType.MEDIA);
-      Logger.info(`VolumeUtil 获取静音状态: ${isMuted}`);
+      LogUtil.info(`VolumeUtil 获取静音状态: ${isMuted}`);
       return isMuted;
     } catch (err) {
-      Logger.error(`VolumeUtil 判断静音状态失败: ${err}`);
+      LogUtil.error(`VolumeUtil 判断静音状态失败: ${err}`);
       return false;
     }
   }
@@ -169,16 +169,16 @@ export class VolumeUtil {
   public static async setMute(mute: boolean): Promise<void> {
     try {
       if (!VolumeUtil.audioManager) {
-        Logger.error('VolumeUtil 音频管理器未初始化');
+        LogUtil.error('VolumeUtil 音频管理器未初始化');
         return;
       }
 
       // 使用音频管理器设置静音
       await VolumeUtil.audioManager.mute(audio.AudioVolumeType.MEDIA, mute);
-      Logger.info(`VolumeUtil 设置静音状态: ${mute}`);
+      LogUtil.info(`VolumeUtil 设置静音状态: ${mute}`);
     } catch (err) {
       const error = err as BusinessError;
-      Logger.error(`VolumeUtil 设置静音失败: ${error.code}, ${error.message}`);
+      LogUtil.error(`VolumeUtil 设置静音失败: ${error.code}, ${error.message}`);
     }
   }
 
@@ -191,9 +191,9 @@ export class VolumeUtil {
       const currentVolume = await VolumeUtil.getMediaVolume();
       const newVolume = Math.min(currentVolume + step, VolumeUtil.MAX_VOLUME);
       await VolumeUtil.setMediaVolume(newVolume);
-      Logger.info(`VolumeUtil 增加音量: ${currentVolume} -> ${newVolume}`);
+      LogUtil.info(`VolumeUtil 增加音量: ${currentVolume} -> ${newVolume}`);
     } catch (err) {
-      Logger.error(`VolumeUtil 增加音量失败: ${err}`);
+      LogUtil.error(`VolumeUtil 增加音量失败: ${err}`);
     }
   }
 
@@ -206,9 +206,9 @@ export class VolumeUtil {
       const currentVolume = await VolumeUtil.getMediaVolume();
       const newVolume = Math.max(currentVolume - step, VolumeUtil.MIN_VOLUME);
       await VolumeUtil.setMediaVolume(newVolume);
-      Logger.info(`VolumeUtil 减少音量: ${currentVolume} -> ${newVolume}`);
+      LogUtil.info(`VolumeUtil 减少音量: ${currentVolume} -> ${newVolume}`);
     } catch (err) {
-      Logger.error(`VolumeUtil 减少音量失败: ${err}`);
+      LogUtil.error(`VolumeUtil 减少音量失败: ${err}`);
     }
   }
 
@@ -218,9 +218,9 @@ export class VolumeUtil {
   public static async resetVolume(): Promise<void> {
     try {
       await VolumeUtil.setMediaVolume(VolumeUtil.DEFAULT_VOLUME);
-      Logger.info(`VolumeUtil 重置音量到默认值: ${VolumeUtil.DEFAULT_VOLUME}`);
+      LogUtil.info(`VolumeUtil 重置音量到默认值: ${VolumeUtil.DEFAULT_VOLUME}`);
     } catch (err) {
-      Logger.error(`VolumeUtil 重置音量失败: ${err}`);
+      LogUtil.error(`VolumeUtil 重置音量失败: ${err}`);
     }
   }
 

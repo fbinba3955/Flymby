@@ -10,7 +10,6 @@ import { BrightnessUtil } from "../utils/BrightnessUtil";
 import { VolumeUtil } from "../utils/VolumeUtil";
 import settings from "@ohos.settings";
 import { WlTrackInfoBean } from "libwlmedia/src/main/ets/com/ywl5320/wlmedia/bean/WlTrackInfoBean";
-import { Logger } from "../utils/Logger";
 import { SubTitleInfo } from "../model/SubTitleInfo";
 import { StringUtil } from "../utils/StringUtil";
 import { VideoPlayerParam } from "./VideoPlayerView";
@@ -153,7 +152,7 @@ export struct ControlPanelView {
     await BrightnessUtil.initWindow(getContext(this))
     // 使用默认亮度而不是缓存的亮度
     const defaultBrightness = BrightnessUtil.getCurrentWindowBright()
-    Logger.info(`BrightnessUtil 当前屏幕亮度: ${defaultBrightness}`)
+    LogUtil.info(`BrightnessUtil 当前屏幕亮度: ${defaultBrightness}`)
     if (defaultBrightness < 0) {
       this.currentBrightness = Number(settings.getValueSync(getContext(this), settings.display.SCREEN_BRIGHTNESS_STATUS, "10")) / 255
       this.slidingBrightness = this.currentBrightness
@@ -170,7 +169,7 @@ export struct ControlPanelView {
     // 获取当前系统音量
     this.currentVolume = await VolumeUtil.getMediaVolume()
     this.slidingVolume = this.currentVolume
-    Logger.info(`初始化音量: ${this.currentVolume}`)
+    LogUtil.info(`初始化音量: ${this.currentVolume}`)
     this.mSubTitleViewController.startWatch()
   }
 
@@ -278,7 +277,7 @@ export struct ControlPanelView {
 
     // 设置为2倍速
     this.onSpeedChange('2f')
-    Logger.info('开始长按倍速播放，原始速度：' + this.originalSpeed)
+    LogUtil.info('开始长按倍速播放，原始速度：' + this.originalSpeed)
   }
 
   // 结束长按倍速播放
@@ -291,7 +290,7 @@ export struct ControlPanelView {
 
     // 恢复原始播放速度
     this.onSpeedChange(this.originalSpeed)
-    Logger.info('结束长按倍速播放，恢复速度：' + this.originalSpeed)
+    LogUtil.info('结束长按倍速播放，恢复速度：' + this.originalSpeed)
 
     // 清理定时器
     if (this.longPressTimer) {
@@ -303,13 +302,13 @@ export struct ControlPanelView {
   // 切换操作锁定状态
   toggleOperationLock() {
     this.isOperationLocked = !this.isOperationLocked
-    Logger.info(`操作锁定状态切换: ${this.isOperationLocked}`)
+    LogUtil.info(`操作锁定状态切换: ${this.isOperationLocked}`)
   }
 
   // 展示控制面板或者刷新控制面板
   showAndRefreshControlPanel() {
     this.controlPanelShowCountDownTime = 8
-    Logger.info("showAndRefreshControlPanel")
+    LogUtil.info("showAndRefreshControlPanel")
     clearTimeout(this.controlPanelShowEventId)
     if (this.showControlPanel) {
       this.showControlPanel = false
@@ -475,7 +474,7 @@ export struct ControlPanelView {
             newTime = Math.max(0.1, Math.min(newTime, this.totalTime - 0.1))
             this.slidingTime = newTime
 
-            Logger.info(`滑动更新: deltaX=${deltaX}, screenWidth=${screenWidth}, sensitivity=${sensitivity}, timeOffset=${timeOffset}, newTime=${newTime}`)
+            LogUtil.info(`滑动更新: deltaX=${deltaX}, screenWidth=${screenWidth}, sensitivity=${sensitivity}, timeOffset=${timeOffset}, newTime=${newTime}`)
           })
           .onActionEnd((event: GestureEvent) => {
             // 锁定状态下不响应手势
@@ -491,18 +490,18 @@ export struct ControlPanelView {
             // 滑动结束后隐藏控制面板
             this.showControlPanel = false
 
-            Logger.info(`滑动结束: deltaX=${deltaX}, slidingTime=${this.slidingTime}`)
+            LogUtil.info(`滑动结束: deltaX=${deltaX}, slidingTime=${this.slidingTime}`)
 
             // 只要有滑动就执行进度重新定位，不限制最小距离
             if (deltaX !== 0) {
               // 确保slidingTime在有效范围内
               const finalTime = Math.max(0, Math.min(this.slidingTime, this.totalTime))
-              Logger.info(`执行时间跳转: ${finalTime}`)
+              LogUtil.info(`执行时间跳转: ${finalTime}`)
               // 执行实际的时间跳转
               this.onSlideOver(finalTime)
             } else {
               // 没有滑动，保持原始时间
-              Logger.info(`没有滑动，保持原始时间: ${this.originalTime}`)
+              LogUtil.info(`没有滑动，保持原始时间: ${this.originalTime}`)
               this.slidingTime = this.originalTime
             }
           })
@@ -538,13 +537,13 @@ export struct ControlPanelView {
             if (tapX < screenWidth * 0.3) {
               // 左侧30%区域 - 快退
               this.backForward(-1)
-              Logger.info(`双击快退: tapX=${tapX}, screenWidth=${screenWidth}`)
+              LogUtil.info(`双击快退: tapX=${tapX}, screenWidth=${screenWidth}`)
             } else if (tapX > screenWidth * 0.7) {
               // 右侧30%区域 - 快进
               this.fastForward(-1)
-              Logger.info(`双击快进: tapX=${tapX}, screenWidth=${screenWidth}`)
+              LogUtil.info(`双击快进: tapX=${tapX}, screenWidth=${screenWidth}`)
             } else {
-              Logger.info(`中间区域，不响应双击手势: tapX=${tapX}, 区域范围=[${screenWidth * 0.3}, ${screenWidth * 0.7}]`)
+              LogUtil.info(`中间区域，不响应双击手势: tapX=${tapX}, 区域范围=[${screenWidth * 0.3}, ${screenWidth * 0.7}]`)
             }
             // 中间40%区域不响应双击手势
           })
@@ -583,7 +582,7 @@ export struct ControlPanelView {
               this.slidingBrightness = this.currentBrightness
               this.isAdjustingBrightness = true
               this.showControlPanel = false
-              Logger.info(`开始亮度调节: startX=${startX}, screenWidth=${screenWidth}`)
+              LogUtil.info(`开始亮度调节: startX=${startX}, screenWidth=${screenWidth}`)
             } else if (startX > screenWidth * 0.7) {
               // 右侧30%区域 - 音量调节
               this.volumeGestureStartY = startY
@@ -591,9 +590,9 @@ export struct ControlPanelView {
               this.slidingVolume = this.currentVolume
               this.isAdjustingVolume = true
               this.showControlPanel = false
-              Logger.info(`开始音量调节: startX=${startX}, screenWidth=${screenWidth}`)
+              LogUtil.info(`开始音量调节: startX=${startX}, screenWidth=${screenWidth}`)
             } else {
-              Logger.info(`中间区域，不响应垂直手势: startX=${startX}, 区域范围=[${screenWidth * 0.3}, ${screenWidth * 0.7}]`)
+              LogUtil.info(`中间区域，不响应垂直手势: startX=${startX}, 区域范围=[${screenWidth * 0.3}, ${screenWidth * 0.7}]`)
             }
             // 中间40%区域不响应垂直滑动手势
           })
@@ -624,10 +623,10 @@ export struct ControlPanelView {
               if (currentTime - this.lastBrightnessUpdateTime > this.brightnessUpdateThrottle) {
                 BrightnessUtil.setBrightness(newBrightness, BrightnessUtil.getConstants().SET_BRIGHTNESS_SLIDE)
                 this.lastBrightnessUpdateTime = currentTime
-                Logger.info(`实时设置亮度: ${newBrightness}`)
+                LogUtil.info(`实时设置亮度: ${newBrightness}`)
               }
 
-              Logger.info(`亮度调节: deltaY=${deltaY}, brightnessOffset=${brightnessOffset}, newBrightness=${newBrightness}`)
+              LogUtil.info(`亮度调节: deltaY=${deltaY}, brightnessOffset=${brightnessOffset}, newBrightness=${newBrightness}`)
             } else if (this.isAdjustingVolume) {
               // 音量调节逻辑
               const deltaY = currentY - this.volumeGestureStartY
@@ -647,10 +646,10 @@ export struct ControlPanelView {
               if (currentTime - this.lastVolumeUpdateTime > this.volumeUpdateThrottle) {
                 VolumeUtil.setMediaVolume(newVolume)
                 this.lastVolumeUpdateTime = currentTime
-                Logger.info(`实时设置音量: ${newVolume}`)
+                LogUtil.info(`实时设置音量: ${newVolume}`)
               }
 
-              Logger.info(`音量调节: deltaY=${deltaY}, volumeOffset=${volumeOffset}, newVolume=${newVolume}`)
+              LogUtil.info(`音量调节: deltaY=${deltaY}, volumeOffset=${volumeOffset}, newVolume=${newVolume}`)
             }
           })
           .onActionEnd((event: GestureEvent) => {
@@ -671,7 +670,7 @@ export struct ControlPanelView {
                 this.currentBrightness = this.slidingBrightness
                 BrightnessUtil.setBrightness(this.currentBrightness, BrightnessUtil.getConstants().SET_BRIGHTNESS_SLIDE)
                 BrightnessUtil.setPageBrightness('video', this.currentBrightness)
-                Logger.info(`亮度调节结束，设置最终亮度: ${this.currentBrightness}`)
+                LogUtil.info(`亮度调节结束，设置最终亮度: ${this.currentBrightness}`)
               } else {
                 // 没有滑动，保持原始亮度
                 this.slidingBrightness = this.originalBrightness
@@ -685,7 +684,7 @@ export struct ControlPanelView {
                 // 确保设置最终音量值
                 this.currentVolume = this.slidingVolume
                 VolumeUtil.setMediaVolume(this.currentVolume)
-                Logger.info(`音量调节结束，设置最终音量: ${this.currentVolume}`)
+                LogUtil.info(`音量调节结束，设置最终音量: ${this.currentVolume}`)
               } else {
                 // 没有滑动，保持原始音量
                 this.slidingVolume = this.originalVolume

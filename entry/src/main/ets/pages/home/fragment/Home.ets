@@ -15,9 +15,9 @@ import { LatestRecordResponse } from '../../../viewmodel/response/LatestRecordRe
 import LatestRecordComponent from '../component/LatestRecordComponent';
 import { LoadingDialog } from '@ohos.arkui.advanced.Dialog';
 import UiUtils from '../../../utils/UiUtil';
-import { PreferencesManager } from '../../../utils/PreferencesManager';
 import { ImageType } from '../../../viewmodel/enum/ImageEnum';
 import Constants from '../../../constants/Constants';
+import { PreferencesManager } from '@ohos/common/src/main/ets/utils/PreferencesManager';
 
 /**
  * 首页

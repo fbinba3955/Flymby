@@ -1,4 +1,4 @@
-import { Logger } from '@ohos/common'
+import { LogUtil } from '@pura/harmony-utils'
 import { CommonRequest } from '../../../api/emby/CommonRequest'
 import { MediaRequest } from '../../../api/emby/MediaRequest'
 import { CommonStyles } from '../../../styles/CommonStyles'
@@ -132,7 +132,7 @@ struct PersonDetailPage {
     .height("250vp")
     .onAreaChange((oldValue: Area, newValue: Area) => {
       const position = newValue.globalPosition
-      Logger.info("position", position.y + "")
+      LogUtil.info("position", position.y + "")
       if (position?.y && position.y < -250) {
         this.showTitle = true
       } else {
