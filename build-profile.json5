@@ -20,11 +20,11 @@
         "material": {
           "certpath": "/Users/shijianting/.ohos/config/default_flymby_75uD-sSQaaCiLA7iyjG_aD5_H0h4cX6CszSKG9ht1D8=.cer",
           "keyAlias": "debugKey",
-          "keyPassword": "0000001B59791F78F2E82D859539DD24A0E227C60ED8DC8F0A3082C9E39FBED0D03AFCC7B0EBB769B747D6",
+          "keyPassword": "0000001B33EDFFE2BED9ACFEE732918BBABA0C5A8D942237A92E05A48A970BDEFFC317C23431D9266F56FB",
           "profile": "/Users/shijianting/.ohos/config/default_flymby_75uD-sSQaaCiLA7iyjG_aD5_H0h4cX6CszSKG9ht1D8=.p7b",
           "signAlg": "SHA256withECDSA",
           "storeFile": "/Users/shijianting/.ohos/config/default_flymby_75uD-sSQaaCiLA7iyjG_aD5_H0h4cX6CszSKG9ht1D8=.p12",
-          "storePassword": "0000001B8A0C07CAB3FAEF0A30D46B1DFA90D6AC0A73A76FE5ABA9E7989F577DF7D8D51A9B99744F5ECBD3"
+          "storePassword": "0000001BBADCA165F364301CC40F6FC4D81BDD585D2FFEF7FF4B9BD33A039FAE021954923FFE7B262CC5A9"
         }
       }
     ],

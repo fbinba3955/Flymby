@@ -164,10 +164,10 @@ struct MediaStoreFolderComponent {
     .width("100%")
     .height("auto")
     .onClick(() => {
-      if (item.IsFolder) {
+      if (item.Type === 'Folder') {
         this.folderParentIds.push(item.Id + "")
         this.init()
-      } else {
+      } else if (item.Type === 'Series' || item.Type === 'Movie') {
         const params: Record<string, Object> = {
           "movieId": item.Id + "",
           "seriesId": item.Id + "",
