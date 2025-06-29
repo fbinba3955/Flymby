@@ -35,7 +35,6 @@ struct MediaStoreTypeComponent{
         .rowsGap(5)
         .columnsTemplate('repeat(auto-fit, 110)')
         .width('100%')
-        .backgroundColor($r('app.color.background_main'))
         .padding({
           top: 0,
           bottom: 50,
@@ -45,7 +44,7 @@ struct MediaStoreTypeComponent{
         .scrollBar(BarState.Off)
       }
       .onRefreshing(() => {
-        this.mTotalCount = 9999
+        this.mTotalCount = 0
         this.mItemStartIndex = 0
         this.init()
       })
@@ -54,7 +53,7 @@ struct MediaStoreTypeComponent{
     }
     .width("100%")
     .height("100%")
-    .backgroundColor($r('app.color.background_main'))
+    .backgroundColor($r('sys.color.ohos_id_color_sub_background'))
   }
 
   @Builder
@@ -101,7 +100,7 @@ struct MediaStoreTypeComponent{
   scroller: Scroller = new Scroller()
   @State refreshing: boolean = false
   @State mItemStartIndex: number = 0
-  @State mTotalCount: number = 9999
+  @State mTotalCount: number = 0
   @State mGenresItems: Item[] = []
 
   aboutToAppear(): void {

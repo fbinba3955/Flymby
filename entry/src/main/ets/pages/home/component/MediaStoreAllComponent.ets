@@ -77,7 +77,6 @@ struct MediaStoreAllComponent {
         .rowsGap(5)
         .columnsTemplate('repeat(auto-fit, 110)')
         .width('100%')
-        .backgroundColor($r('app.color.background_main'))
         .padding({
           top: 0,
           bottom: 50,
@@ -101,7 +100,7 @@ struct MediaStoreAllComponent {
     }
     .width("100%")
     .height("100%")
-    .backgroundColor($r('app.color.background_main'))
+    .backgroundColor($r('sys.color.ohos_id_color_sub_background'))
   }
 
   @Builder
@@ -186,7 +185,7 @@ struct MediaStoreAllComponent {
     this.mSortOrder = this.preferencesManager?.get(Constants.EMBY_SORT_ORDER, SortType.升序) as SortType
     this.mSortOrderIndex = this.orders.findIndex((item) => item.key === this.mSortOrder)
     if (!isNext) {
-      this.mTotalCount = 9999
+      this.mTotalCount = 0
       this.mItemStartIndex = 0
       this.mPageEnd = false
     }

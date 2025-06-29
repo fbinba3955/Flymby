@@ -3,6 +3,7 @@ export enum SortType {
   DateLastContentAdded = 'DateLastContentAdded', // 更新日期
   DateCreated = 'DateCreated', // 创建日期
   SortName = 'SortName', // 名称
+  Filename = 'Filename', // 文件名
   CommunityRating = 'CommunityRating', // 评分
   Random = 'Random', // 随机
   // 首映日期
