@@ -231,42 +231,6 @@ export struct PlaySettingPage {
             right: 10
           })
       }
-
-      ListItem() {
-        Row() {
-          Toggle({ type: ToggleType.Switch, isOn: this.mAutoSubTitle === 1 })
-            .onChange((isOn: boolean) => {
-              if (isOn) {
-                this.preferencesManager?.put("autoSubTitle", 1)
-                this.preferencesManager?.flush()
-              } else {
-                this.preferencesManager?.put("autoSubTitle", 0)
-                this.preferencesManager?.flush()
-              }
-            })
-          Column() {
-            Text('自动加载字幕')
-              .fontSize(15)
-              .fontWeight(FontWeight.Bold)
-              .fontColor($r('app.color.text_main'))
-            Text(`系统播放器播放时，尝试加载中文字幕。`)
-              .fontSize(12)
-              .fontColor($r('app.color.text_tip'))
-              .margin({ top: 5 })
-              .width('80%')
-          }
-          .alignItems(HorizontalAlign.Start)
-          .margin({ left: 10 })
-        }
-        .width('100%')
-        .alignItems(VerticalAlign.Center)
-        .padding({
-          top: 10,
-          bottom: 10,
-          left: 10,
-          right: 10
-        })
-      }
     }
   }
 
@@ -321,7 +285,6 @@ export struct PlaySettingPage {
   ];
   @State @Watch('watchSpeedChange') mSpeedIndex: number = 0;
   @State mPlayerIndex: number = 0; // 播放器
-  @State mAutoSubTitle: number = 0; // 自动加载字幕
   loadingController: CustomDialogController = new CustomDialogController({
     builder: LoadingDialogView(),
     autoCancel: true,
@@ -339,10 +302,6 @@ export struct PlaySettingPage {
     // 应用的播放器初始化
     if (this.preferencesManager?.has("playerIndex")) {
       this.mPlayerIndex = this.preferencesManager?.get("playerIndex", 0) as number
-    }
-    // 自动加载字幕初始化
-    if (this.preferencesManager?.has("autoSubTitle")) {
-      this.mAutoSubTitle = this.preferencesManager?.get("autoSubTitle", 0) as number
     }
   }
 

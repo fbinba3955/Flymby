@@ -74,7 +74,6 @@ struct EmbyPlayer {
   param: PlayerParam = new PlayerParam()
   @Consume('navPathStack') navPathStack: NavPathStack
   private preferencesManager?: PreferencesManager
-  private mAutoSubTitle: number = 0 // 自动开启中文字幕
   @State mSubTitleList: MediaStream[] | undefined = undefined // 字幕列表，原始信息, 添加watch，同步到mPlayerSubTitleList
   @LocalStorageLink('subTitleDisplayList') mPlayerSubTitleList: SubTitleInfo[] = [] // 播放器使用的字幕列表，给系统播放器选择字幕使用
   @LocalStorageLink('subTitleIndex') @Watch("watchCurrentSubTitleIndexChange") mCurrentSubTitleIndex: number = -1 // 当前选中的字幕索引，给系统播放器使用
@@ -118,10 +117,6 @@ struct EmbyPlayer {
   }
 
   init() {
-    // 自动加载字幕初始化
-    if (this.preferencesManager?.has("autoSubTitle")) {
-      this.mAutoSubTitle = this.preferencesManager?.get("autoSubTitle", 0) as number
-    }
     this.videoType = this.param.videoType || ''
     this.mVideoStreamIndex = this.param.videoStreamIndex || 0 // 视频流索引
     if (this.videoType === 'list') { // 播放列表
@@ -174,6 +169,10 @@ struct EmbyPlayer {
           subTitle: ele.Title || '',
         } as SubTitleInfo
       });
+      // 重置选择的字幕
+      this.mCurrentSubTitleIndex = -1;
+      // 重置字幕内容
+      this.mSubTitleContentList = [];
       const _mediaUrl = this.createMediaUrl(this.mPlaybackInfo, this.mCurrentEpisodeInfo.Id)
       // 如果视频地址存在
       if (_mediaUrl) {
@@ -254,9 +253,6 @@ struct EmbyPlayer {
       }
       const mSubTitleContent = response.data as string
       this.mSubTitleContentList = StringUtil.parseSrt(mSubTitleContent)
-    } else {
-      UiUtils.toast("无可用字幕")
-      throw Error('无可用字幕');
     }
   }
 
