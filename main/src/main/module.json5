@@ -1,6 +1,6 @@
 {
   "module": {
-    "name": "entry",
+    "name": "main",
     "type": "entry",
     "description": "$string:module_desc",
     "mainElement": "MainAbility",

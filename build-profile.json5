@@ -20,11 +20,11 @@
         "material": {
           "certpath": "/Users/shijianting/.ohos/config/default_flymby_75uD-sSQaaCiLA7iyjG_aD5_H0h4cX6CszSKG9ht1D8=.cer",
           "keyAlias": "debugKey",
-          "keyPassword": "0000001B337AEF71C77AB348B5F37C04D3FF10A9FEAAA5629CAB64824162A24A2606A594C3231FB9BCAEA1",
+          "keyPassword": "0000001B59791F78F2E82D859539DD24A0E227C60ED8DC8F0A3082C9E39FBED0D03AFCC7B0EBB769B747D6",
           "profile": "/Users/shijianting/.ohos/config/default_flymby_75uD-sSQaaCiLA7iyjG_aD5_H0h4cX6CszSKG9ht1D8=.p7b",
           "signAlg": "SHA256withECDSA",
           "storeFile": "/Users/shijianting/.ohos/config/default_flymby_75uD-sSQaaCiLA7iyjG_aD5_H0h4cX6CszSKG9ht1D8=.p12",
-          "storePassword": "0000001B456D86EC4C7329C332B6415F71F3A46FE1897ADF13CA4DE07D241A0EFF85449B4F65F462E092D4"
+          "storePassword": "0000001B8A0C07CAB3FAEF0A30D46B1DFA90D6AC0A73A76FE5ABA9E7989F577DF7D8D51A9B99744F5ECBD3"
         }
       }
     ],
@@ -53,8 +53,8 @@
   },
   "modules": [
     {
-      "name": "entry",
-      "srcPath": "./entry",
+      "name": "main",
+      "srcPath": "./main",
       "targets": [
         {
           "name": "default",
