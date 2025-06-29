@@ -32,7 +32,7 @@ export struct MediaInfoComponent {
   @Builder
   MediaInfo() {
     // 媒体信息
-    if (this.getCurrentVideoInfo()) {
+    if (this.getCurrentVideoInfo() && this.getCurrentVideoInfo().Container) {
       Column() {
         Row() {
           Text($r('app.string.media_info'))

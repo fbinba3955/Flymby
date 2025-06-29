@@ -99,8 +99,8 @@ struct Home {
       "userId": userId
     })
     const _result = response.data as MediaSortResponse
-    // 筛选出 tvshows 与 movies
-    const filteredItems = _result.Items.filter(item => item.CollectionType === "tvshows" || item.CollectionType === "movies");
+    // 筛选出 非music 和非photo的类型
+    const filteredItems = _result.Items.filter(item => item.CollectionType !== "music" && item.CollectionType !== "photo");
     _result.Items = filteredItems;
     this.mediaSortResult = _result
     this.getLatestRecordById(this.mediaSortResult.Items)

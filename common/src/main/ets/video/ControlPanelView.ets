@@ -261,6 +261,11 @@ export struct ControlPanelView {
     return this.currentVolume;
   };
 
+  // 是横屏吗
+  isLandscape(): boolean {
+    return this.windowWidth > this.windowHeight;
+  }
+
   // 开始长按倍速播放
   startLongPressSpeedUp() {
     if (this.isLongPressing) return
@@ -790,8 +795,8 @@ export struct ControlPanelView {
         .alignItems(VerticalAlign.Center)
         .justifyContent(FlexAlign.Center)
         .padding(10)
-        .position({ x: '95%', y: 30 })
-        .translate({ x: '-100%', y: 0 })
+        .position(this.isLandscape() ? { x: '95%', y: 30 } : {x: 20, y: 100})
+        .translate(this.isLandscape() ? { x: '-100%', y: 0 } : {x: 0, y: 0})
         .margin({ right: 20 })
         .backgroundColor($r('app.color.black'))
         .borderRadius("10vp")

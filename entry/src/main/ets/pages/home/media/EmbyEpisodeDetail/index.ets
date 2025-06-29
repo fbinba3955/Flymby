@@ -390,26 +390,18 @@ export struct EmbyEpisodeDetail {
 
         Row() {
           if (this.mVideoSources && this.mVideoSources.length > 0) {
-            Text(this.mVideoSources[this.mVideoSourceIndex]?.DisplayTitle || '111111')
+            Text(this.mVideoSources[this.mVideoSourceIndex]?.DisplayTitle || '媒体信息异常')
               .fontSize(12)
               .fontColor($r('app.color.title_font'))
               .borderRadius("5vp")
-              .margin({ right: this.isCurrentEpisodeHasPlayPercent() ? 10 : 0 })
+              .margin({ right: 0 })
               .width("auto")
               .height("auto")
               .padding({left: 10, right: 10, top: 5, bottom: 5})
               .backgroundColor($r('app.color.background_dark'))
               .borderRadius("10vp")
               .opacity(0.7)
-              .bindMenu(this.VideoStreamMenu)
-          }
-          // 只有PlayedPercentage大于0的时候才显示进度条
-          if (this.isCurrentEpisodeHasPlayPercent()) {
-            Progress({ value: this.mEpisodeDetail?.UserData?.PlayedPercentage, total: 100, type: ProgressType.Ring })
-              .width(25)
-              .color($r('app.color.main'))
-              .backgroundColor($r('app.color.background_main'))
-              .style({ strokeWidth: 5 })
+              .bindMenu(this.mVideoSources.length > 1 ? this.VideoStreamMenu : undefined)
           }
         }
         .height("auto")
@@ -421,7 +413,19 @@ export struct EmbyEpisodeDetail {
           'right': { 'anchor': '__container__', 'align': HorizontalAlign.End },
         })
 
-
+        // 只有PlayedPercentage大于0的时候才显示进度条
+        if (this.isCurrentEpisodeHasPlayPercent()) {
+          Progress({ value: this.mEpisodeDetail?.UserData?.PlayedPercentage, total: 100, type: ProgressType.Ring })
+            .width(25)
+            .color($r('app.color.main'))
+            .backgroundColor($r('app.color.background_main'))
+            .style({ strokeWidth: 5 })
+            .margin({ right: "15vp", top: '15vp' })
+            .alignRules({
+              'top': { 'anchor': '__container__', 'align': VerticalAlign.Top },
+              'right': { 'anchor': '__container__', 'align': HorizontalAlign.End },
+            })
+        }
 
         Column() {
           SymbolGlyph($r('sys.symbol.arrow_left'))
