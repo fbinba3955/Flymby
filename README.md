@@ -236,7 +236,7 @@ Flymby 重视用户隐私保护，严格遵守相关法律法规，保护用户�
 
 **QQ群：442125481**
 
-**Telegram讨论组: ![FlymbyChat](https://t.me/flymby_chat)**
+**Telegram讨论组: [FlymbyChat](https://t.me/flymby_chat)**
 
 ## 特别鸣谢
 
