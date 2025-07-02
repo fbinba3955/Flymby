@@ -2,7 +2,7 @@
 
 ## 项目概述
 
-Flymby 是一款基于鸿蒙系统（HarmonyOS）开发的多媒体服务器客户端应用。它主要为用户提供 Emby 媒体服务器的完整连接、管理和内容播放功能，同时规划支持 AudioBookShelf 等其他媒体服务器，为用户提供统一的媒体播放体验。
+Flymby 是一款基于鸿蒙系统（HarmonyOS）开发的多媒体服务器客户端应用。它主要为用户提供 Emby 媒体服务器的完整连接、管理和内容播放功能，为用户提供统一的媒体播放体验。
 
 ## 应用截图
 
@@ -34,7 +34,6 @@ Flymby 是一款基于鸿蒙系统（HarmonyOS）开发的多媒体服务器客�
 
 ### 支持的服务器类型
 - **Emby 服务器**: 完整功能支持，包括用户认证、媒体管理、播放控制等
-- **AudioBookShelf**: 有声书服务器支持（规划中）
 
 ### 播放器功能
 - **多播放器引擎**: 集成 SmartXPlayer 和 wlmedia 播放引擎
@@ -59,12 +58,11 @@ Flymby 是一款基于鸿蒙系统（HarmonyOS）开发的多媒体服务器客�
 
 ### 核心依赖
 - **@ohos/pulltorefresh**: 下拉刷新组件
-- **@ohos/ijkplayer**: 媒体播放器
-- **@hzw/zrouter**: 路由管理
+- **@hzw/zrouter**: 路由管理（未使用）
 - **@pura/harmony-utils**: 工具库
 - **@pura/harmony-dialog**: 对话框组件
-- **@qtfm/smartxplayer**: 智能播放器模块
-- **libwlmedia**: 本地媒体播放库
+- **@qtfm/smartxplayer**: 音频播放器模块（未使用）
+- **libwlmedia**: WL媒体播放库
 
 ### 模块架构
 - **main**: 主应用模块
@@ -78,7 +76,6 @@ Flymby 是一款基于鸿蒙系统（HarmonyOS）开发的多媒体服务器客�
 - **网络权限**: 需要互联网访问权限
 - **服务器要求**: 
   - Emby 媒体服务器 (版本 4.0 及以上)
-  - AudioBookShelf 服务器 (可选，规划支持)
 
 ## 项目结构
 
@@ -178,27 +175,13 @@ flymby/
 ## 支持的媒体格式
 
 ### 视频格式
-- MP4, MKV, AVI, MOV, WMV
+- MP4, MKV
 - H.264, H.265/HEVC 编码
 - 支持多种分辨率（720p, 1080p, 4K）
-
-### 音频格式
-- MP3, AAC, FLAC, WAV
-- 支持高品质音频播放
 
 ### 字幕格式
 - SRT, ASS, SSA, VTT
 - 支持多语言字幕
-
-## 版本信息
-
-**当前版本**: 1.1.3
-
-### 更新日志
-- 优化播放器性能
-- 增强用户界面体验
-- 修复已知问题
-- 支持更多媒体格式
 
 ## 开发与构建
 
@@ -208,16 +191,8 @@ flymby/
 - Node.js 环境
 
 ### 构建命令
-```bash
-# 清理项目
-hvigorw clean
 
-# 构建项目
-hvigorw assembleHap
-
-# 安装到设备
-hvigorw installHap
-```
+使用DevEco-Studio构建
 
 ## 隐私政策
 
@@ -241,7 +216,7 @@ Flymby 重视用户隐私保护，严格遵守相关法律法规，保护用户�
 ## 特别鸣谢
 
 - [wlmedia](https://github.com/ywl5320/wlmedia) - 赞助本项目的播放器功能
-- HarmonyOS 社区 - 提供技术支持和指导
+- HarmonyOS社区 
 - 所有贡献者和测试用户
 
 ## 许可证
