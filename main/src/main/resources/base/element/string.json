@@ -250,6 +250,10 @@
     },    {
       "name": "chapter",
       "value": "章节"
+    },
+    {
+      "name": "iptv_user_agent",
+      "value": "IPTV直播User-Agent"
     }
   ]
 }
